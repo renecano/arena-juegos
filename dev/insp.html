@@ -1,0 +1,12 @@
+<body style="margin:0"><script type="module">
+import * as T from 'three';import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';import {MeshoptDecoder} from 'three/addons/libs/meshopt_decoder.module.js'
+const r=new T.WebGLRenderer({antialias:true,preserveDrawingBuffer:true});r.setSize(1600,800);document.body.append(r.domElement);const s=new T.Scene;s.background=new T.Color(0x8899aa)
+s.add(new T.HemisphereLight(0xffffff,0x444444,2));const d=new T.DirectionalLight(0xffffff,3);d.position.set(3,5,6);s.add(d)
+const c=new T.PerspectiveCamera(30,2,.1,100);c.position.set(0,1.6,13);c.lookAt(0,1,0)
+const L=new GLTFLoader().setMeshoptDecoder(MeshoptDecoder);const g=n=>L.loadAsync('/m/'+n+'.glb')
+const names=['hombre','mujer','Hair_Beard','Hair_Long','horse','kk_knight','kk_mage','kk_barbarian','kk_rogue_hooded','kk_skeleton_warrior'];const a=(await g('anim1')).animations.concat((await g('anim2')).animations)
+let x=-6.3;const info=[];for(const n of names){const m=await g(n);m.scene.position.x=x;s.add(m.scene);const b=new T.Box3().setFromObject(m.scene);info.push(n+' '+b.min.toArray().map(v=>v.toFixed(2))+' / '+b.max.toArray().map(v=>v.toFixed(2)));x+=1.4
+ const mix=new T.AnimationMixer(m.scene);const cl=n=='hombre'?a.find(q=>q.name=='swordIdle'):n=='mujer'?a.find(q=>q.name=='shieldIdle'):m.animations.find(q=>/idle|sit/.test(q.name));if(cl&&!/Hair/.test(n)){mix.clipAction(cl).play();mix.update(.3)}
+ if(n=='hombre'){const h=[];m.scene.traverse(o=>{if(o.isBone&&!/_0\d_/.test(o.name)){const p=new T.Vector3;o.getWorldPosition(p);h.push(o.name+':'+p.toArray().map(v=>v.toFixed(2)))}});info.push(h.join(' '))}}
+r.render(s,c);window.info=info;window.ok=1
+</script>

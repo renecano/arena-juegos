@@ -1,0 +1,24 @@
+import type { JuegoId } from '../shared/catalog'
+export interface Asiento { pid: string, nombre: string, avatar: string, marco: string, nivel: number, trofeos: number, bot: number, ok: boolean, listo: boolean, eq: { ejercito: string, piloto: string, kart: string } }
+export interface Puesto { pid: string, pos: number, pts: number, gano: boolean, mejor?: number }
+/** Lo que un juego puede hacer con su sala. Todo el estado vive en `s`, que es JSON puro para poder mudarse de servidor. */
+export interface Ctx<S> {
+  s: S, jug: Asiento[], op: Record<string, any>
+  todos(m: object): void
+  a(pid: string, m: object): void
+  fin(p: Puesto[]): void
+}
+export interface Juego<S = any> {
+  crear(jug: Asiento[], op: Record<string, any>, now: number): S
+  msg?(c: Ctx<S>, pid: string, m: any, now: number): void
+  tick?(c: Ctx<S>, now: number): void
+  sale?(c: Ctx<S>, pid: string, now: number): void
+  vista(c: Ctx<S>, pid: string | null, now: number): object
+}
+export type { JuegoId }
+export const azar = <T>(a: readonly T[]) => a[Math.floor(Math.random() * a.length)]
+export const baraja = <T>(a: T[]) => { for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]] } return a }
+export const puestos = (l: { pid: string, pts: number }[]): Puesto[] => {
+  const o = [...l].sort((a, b) => b.pts - a.pts)
+  return o.map(x => { const pos = 1 + o.filter(y => y.pts > x.pts).length; return { pid: x.pid, pts: x.pts, pos, gano: pos === 1 && x.pts > 0 } })
+}

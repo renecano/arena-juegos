@@ -1,0 +1,10 @@
+<body style="margin:0"><script type="module">
+import * as T from 'three';import {crearGuerrero} from '/src/three/warriors.ts';import {loadEnv} from '/src/three/kit.ts';import {EJERCITOS} from '/shared/catalog.ts'
+const q=new URLSearchParams(location.search);const r=new T.WebGLRenderer({antialias:true,preserveDrawingBuffer:true});r.setSize(innerWidth,innerHeight);r.toneMapping=T.ACESFilmicToneMapping;r.shadowMap.enabled=true;document.body.append(r.domElement);const s=new T.Scene;s.background=new T.Color(0x66788a)
+s.environment=await loadEnv('sunset');s.environmentIntensity=.8
+const d=new T.DirectionalLight(0xffe0b0,3);d.position.set(4,7,6);d.castShadow=true;d.shadow.mapSize.set(2048,2048);d.shadow.camera.left=-8;d.shadow.camera.right=8;s.add(d)
+const f=new T.Mesh(new T.PlaneGeometry(40,40).rotateX(-Math.PI/2),new T.MeshStandardMaterial({color:0x665544}));f.receiveShadow=true;s.add(f)
+const c=new T.PerspectiveCamera(30,innerWidth/innerHeight,.1,100);c.position.set(+(q.get('x')||0),1.7,+(q.get('z')||9));c.lookAt(+(q.get('x')||0),1.05,0)
+const E=EJERCITOS[+(q.get('e')||0)];const an=(q.get('a')||'swordIdle,idle,swordIdle,castIdle,swordIdle,idle').split(',');let i=0;for(const t of ['p','r','n','b','q','k']){const w=await crearGuerrero(t,E);w.grupo.position.x=(i-2.5)*1.9;w.grupo.rotation.y=+(q.get('r')||0);w.play(an[i%an.length],{fade:0});w.update(+(q.get('t')||.4));s.add(w.grupo);i++}
+r.render(s,c);window.info=r.info.render;window.ok=1
+</script>

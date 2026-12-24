@@ -1,0 +1,46 @@
+import type { Perfil } from '../shared/progreso'
+export interface Asiento { pid: string, nombre: string, avatar: string, marco: string, nivel: number, trofeos: number, bot: number, ok: boolean, listo: boolean, eq: { ejercito: string, piloto: string, kart: string } }
+export interface SalaPub { cod: string, juego: any, publica: boolean, solo: boolean, estado: 'espera' | 'juega' | 'fin', host: string, op: any, jug: Asiento[], esp: { pid: string, nombre: string, avatar: string }[], res: any }
+type M = Record<string, any>
+class Red extends EventTarget {
+  ws: WebSocket | null = null; p: Perfil | null = null; sala: SalaPub | null = null; lista = false; estado: 'conecta' | 'ok' | 'cae' = 'conecta'; private espera = 800; private quiere = ''; private quiereVer = false; private relevo = 0; cola: M[] = []; nombre = ''; private relevando = false
+  on(t: string, f: (m: any) => void) { const g = (e: Event) => f((e as CustomEvent).detail); this.addEventListener(t, g); return () => this.removeEventListener(t, g) }
+  emite(t: string, d: any = {}) { this.dispatchEvent(new CustomEvent(t, { detail: d })) }
+  destino(cod: string, ver = false) { this.quiere = cod; this.quiereVer = ver }
+  conecta(sustituye = false) {
+    const ws = new WebSocket(`${location.protocol === 'https:' ? 'wss' : 'ws'}://${location.host}/api/ws`); if (!sustituye) this.ws = ws
+    ws.onopen = () => { const s = this.sala; ws.send(JSON.stringify({ t: 'hola', ficha: localStorage.getItem('ficha') ?? undefined, nombre: this.nombre || undefined, sala: s?.cod || this.quiere || undefined, ver: s ? !s.jug.some(j => j.pid === this.p?.id) : this.quiereVer })) }
+    ws.onmessage = e => {
+      const m = JSON.parse(e.data)
+      if (sustituye && m.t === 'perfil') { const v = this.ws; this.ws = ws; sustituye = false; this.relevando = false; if (v && v !== ws) { v.onclose = null; v.onmessage = null; v.close() } }
+      if (ws !== this.ws || (this.relevando && m.t === 'otra')) return
+      this.llega(m)
+    }
+    ws.onclose = () => {
+      if (sustituye) { this.relevando = false; if (this.ws?.readyState === 1) { this.lista = true; this.relevo = window.setTimeout(() => this.releva(), 9000) } else this.conecta(); return }
+      if (ws !== this.ws || this.relevando) return
+      clearTimeout(this.relevo); this.lista = false; if (this.estado === 'cae') return
+      this.estado = 'conecta'; this.emite('estado'); setTimeout(() => this.conecta(), this.espera); this.espera = Math.min(12e3, this.espera * 1.7)
+    }
+  }
+  private releva() { this.lista = false; this.relevando = true; this.conecta(true) }
+  private llega(m: M) {
+    if (m.t === 'perfil') {
+      this.p = m.p; localStorage.setItem('ficha', m.ficha)
+      if (!this.lista) {
+        this.lista = true; this.estado = 'ok'; this.espera = 800; this.emite('estado'); clearTimeout(this.relevo)
+        // Vercel corta cada conexión a los pocos minutos: abrimos la nueva antes de soltar la vieja
+        this.relevo = window.setTimeout(() => this.releva(), 225e3 + Math.random() * 20e3)
+        for (const x of this.cola.splice(0)) this.envia(x)
+      }
+      this.quiere = ''
+    } else if (m.t === 'sala') this.sala = m.s
+    else if (m.t === 'nosala' || m.t === 'fuera') { this.sala = null; this.quiere = '' }
+    else if (m.t === 'otra') { this.estado = 'cae'; this.emite('estado') }
+    this.emite(m.t, m)
+  }
+  envia(m: M) { if (this.ws?.readyState === 1 && this.p) this.ws.send(JSON.stringify(m)); else if (!['g', 'ping'].includes(m.t)) this.cola.push(m) }
+  presentar(nombre: string) { this.nombre = nombre; if (this.ws?.readyState === 1) this.ws.send(JSON.stringify({ t: 'hola', nombre, sala: this.quiere || undefined, ver: this.quiereVer })) }
+  salir() { this.envia({ t: 'salir' }); this.sala = null; this.quiere = '' }
+}
+export const red = new Red()

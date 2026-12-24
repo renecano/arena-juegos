@@ -1,0 +1,54 @@
+// Catálogo de desbloqueos: compartido entre cliente y servidor.
+export interface Ejercito {
+  id: string, nombre: string, desc: string, precio: number, nivel: number
+  metal: number, metal2: number, borde: number, tela: number, tela2: number, oro: number, brillo: number, ojos: number, barba: number, peloReina: number, caballo: number, crin: number, estola: number
+}
+export const EJERCITOS: Ejercito[] = [
+  { id: 'reino', nombre: 'Reino de Plata', desc: 'Acero pulido y azul real', precio: 0, nivel: 1, metal: 0xc9d1da, metal2: 0xe6e9ee, borde: 0x8d99a8, tela: 0x16429c, tela2: 0xe8e2d2, oro: 0xe0ab45, brillo: 0x5fc4ff, ojos: 0x101418, barba: 0x6b4a2c, peloReina: 0xd9ac5c, caballo: 0xd8d2c8, crin: 0xf3efe6, estola: 0xe0ab45 },
+  { id: 'sombra', nombre: 'Legión Carmesí', desc: 'Hierro negro y sangre', precio: 0, nivel: 1, metal: 0x3c3e46, metal2: 0x50505a, borde: 0x8a2a22, tela: 0x8c0f14, tela2: 0x1b1a1e, oro: 0xb8792c, brillo: 0xff4a1c, ojos: 0xff3010, barba: 0x1a1615, peloReina: 0x17110f, caballo: 0x241b18, crin: 0x0c0a0a, estola: 0xb8792c },
+  { id: 'jade', nombre: 'Guardia de Jade', desc: 'Bronce antiguo y verde bosque', precio: 600, nivel: 3, metal: 0xb08a52, metal2: 0xcfa766, borde: 0x5d7a4a, tela: 0x0f5b3c, tela2: 0xdcd3a8, oro: 0xf0cf72, brillo: 0x5cff9d, ojos: 0x0c1a10, barba: 0x8a8378, peloReina: 0x7a2f16, caballo: 0x6b4226, crin: 0x2b1a10, estola: 0xf0cf72 },
+  { id: 'hielo', nombre: 'Corte del Invierno', desc: 'Plata helada y luz boreal', precio: 1200, nivel: 6, metal: 0xb7d3e6, metal2: 0xe4f4ff, borde: 0x6fa9d0, tela: 0x5fa8d6, tela2: 0xf5fbff, oro: 0xcfe4f2, brillo: 0x7df0ff, ojos: 0x55e0ff, barba: 0xe8eef2, peloReina: 0xeef4f8, caballo: 0xe9eef2, crin: 0xb7d9ee, estola: 0x8fd0f0 },
+  { id: 'infernal', nombre: 'Horda Infernal', desc: 'Obsidiana, brasas y ceniza', precio: 2000, nivel: 10, metal: 0x2a2224, metal2: 0x3a2a28, borde: 0xd0501a, tela: 0x2a0c08, tela2: 0xc4481a, oro: 0xe8722c, brillo: 0xff7a14, ojos: 0xff8a1c, barba: 0xb8380f, peloReina: 0xc43c10, caballo: 0x120d0d, crin: 0xd84a12, estola: 0xff7a14 },
+  { id: 'solar', nombre: 'Imperio Solar', desc: 'Oro macizo y púrpura imperial', precio: 3500, nivel: 15, metal: 0xe6b04a, metal2: 0xf6cf76, borde: 0x7a2fa0, tela: 0x4c1a78, tela2: 0xf4ead2, oro: 0xffd76a, brillo: 0xffd04a, ojos: 0x2a1040, barba: 0x3a2618, peloReina: 0x2b1a12, caballo: 0xefe6d2, crin: 0xe0b45c, estola: 0xffd76a },
+]
+
+export type JuegoId = 'ajedrez' | 'carreras' | 'cultura' | 'abismo' | 'bomba'
+export interface JuegoInfo { id: JuegoId, nombre: string, lema: string, desc: string, min: number, max: number, color: string, color2: string }
+export const JUEGOS: Record<JuegoId, JuegoInfo> = {
+  ajedrez: { id: 'ajedrez', nombre: 'Campo de Reyes', lema: 'Ajedrez en el campo de batalla', desc: 'Dieciséis guerreros de carne y acero por bando. Cada captura es un duelo y suma al marcador.', min: 2, max: 2, color: '#e8b04a', color2: '#7a2314' },
+  carreras: { id: 'carreras', nombre: 'Rueda Suelta', lema: 'Carreras con personajes y poderes', desc: 'Derrapa, carga el turbo y suelta el poder de tu piloto en el peor momento para los demás.', min: 1, max: 6, color: '#ff5d3b', color2: '#ffb52e' },
+  cultura: { id: 'cultura', nombre: 'Sabelotodo', lema: 'Cultura general de verdad general', desc: 'Historia, ciencia, IA, finanzas, literatura, geografía y más. Responde rápido y encadena rachas.', min: 1, max: 12, color: '#8b5cff', color2: '#ff4fa0' },
+  abismo: { id: 'abismo', nombre: 'Abismo', lema: 'La respuesta más rara gana', desc: 'Siete preguntas abiertas. Lo que todos dicen apenas te moja; lo que nadie recuerda te hunde hasta 7,000 metros.', min: 1, max: 12, color: '#1fd0c4', color2: '#0b3d91' },
+  bomba: { id: 'bomba', nombre: 'Mecha Corta', lema: 'Palabras contra la bomba', desc: 'Escribe una palabra que contenga la sílaba antes de que explote. El último en pie gana.', min: 1, max: 10, color: '#ffd23f', color2: '#e0334c' },
+}
+export const ORDEN: JuegoId[] = ['ajedrez', 'carreras', 'cultura', 'abismo', 'bomba']
+
+export interface Piloto { id: string, nombre: string, poder: string, desc: string, modelo: string, precio: number, nivel: number, color: string, vel: number, ace: number, giro: number, peso: number, recarga: number, arma?: string[] }
+/** vel, ace, giro y peso van de 1 a 5. */
+export const PILOTOS: Piloto[] = [
+  { id: 'caballero', nombre: 'Sir Tornillo', poder: 'Escudo', desc: 'Cinco segundos invulnerable; quien te toca sale volando.', modelo: 'kk_knight', precio: 0, nivel: 1, color: '#4f8dff', vel: 3, ace: 3, giro: 3, peso: 4, recarga: 14, arma: [] },
+  { id: 'maga', nombre: 'Umbra', poder: 'Portal', desc: 'Te teletransporta 40 metros adelante sobre la pista.', modelo: 'kk_mage', precio: 0, nivel: 1, color: '#a45cff', vel: 3, ace: 2, giro: 5, peso: 2, recarga: 15 },
+  { id: 'barbaro', nombre: 'Osgar', poder: 'Terremoto', desc: 'Golpea el suelo y frena a todos los que tengas cerca.', modelo: 'kk_barbarian', precio: 0, nivel: 1, color: '#ff8a3c', vel: 4, ace: 2, giro: 2, peso: 5, recarga: 16 },
+  { id: 'picaro', nombre: 'Dagas', poder: 'Turbo doble', desc: 'Dos impulsos seguidos de velocidad máxima.', modelo: 'kk_rogue', precio: 400, nivel: 2, color: '#35c46a', vel: 4, ace: 4, giro: 3, peso: 2, recarga: 15 },
+  { id: 'encapuchada', nombre: 'Musgo', poder: 'Aceite', desc: 'Deja tres manchas que hacen trompear a quien las pise.', modelo: 'kk_rogue_hooded', precio: 700, nivel: 4, color: '#1fae7a', vel: 3, ace: 4, giro: 4, peso: 2, recarga: 13 },
+  { id: 'huesos', nombre: 'Huesitos', poder: 'Fantasma', desc: 'Seis segundos sin choques ni ataques, y sin perder velocidad fuera de pista.', modelo: 'kk_skeleton_minion', precio: 1000, nivel: 6, color: '#cfd6de', vel: 3, ace: 5, giro: 4, peso: 1, recarga: 15 },
+  { id: 'nigromante', nombre: 'Mortem', poder: 'Rayo', desc: 'Un rayo cae sobre el líder de la carrera.', modelo: 'kk_skeleton_mage', precio: 1600, nivel: 9, color: '#38e0d0', vel: 4, ace: 3, giro: 4, peso: 2, recarga: 20 },
+  { id: 'vikingo', nombre: 'Hrafn', poder: 'Imán', desc: 'Te engancha al rival de delante y te lanza contra él.', modelo: 'kk_skeleton_warrior', precio: 2400, nivel: 13, color: '#d0364a', vel: 5, ace: 2, giro: 2, peso: 5, recarga: 16 },
+]
+export interface Cosmetico { id: string, nombre: string, precio: number, nivel: number, valor: string }
+export const KARTS: Cosmetico[] = [
+  { id: 'k_rojo', nombre: 'Rojo carrera', precio: 0, nivel: 1, valor: '#e0322b' }, { id: 'k_azul', nombre: 'Azul cobalto', precio: 0, nivel: 1, valor: '#2563eb' },
+  { id: 'k_lima', nombre: 'Lima ácido', precio: 150, nivel: 1, valor: '#9be22d' }, { id: 'k_rosa', nombre: 'Rosa chicle', precio: 150, nivel: 2, valor: '#ff4fa0' },
+  { id: 'k_negro', nombre: 'Negro mate', precio: 350, nivel: 4, valor: '#16181d' }, { id: 'k_cobre', nombre: 'Cobre', precio: 600, nivel: 7, valor: '#c8743a' }, { id: 'k_oro', nombre: 'Oro líquido', precio: 1800, nivel: 12, valor: '#ffc93c' },
+]
+export const AVATARES: Cosmetico[] = ['🦊:Zorro:0:1', '🐸:Rana:0:1', '🐙:Pulpo:0:1', '🦉:Búho:0:1', '🐼:Panda:0:1', '🦖:Dino:100:1', '🦁:León:150:2', '🐺:Lobo:200:3', '🦈:Tiburón:250:4', '🦄:Unicornio:300:5', '🤖:Robot:350:6', '👻:Fantasma:400:7', '🥷:Ninja:500:8', '👽:Alien:600:9', '🐲:Dragón:900:11', '👑:Corona:2000:16'].map(x => { const [v, nombre, p, n] = x.split(':'); return { id: 'a_' + nombre.toLowerCase().normalize('NFD').replace(/[^a-z]/g, ''), nombre, precio: +p, nivel: +n, valor: v } })
+export const MARCOS: Cosmetico[] = [
+  { id: 'm_liso', nombre: 'Liso', precio: 0, nivel: 1, valor: '#5b6275' }, { id: 'm_mar', nombre: 'Marea', precio: 200, nivel: 2, valor: 'conic-gradient(#1fd0c4,#2563eb,#1fd0c4)' },
+  { id: 'm_fuego', nombre: 'Brasa', precio: 500, nivel: 5, valor: 'conic-gradient(#ff5d3b,#ffd23f,#e0334c,#ff5d3b)' }, { id: 'm_aurora', nombre: 'Aurora', precio: 900, nivel: 8, valor: 'conic-gradient(#8b5cff,#1fd0c4,#9be22d,#ff4fa0,#8b5cff)' },
+  { id: 'm_real', nombre: 'Realeza', precio: 1800, nivel: 14, valor: 'conic-gradient(#ffd76a,#7a5a12,#fff0b8,#b8872a,#ffd76a)' },
+]
+export const REACCIONES: Cosmetico[] = ['😂:Risa:0:1', '😮:Asombro:0:1', '👏:Aplauso:0:1', '😭:Llanto:0:1', '🔥:Fuego:0:1', '😎:Tranqui:0:1', '💀:Calavera:100:2', '🤯:Explota:150:3', '🤡:Payaso:200:4', '🫡:Saludo:200:4', '🐢:Tortuga:250:5', '🧠:Cerebro:250:5', '🥶:Hielo:300:7', '🌶️:Picante:300:8', '🏆:Trofeo:600:10'].map(x => { const [v, nombre, p, n] = x.split(':'); return { id: 'r_' + nombre.toLowerCase(), nombre, precio: +p, nivel: +n, valor: v } })
+
+export const CATALOGO = new Map<string, { id: string, nombre: string, precio: number, nivel: number, tipo: string }>(
+  ([['ejercito', EJERCITOS], ['piloto', PILOTOS], ['kart', KARTS], ['avatar', AVATARES], ['marco', MARCOS], ['reaccion', REACCIONES]] as const).flatMap(([tipo, l]) => l.map(i => [i.id, { id: i.id, nombre: i.nombre, precio: i.precio, nivel: i.nivel, tipo }] as const)))
+export const GRATIS = [...CATALOGO.values()].filter(i => !i.precio).map(i => i.id)

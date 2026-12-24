@@ -1,0 +1,7 @@
+<body style="margin:0"><script type="module">
+import * as T from 'three';import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';import {MeshoptDecoder} from 'three/addons/libs/meshopt_decoder.module.js'
+const L=new GLTFLoader().setMeshoptDecoder(MeshoptDecoder);const g=n=>L.loadAsync('/m/'+n+'.glb');const info=[]
+for(const n of ['hombre','mujer','Hair_Long','Hair_Beard','horse','kk_knight','kk_mage']){const m=await g(n);m.scene.updateMatrixWorld(true);const h=[];m.scene.traverse(o=>{if(o.isBone&&!/_0\d_|end/.test(o.name)||(o.isBone&&/spine|neck/.test(o.name))){const p=new T.Vector3;o.getWorldPosition(p);h.push(o.name+':'+p.toArray().map(v=>v.toFixed(2)))}
+if(o.isMesh)h.push('MESH '+o.name+' skinned='+!!o.isSkinnedMesh+' v='+o.geometry.attributes.position.count+' mat='+o.material.name+' par='+o.parent.name+' attrs='+Object.keys(o.geometry.attributes)+' type='+o.geometry.attributes.position.array.constructor.name+' scale='+o.getWorldScale(new T.Vector3).x+' skel='+(o.skeleton?.bones.length))});info.push(n+' '+h.join(' '))}
+window.info=info;window.ok=1
+</script>

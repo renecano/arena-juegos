@@ -1,0 +1,62 @@
+import type { JuegoId } from './catalog'
+
+export interface Perfil {
+  id: string, nombre: string, avatar: string, marco: string, xp: number, monedas: number, trofeos: number, maxTrofeos: number
+  items: string[], equipo: { ejercito: string, piloto: string, kart: string }
+  stats: Partial<Record<JuegoId, { j: number, g: number, mejor: number }>>
+  logros: string[], dia: string, racha: number, misiones: Record<string, number>, cobradas: string[], semana: string, ptsSemana: number, diaria: string, rev: number
+}
+
+// ---------- Niveles
+export const xpDeNivel = (n: number) => 100 + (n - 1) * 45
+export const nivelDe = (xp: number) => { let n = 1; while (xp >= xpDeNivel(n)) { xp -= xpDeNivel(n); n++ } return { nivel: n, resto: xp, meta: xpDeNivel(n) } }
+
+// ---------- Ligas
+export interface Liga { id: string, nombre: string, desde: number, c1: string, c2: string, pierde: number }
+export const LIGAS: Liga[] = [
+  { id: 'bronce', nombre: 'Bronce', desde: 0, c1: '#e09a62', c2: '#7a4220', pierde: 0 },
+  { id: 'plata', nombre: 'Plata', desde: 300, c1: '#eef3f8', c2: '#7d8a9c', pierde: .3 },
+  { id: 'oro', nombre: 'Oro', desde: 600, c1: '#ffe27a', c2: '#b87a12', pierde: .5 },
+  { id: 'platino', nombre: 'Platino', desde: 900, c1: '#a8f5e4', c2: '#2b8f8a', pierde: .7 },
+  { id: 'diamante', nombre: 'Diamante', desde: 1200, c1: '#9fe0ff', c2: '#2b62e8', pierde: .85 },
+  { id: 'maestro', nombre: 'Maestro', desde: 1600, c1: '#e3a4ff', c2: '#7a24c8', pierde: 1 },
+  { id: 'leyenda', nombre: 'Leyenda', desde: 2000, c1: '#ff9a7a', c2: '#d01b4a', pierde: 1 },
+]
+export const ligaDe = (t: number) => {
+  let i = LIGAS.length - 1; while (i && t < LIGAS[i].desde) i--
+  const l = LIGAS[i], sig = LIGAS[i + 1], ancho = sig ? sig.desde - l.desde : 1
+  const div = sig ? 3 - Math.min(2, Math.floor((t - l.desde) / ancho * 3)) : 0
+  return { ...l, i, div, etiqueta: sig ? `${l.nombre} ${['', 'I', 'II', 'III'][div]}` : l.nombre, sig, avance: sig ? (t - l.desde) / ancho : 1 }
+}
+/** Contra bots se puede subir hasta el final de Oro; de ahí en adelante hay que ganarle a personas. */
+export const TOPE_BOTS = 900
+
+// ---------- Logros y misiones
+export interface Logro { id: string, nombre: string, desc: string, monedas: number, ok: (p: Perfil) => boolean }
+const g = (p: Perfil, j: JuegoId) => p.stats[j]?.g ?? 0, tot = (p: Perfil, k: 'j' | 'g') => Object.values(p.stats).reduce((s, x) => s + x![k], 0)
+export const LOGROS: Logro[] = [
+  { id: 'primera', nombre: 'Primer paso', desc: 'Termina tu primera partida', monedas: 50, ok: p => tot(p, 'j') >= 1 },
+  { id: 'gana10', nombre: 'Racha seria', desc: 'Gana 10 partidas', monedas: 150, ok: p => tot(p, 'g') >= 10 },
+  { id: 'gana50', nombre: 'Imparable', desc: 'Gana 50 partidas', monedas: 500, ok: p => tot(p, 'g') >= 50 },
+  { id: 'todos', nombre: 'Curiosidad total', desc: 'Juega los cinco juegos', monedas: 200, ok: p => Object.values(p.stats).filter(x => x!.j > 0).length >= 5 },
+  { id: 'rey', nombre: 'Jaque al reino', desc: 'Gana 5 batallas de ajedrez', monedas: 200, ok: p => g(p, 'ajedrez') >= 5 },
+  { id: 'piloto', nombre: 'Asfalto en la sangre', desc: 'Gana 5 carreras', monedas: 200, ok: p => g(p, 'carreras') >= 5 },
+  { id: 'sabio', nombre: 'Enciclopedia con patas', desc: 'Haz 9,000 puntos en Sabelotodo', monedas: 250, ok: p => (p.stats.cultura?.mejor ?? 0) >= 9000 },
+  { id: 'fondo', nombre: 'Fosa de las Marianas', desc: 'Baja de 5,000 metros en Abismo', monedas: 300, ok: p => (p.stats.abismo?.mejor ?? 0) >= 5000 },
+  { id: 'mecha', nombre: 'Pulso de hielo', desc: 'Acierta 20 palabras en una partida de Mecha Corta', monedas: 200, ok: p => (p.stats.bomba?.mejor ?? 0) >= 20 },
+  { id: 'oro', nombre: 'Medalla al cuello', desc: 'Llega a la liga Oro', monedas: 250, ok: p => p.maxTrofeos >= 600 },
+  { id: 'diamante', nombre: 'Bajo presión', desc: 'Llega a la liga Diamante', monedas: 800, ok: p => p.maxTrofeos >= 1200 },
+  { id: 'constante', nombre: 'Costumbre', desc: 'Entra 7 días seguidos', monedas: 300, ok: p => p.racha >= 7 },
+]
+export interface Mision { id: string, texto: string, meta: number, monedas: number, xp: number, juego?: JuegoId, tipo: 'juega' | 'gana' | 'gente' | 'distintos' }
+const M: Mision[] = [
+  { id: 'j3', texto: 'Termina 3 partidas', meta: 3, monedas: 60, xp: 40, tipo: 'juega' }, { id: 'g2', texto: 'Gana 2 partidas', meta: 2, monedas: 80, xp: 50, tipo: 'gana' },
+  { id: 'h1', texto: 'Juega 1 partida con otra persona', meta: 1, monedas: 80, xp: 50, tipo: 'gente' }, { id: 'd3', texto: 'Prueba 3 juegos distintos', meta: 3, monedas: 90, xp: 60, tipo: 'distintos' },
+  { id: 'aj', texto: 'Gana una batalla en Campo de Reyes', meta: 1, monedas: 80, xp: 50, juego: 'ajedrez', tipo: 'gana' }, { id: 'ca', texto: 'Corre 2 carreras', meta: 2, monedas: 60, xp: 40, juego: 'carreras', tipo: 'juega' },
+  { id: 'cu', texto: 'Juega 2 rondas de Sabelotodo', meta: 2, monedas: 60, xp: 40, juego: 'cultura', tipo: 'juega' }, { id: 'ab', texto: 'Haz una inmersión en Abismo', meta: 1, monedas: 50, xp: 30, juego: 'abismo', tipo: 'juega' }, { id: 'bo', texto: 'Juega 2 partidas de Mecha Corta', meta: 2, monedas: 60, xp: 40, juego: 'bomba', tipo: 'juega' },
+]
+export const hash = (s: string) => { let h = 2166136261; for (const c of s) h = Math.imul(h ^ c.charCodeAt(0), 16777619); return h >>> 0 }
+export const misionesDe = (dia: string) => { const a = [...M], r: Mision[] = []; let h = hash('m' + dia); while (r.length < 3) { r.push(a.splice(h % a.length, 1)[0]); h = Math.imul(h, 16807) >>> 0 } return r }
+/** Día natural en hora de Ciudad de México. */
+export const hoy = (t = Date.now()) => new Date(t - 6 * 3600e3).toISOString().slice(0, 10)
+export const semanaDe = (t = Date.now()) => { const d = new Date(t - 6 * 3600e3); d.setUTCDate(d.getUTCDate() - (d.getUTCDay() + 6) % 7); return d.toISOString().slice(0, 10) }
