@@ -8,6 +8,7 @@ Plataforma de juegos en el navegador, para una persona o en línea, con niveles,
 | **Rueda Suelta** | Carreras de karts en 3 circuitos. Ocho pilotos con poder propio, derrapes con turbo y bots. |
 | **Sabelotodo** | Cultura general en 14 temas: IA, finanzas, tecnología, literatura, historia, ciencia y más. |
 | **Abismo** | Siete preguntas abiertas: mientras más rara la respuesta, más te hundes (hasta 7,000 m). Hay una inmersión diaria igual para todos. |
+| **Isla Brava** | Battle royale de 16 en una isla con 9 lugares: eliges dónde caer, abres cofres, juntas armas y huyes de la tormenta. Los lugares vacíos se llenan con bots. |
 | **Mecha Corta** | Escribe una palabra con la sílaba antes de que explote la bomba. |
 
 ## Desarrollo
@@ -23,6 +24,7 @@ npm run arte       # vuelve a generar portadas y retratos (con Vite y el servido
 - `src/`: interfaz y juegos (Vite, TypeScript, three.js).
 - `server/`: salas y reglas. El servidor manda en todo salvo la física de cada kart y las jugadas de los bots de ajedrez.
 - `shared/`: catálogo, niveles, ligas, logros y temas.
+- `tools/royale.mjs`: arma los modelos de Isla Brava a partir de los paquetes de KayKit.
 - `api/ws.js`: la única función de Vercel, un servidor WebSocket.
 
 ## Variables de entorno
@@ -32,4 +34,4 @@ npm run arte       # vuelve a generar portadas y retratos (con Vite y el servido
 
 ## Créditos
 
-Modelos y animaciones: Quaternius (Universal Base Characters, Universal Animation Library, caballo y torres) y KayKit de Kay Lousberg (Adventurers, Skeletons), todos CC0. Iluminación: Poly Haven vía `@pmndrs/assets`, CC0. Diccionario: `an-array-of-spanish-words`, MIT. Tipografías: Dela Gothic One y Bricolage Grotesque, OFL. Los sonidos se sintetizan en el navegador.
+Modelos y animaciones: Quaternius (Universal Base Characters, Universal Animation Library, caballo y torres) y KayKit de Kay Lousberg (Adventurers, Skeletons, Dungeon Remastered, Halloween Bits, Medieval Hexagon), todos CC0. Iluminación: Poly Haven vía `@pmndrs/assets`, CC0. Diccionario: `an-array-of-spanish-words`, MIT. Tipografías: Dela Gothic One y Bricolage Grotesque, OFL. Los sonidos se sintetizan en el navegador.

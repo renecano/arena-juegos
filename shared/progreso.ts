@@ -41,6 +41,8 @@ export const LOGROS: Logro[] = [
   { id: 'todos', nombre: 'Curiosidad total', desc: 'Juega los cinco juegos', monedas: 200, ok: p => Object.values(p.stats).filter(x => x!.j > 0).length >= 5 },
   { id: 'rey', nombre: 'Jaque al reino', desc: 'Gana 5 batallas de ajedrez', monedas: 200, ok: p => g(p, 'ajedrez') >= 5 },
   { id: 'piloto', nombre: 'Asfalto en la sangre', desc: 'Gana 5 carreras', monedas: 200, ok: p => g(p, 'carreras') >= 5 },
+  { id: 'isla', nombre: 'Último en pie', desc: 'Gana una partida de Isla Brava', monedas: 200, ok: p => g(p, 'royale') >= 1 },
+  { id: 'cazador', nombre: 'Terror de la isla', desc: 'Elimina a 6 rivales en una partida de Isla Brava', monedas: 300, ok: p => (p.stats.royale?.mejor ?? 0) >= 6 },
   { id: 'sabio', nombre: 'Enciclopedia con patas', desc: 'Haz 9,000 puntos en Sabelotodo', monedas: 250, ok: p => (p.stats.cultura?.mejor ?? 0) >= 9000 },
   { id: 'fondo', nombre: 'Fosa de las Marianas', desc: 'Baja de 5,000 metros en Abismo', monedas: 300, ok: p => (p.stats.abismo?.mejor ?? 0) >= 5000 },
   { id: 'mecha', nombre: 'Pulso de hielo', desc: 'Acierta 20 palabras en una partida de Mecha Corta', monedas: 200, ok: p => (p.stats.bomba?.mejor ?? 0) >= 20 },
@@ -53,6 +55,7 @@ const M: Mision[] = [
   { id: 'j3', texto: 'Termina 3 partidas', meta: 3, monedas: 60, xp: 40, tipo: 'juega' }, { id: 'g2', texto: 'Gana 2 partidas', meta: 2, monedas: 80, xp: 50, tipo: 'gana' },
   { id: 'h1', texto: 'Juega 1 partida con otra persona', meta: 1, monedas: 80, xp: 50, tipo: 'gente' }, { id: 'd3', texto: 'Prueba 3 juegos distintos', meta: 3, monedas: 90, xp: 60, tipo: 'distintos' },
   { id: 'aj', texto: 'Gana una batalla en Campo de Reyes', meta: 1, monedas: 80, xp: 50, juego: 'ajedrez', tipo: 'gana' }, { id: 'ca', texto: 'Corre 2 carreras', meta: 2, monedas: 60, xp: 40, juego: 'carreras', tipo: 'juega' },
+  { id: 'ro', texto: 'Juega 2 partidas de Isla Brava', meta: 2, monedas: 70, xp: 50, juego: 'royale', tipo: 'juega' },
   { id: 'cu', texto: 'Juega 2 rondas de Sabelotodo', meta: 2, monedas: 60, xp: 40, juego: 'cultura', tipo: 'juega' }, { id: 'ab', texto: 'Haz una inmersión en Abismo', meta: 1, monedas: 50, xp: 30, juego: 'abismo', tipo: 'juega' }, { id: 'bo', texto: 'Juega 2 partidas de Mecha Corta', meta: 2, monedas: 60, xp: 40, juego: 'bomba', tipo: 'juega' },
 ]
 export const hash = (s: string) => { let h = 2166136261; for (const c of s) h = Math.imul(h ^ c.charCodeAt(0), 16777619); return h >>> 0 }

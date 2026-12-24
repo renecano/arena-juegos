@@ -6,11 +6,12 @@ import { carreras } from './games/carreras'
 import { cultura } from './games/cultura'
 import { abismo } from './games/abismo'
 import { bomba } from './games/bomba'
-export const LOGICA: Record<JuegoId, Juego> = { ajedrez, carreras, cultura, abismo, bomba }
+import { royale } from './games/royale'
+export const LOGICA: Record<JuegoId, Juego> = { ajedrez, carreras, cultura, abismo, bomba, royale }
 
 export interface Con { pid: string, inst: string, manda(m: object): void }
 export interface Meta { cod: string, juego: JuegoId, publica: boolean, estado: string, n: number, max: number, esp: number, host: string, jug: { nombre: string, avatar: string, marco: string }[] }
-const BOTS = ['Canela', 'Tuerca', 'Pixel', 'Doña Chispa', 'Rayito', 'Topo', 'Clavito', 'Mostaza', 'Nube', 'Pancho', 'Lupe', 'Cometa', 'Biznaga', 'Ñoño', 'Trueno']
+const BOTS = ['Canela', 'Tuerca', 'Pixel', 'Doña Chispa', 'Rayito', 'Topo', 'Clavito', 'Mostaza', 'Nube', 'Pancho', 'Lupe', 'Cometa', 'Biznaga', 'Ñoño', 'Trueno', 'Chamoy', 'Pinole', 'Tlacuache', 'Tornillo', 'Canica', 'Bolillo', 'Chicharra', 'Relámpago', 'Matraca', 'Pepita']
 const PILS = ['caballero', 'maga', 'barbaro', 'picaro', 'encapuchada', 'huesos', 'nigromante', 'vikingo'], KS = ['k_rojo', 'k_azul', 'k_lima', 'k_rosa', 'k_negro', 'k_cobre', 'k_oro'], EJ = ['sombra', 'jade', 'hielo', 'infernal', 'solar']
 export interface Premio { juego: JuegoId, pos: number, n: number, gano: boolean, empate: boolean, pts: number, mejor?: number, humanos: number, bot: number, publica: boolean, solo: boolean, diaria?: boolean, abandono?: boolean, rival?: string }
 
@@ -56,6 +57,8 @@ export class Sala {
   empieza() {
     if (this.estado === 'juega') return ''
     this.jug = this.jug.filter(j => j.bot || j.ok)
+    // En la isla los lugares vacíos se llenan con bots, y se van al terminar para dejar entrar a más gente
+    if (this.juego === 'royale' && !this.solo) { const n = this.op.rel ?? 2; while (n && this.jug.length < this.info.max) { this.bot(n); this.jug[this.jug.length - 1].rel = true } if (this.jug.length < 2) return 'Falta un rival: invita a alguien o activa los bots.' }
     if (this.jug.length < this.info.min) return `Faltan jugadores: mínimo ${this.info.min}. Puedes añadir un bot.`
     this.estado = 'juega'; this.res = null; this.humanos = this.jug.filter(j => !j.bot).length; this.toca = Date.now()
     this.s = this.L.crear(this.jug, this.op, Date.now()); this.avisa()
@@ -64,12 +67,12 @@ export class Sala {
   }
   termina(p: Puesto[]) {
     if (this.estado !== 'juega') return
-    this.estado = 'fin'; this.tFin = Date.now(); const n = this.jug.length, UMB: Record<JuegoId, number> = { ajedrez: 0, carreras: 1, cultura: 5000, abismo: 2800, bomba: 8 }
+    this.estado = 'fin'; this.tFin = Date.now(); const n = this.jug.length, UMB: Record<JuegoId, number> = { ajedrez: 0, carreras: 1, cultura: 5000, abismo: 2800, bomba: 8, royale: 3 }
     if (n === 1) p[0].gano = p[0].pts >= UMB[this.juego]
     const empate = n > 1 && p.every(x => x.pos === 1) && !p.some(x => x.gano)
     this.res = [...p].sort((a, b) => a.pos - b.pos).map(x => { const j = this.jug.find(q => q.pid === x.pid)!; return { ...x, nombre: j.nombre, avatar: j.avatar, marco: j.marco, bot: j.bot } })
     for (const x of p) { const j = this.jug.find(q => q.pid === x.pid); if (j && !j.bot) this.a(j.pid, { t: '_premio', d: { juego: this.juego, pos: x.pos, n, gano: x.gano, empate, pts: x.pts, mejor: x.mejor, humanos: this.humanos, bot: Math.max(0, ...this.jug.map(q => q.bot)), publica: this.publica, solo: n === 1, diaria: !!this.op.diaria && n === 1 && this.op.dia === hoy() } satisfies Premio }) }
-    this.jug.forEach(j => j.listo = false); this.avisa()
+    this.jug.forEach(j => j.listo = false); this.jug = this.jug.filter(j => !j.rel); this.avisa()
   }
   tick(now: number) {
     for (const [pid, t] of this.lejos) if (now - t > (this.estado === 'juega' ? 30e3 : 12e3)) this.sale(pid)
