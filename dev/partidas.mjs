@@ -2,7 +2,7 @@
 import WebSocket from 'ws';import fs from 'fs';import zlib from 'zlib';import {RETOS} from '../node_modules/.cache/banco.mjs'
 const dic=zlib.gunzipSync(fs.readFileSync('data/palabras.txt.gz')).toString().split('\n')
 const ok=(n,x,e='')=>console.log(x?'✓':'✗ FALLA',n,e)
-const cli=nom=>new Promise(r=>{const w=new WebSocket(process.env.U||'ws://localhost:8787');const c={l:[],on:()=>{},w,e:m=>w.send(JSON.stringify(m)),h:{}};w.on('open',()=>c.e({t:'hola',nombre:nom}));w.on('message',d=>{const m=JSON.parse(d);c.h[m.t]=m;if(m.t==='perfil'&&m.premio)c.premio=m.premio;if(m.t==='perfil'){c.p=m.p;r(c)}c.on(m)})})
+const cli=nom=>new Promise(r=>{const w=new WebSocket(process.env.U||'ws://localhost:8787',{agent:globalThis.AGENTE});const c={l:[],on:()=>{},w,e:m=>w.send(JSON.stringify(m)),h:{}};w.on('open',()=>c.e({t:'hola',nombre:nom}));w.on('message',d=>{const m=JSON.parse(d);c.h[m.t]=m;if(m.t==='perfil'&&m.premio)c.premio=m.premio;if(m.t==='perfil'){c.p=m.p;r(c)}c.on(m)})})
 const hasta=(f,ms=110e3)=>new Promise(r=>{const t=Date.now(),i=setInterval(()=>{if(f()||Date.now()-t>ms){clearInterval(i);r(!!f())}},50)})
 const parti=async(juego,op,juega)=>{const [a,b]=await Promise.all([cli('Uno'),cli('Dos')]);a.e({t:'crear',juego,op});await hasta(()=>a.h.sala);const cod=a.h.sala.s.cod;b.e({t:'unir',cod});await hasta(()=>a.h.sala.s.jug.length===2);for(const c of [a,b])c.on=m=>{const v=m.t==='juego'?m.v:m.t==='g'?m.d:null;if(v)juega(c,v,c===a)};a.e({t:'iniciar'});const fin=await hasta(()=>a.premio&&b.premio);ok(juego+' termina con premio para ambos',fin,JSON.stringify(a.h.sala.s.res?.map(x=>[x.nombre,x.pos,x.pts,x.gano]))+' tr '+a.premio?.tr+'/'+b.premio?.tr+' xp '+a.premio?.xp);return [a,b]}
 const errs=[]

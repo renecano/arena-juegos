@@ -219,6 +219,7 @@ red.on('perfil', m => {
   if (m.bono) aviso(`Día ${m.racha} seguido: ganaste ${m.bono} monedas`)
 })
 red.on('quien', () => bienvenida())
+red.on('buscando', () => aviso('Buscando la sala…'))
 red.on('nosala', () => { quitaJuego(); if (p()) { aviso('Esa sala ya no existe', 'malo'); pinta() } })
 red.on('fuera', () => { quitaJuego(); aviso('Te sacaron de la sala', 'malo'); pinta() })
 red.on('aviso', m => { sfx.mal(); aviso(m.m, 'malo') })
