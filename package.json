@@ -4,7 +4,10 @@
   "description": "",
   "main": "index.js",
   "scripts": {
-    "test": "echo \"Error: no test specified\" && exit 1"
+    "dev": "node scripts/dev.mjs",
+    "tipos": "tsc --noEmit",
+    "servidor": "esbuild server/index.ts --bundle --platform=node --target=node22 --format=cjs --outfile=api/_servidor.cjs",
+    "build": "vite build"
   },
   "keywords": [],
   "author": "",
