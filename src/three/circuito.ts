@@ -1,6 +1,7 @@
 import * as T from 'three'
 import { canvasTex, loadEnv, loadGlb, makeNoise, normalTex, Particles, rng } from './kit'
 import { ANCHO, MURO, trazar } from './trazo'
+import { cieloPintado } from './cielo'
 import type { Escena } from './escena'
 
 export const TEMAS = [
@@ -15,19 +16,7 @@ export const crearCircuito = async (E: Escena, n: number) => {
   const [ent, torreA, torreB] = await Promise.all([loadEnv(A.env), loadGlb('largesquaretowerbricks'), loadGlb('pointytower')])
   s.environment = ent; s.environmentIntensity = A.luz; s.fog = new T.FogExp2(A.niebla, A.dens); r.toneMappingExposure = A.expo
   const animar: ((dt: number, t: number) => void)[] = [], K = new T.Color(), M = new T.Matrix4(), Q = new T.Quaternion(), V = new T.Vector3()
-  // Cielo pintado: degradado, nubes y estrellas
-  const uC = { a: { value: new T.Color(A.cielo[0]) }, b: { value: new T.Color(A.cielo[1]) }, t: { value: 0 }, m: { value: n }, sol: { value: new T.Vector3(...A.dir).normalize() } }
-  const cielo = new T.Mesh(new T.SphereGeometry(520, 32, 20), new T.ShaderMaterial({ side: T.BackSide, depthWrite: false, fog: false, uniforms: uC, vertexShader: 'varying vec3 d;void main(){d=normalize(position);gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}', fragmentShader: `varying vec3 d;uniform vec3 a,b,sol;uniform float t,m;
-    float h(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5);}float n2(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h(i),h(i+vec2(1,0)),f.x),mix(h(i+vec2(0,1)),h(i+1.),f.x),f.y);}
-    float fb(vec2 p){float s=0.,k=.5;for(int i=0;i<5;i++){s+=k*n2(p);p=p*2.03+7.;k*=.5;}return s;}
-    void main(){vec3 e=normalize(d);float y=max(e.y,0.);vec3 c=mix(b,a,pow(y,.55));vec2 p=e.xz/(y+.18);float f=fb(p*1.3+t*.008);
-    if(m<.5){c=mix(c,vec3(1.),smoothstep(.48,.78,f)*.9*smoothstep(0.,.12,e.y));c+=vec3(1.,.85,.5)*pow(max(dot(e,sol),0.),220.)*3.;}
-    else if(m<1.5){c+=vec3(.9,.25,.9)*smoothstep(.5,.9,f)*.25;vec2 g=floor(e.xz/(abs(e.y)+.3)*90.);c+=step(.9965,h(g))*vec3(.8,.9,1.)*smoothstep(.05,.3,e.y);}
-    else{c=mix(c,vec3(.05,.03,.04),smoothstep(.4,.7,f)*.85*smoothstep(0.,.2,e.y+.05));c+=vec3(1.,.3,.05)*pow(1.-y,9.)*.35;}
-    gl_FragColor=vec4(c,1.);
-    #include <tonemapping_fragment>
-    #include <colorspace_fragment>
-    }` })); s.add(cielo); animar.push((_, x) => uC.t.value = x)
+  const cielo = cieloPintado(A.cielo, A.dir, n); s.add(cielo.malla); animar.push((_, x) => cielo.t.value = x)
   const sol = new T.DirectionalLight(A.sol, A.fuerza); sol.castShadow = true; sol.shadow.mapSize.setScalar(alta ? 2048 : 1024); const sc = sol.shadow.camera; sc.left = sc.bottom = -34; sc.right = sc.top = 34; sc.near = 1; sc.far = 150; sol.shadow.normalBias = .06; s.add(sol, sol.target, new T.HemisphereLight(A.cielo[1], A.suelo, neon ? 1.1 : .55))
 
   // --- Cinta a lo largo de la pista
@@ -94,6 +83,6 @@ export const crearCircuito = async (E: Escena, n: number) => {
   // Conos de flecha en curvas cerradas
   const fl = canvasTex(128, (g, z) => { g.fillStyle = '#ffd23f'; g.fillRect(0, 0, z, z); g.strokeStyle = '#16181d'; g.lineWidth = 22; for (const x of [30, 78]) { g.beginPath(); g.moveTo(x, 18); g.lineTo(x + 34, 64); g.lineTo(x, 110); g.stroke() } }), fi: { x: number, y: number, z: number, a: number, m: boolean }[] = []; for (let i = 0; i < t.N; i += 5) { const p = t.P[i]; if (Math.abs(p.k) > .042) { const l = Math.sign(p.k) * (MURO + .9); fi.push({ x: p.x - p.tz * l, y: p.y + 1.5, z: p.z + p.tx * l, a: Math.atan2(p.tx, p.tz), m: p.k > 0 }) } }
   for (const m of [true, false]) { const l = fi.filter(f => f.m === m); if (!l.length) continue; const tx = fl.clone(); if (m) { tx.repeat.x = -1; tx.offset.x = 1 } pon(new T.PlaneGeometry(2.4, 1.6), new T.MeshStandardMaterial({ map: tx, side: T.DoubleSide, roughness: .6, ...(neon ? { emissive: 0xffd23f, emissiveMap: tx, emissiveIntensity: .7 } : {}) }), l.length, i => ({ ...l[i], e: 1, ry: l[i].a + (m ? Math.PI / 2 + .9 : -Math.PI / 2 - .9) + Math.PI / 2 * (m ? 1 : -1) })) }
-  return { t, A, turbos, cristales, humo: parts, brillo, sol, cielo, update(dt: number, tt: number, foco: T.Vector3) { for (const f of animar) f(dt, tt); parts.update(dt); brillo.update(dt); sol.target.position.copy(foco); sol.position.copy(foco).add(V.set(...A.dir as [number, number, number])); cielo.position.copy(foco) } }
+  return { t, A, turbos, cristales, humo: parts, brillo, sol, cielo, update(dt: number, tt: number, foco: T.Vector3) { for (const f of animar) f(dt, tt); parts.update(dt); brillo.update(dt); sol.target.position.copy(foco); sol.position.copy(foco).add(V.set(...A.dir as [number, number, number])); cielo.malla.position.copy(foco) } }
 }
 export type Circuito = Awaited<ReturnType<typeof crearCircuito>>

@@ -6,8 +6,9 @@
   "scripts": {
     "dev": "node scripts/dev.mjs",
     "tipos": "tsc --noEmit",
-    "servidor": "esbuild server/index.ts --bundle --platform=node --target=node22 --format=cjs --outfile=api/_servidor.cjs",
-    "build": "vite build"
+    "servidor": "esbuild server/index.ts --bundle --minify-syntax --platform=node --target=node22 --format=cjs --outfile=api/_servidor.cjs",
+    "build": "vite build",
+    "arte": "node dev/arte.mjs"
   },
   "keywords": [],
   "author": "",
@@ -34,5 +35,9 @@
     "sharp": "^0.35.6",
     "typescript": "5.9",
     "vite": "^8.4.6"
-  }
+  },
+  "engines": {
+    "node": "22.x"
+  },
+  "private": true
 }

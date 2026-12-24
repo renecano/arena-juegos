@@ -1,0 +1,35 @@
+# Zafarrancho
+
+Plataforma de juegos en el navegador, para una persona o en línea, con niveles, ligas, colección, misiones, rankings, reacciones y público en vivo.
+
+| Juego | De qué va |
+| --- | --- |
+| **Campo de Reyes** | Ajedrez 3D en un campo de batalla: cada pieza es un guerrero y cada captura, un duelo. Con marcador, reloj y rival de 3 niveles. |
+| **Rueda Suelta** | Carreras de karts en 3 circuitos. Ocho pilotos con poder propio, derrapes con turbo y bots. |
+| **Sabelotodo** | Cultura general en 14 temas: IA, finanzas, tecnología, literatura, historia, ciencia y más. |
+| **Abismo** | Siete preguntas abiertas: mientras más rara la respuesta, más te hundes (hasta 7,000 m). Hay una inmersión diaria igual para todos. |
+| **Mecha Corta** | Escribe una palabra con la sílaba antes de que explote la bomba. |
+
+## Desarrollo
+
+```bash
+npm install
+npm run dev        # servidor de salas en :8787 y Vite en :5173
+npm run tipos      # revisa TypeScript
+npm run servidor   # empaqueta server/ en api/_servidor.cjs (hay que subir ese archivo)
+npm run arte       # vuelve a generar portadas y retratos (con Vite y el servidor encendidos)
+```
+
+- `src/`: interfaz y juegos (Vite, TypeScript, three.js).
+- `server/`: salas y reglas. El servidor manda en todo salvo la física de cada kart y las jugadas de los bots de ajedrez.
+- `shared/`: catálogo, niveles, ligas, logros y temas.
+- `api/ws.js`: la única función de Vercel, un servidor WebSocket.
+
+## Variables de entorno
+
+- `SECRETO_FICHA`: firma el progreso que se guarda en el navegador. Obligatoria en producción; si cambia, las cuentas viejas dejan de valer.
+- `REDIS_URL` o `KV_URL`: opcional. Con Redis los rankings quedan guardados y las salas funcionan entre varios servidores. Sin Redis viven en memoria y los rankings se reinician cuando el servidor descansa.
+
+## Créditos
+
+Modelos y animaciones: Quaternius (Universal Base Characters, Universal Animation Library, caballo y torres) y KayKit de Kay Lousberg (Adventurers, Skeletons), todos CC0. Iluminación: Poly Haven vía `@pmndrs/assets`, CC0. Diccionario: `an-array-of-spanish-words`, MIT. Tipografías: Dela Gothic One y Bricolage Grotesque, OFL. Los sonidos se sintetizan en el navegador.

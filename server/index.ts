@@ -113,7 +113,7 @@ const enSala = (s: Sala, c: Con, f: any, m: any) => {
     case 'entra': return s.entra(c, f, m.ver)
     case 'cae': return s.cae(c.pid)
     case 'salir': return saleDe(s, c, true)
-    case 'g': if (s.estado === 'juega' && s.s) s.L.msg?.(s.ctx(), c.pid, m, Date.now()); return
+    case 'g': if (s.estado === 'juega' && s.s) m.d && typeof m.d === 'object' && s.L.msg?.(s.ctx(), c.pid, m.d, Date.now()); return
     case 'reac': return s.todos({ t: 'reac', pid: c.pid, e: m.e })
     case 'chat': { const x = { pid: c.pid, n: m.n, m: m.m }; s.chat.push(x); if (s.chat.length > 40) s.chat.shift(); return s.todos({ t: 'chat', ...x }) }
     case 'listo': { const j = s.jug.find(x => x.pid === c.pid); if (j) { j.listo = !j.listo; s.avisa() } return }

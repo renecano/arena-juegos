@@ -1,23 +1,24 @@
 import * as T from 'three'
 import { canvasTex, loadEnv, loadGlb, makeNoise, normalTex, Particles, rng } from './kit'
 import { viento } from './warriors'
+import { cieloPintado } from './cielo'
 import type { Escena } from './escena'
 import type { Ejercito } from '../../shared/catalog'
 
 export const CASA = 2.2
 export const pos = (sq: string) => new T.Vector3((sq.charCodeAt(0) - 97 - 3.5) * CASA, 0, (4.5 - +sq[1]) * CASA)
-interface Ambiente { env: string, sol: number, fuerza: number, dir: [number, number, number], niebla: number, dens: number, luz: number, expo: number, pasto: number }
+interface Ambiente { env: string, cielo: [number, number], modo: number, sol: number, fuerza: number, dir: [number, number, number], niebla: number, dens: number, luz: number, expo: number, pasto: number }
 const AMB: Ambiente[] = [
-  { env: 'sunset', sol: 0xffb676, fuerza: 4.2, dir: [-17, 13, -7], niebla: 0xc99a76, dens: .0085, luz: .75, expo: .95, pasto: 0xb9a862 },
-  { env: 'dawn', sol: 0xffd9b0, fuerza: 2.9, dir: [15, 17, 8], niebla: 0xb8bfc6, dens: .010, luz: .6, expo: .9, pasto: 0x9fb06c },
-  { env: 'night', sol: 0x9fbcff, fuerza: 1.9, dir: [-11, 19, 9], niebla: 0x141c30, dens: .013, luz: .8, expo: 1.05, pasto: 0x7f9a86 },
+  { env: 'sunset', cielo: [0x3b4f86, 0xffb070], modo: 3, sol: 0xffb676, fuerza: 4.2, dir: [-17, 13, -7], niebla: 0xc99a76, dens: .0085, luz: .75, expo: .95, pasto: 0xb9a862 },
+  { env: 'dawn', cielo: [0x4f93d2, 0xf4dcc4], modo: 0, sol: 0xffd9b0, fuerza: 2.9, dir: [15, 17, 8], niebla: 0xb8bfc6, dens: .010, luz: .6, expo: .9, pasto: 0x9fb06c },
+  { env: 'night', cielo: [0x04071a, 0x263a70], modo: 1, sol: 0x9fbcff, fuerza: 1.9, dir: [-11, 19, 9], niebla: 0x141c30, dens: .013, luz: .8, expo: 1.05, pasto: 0x7f9a86 },
 ]
 const mezcla = (a: number, b: number, x: number) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t) }
 
 export const crearBatalla = async (E: Escena, semilla: number, ej: [Ejercito, Ejercito]) => {
   const { s, r, q } = E, A = AMB[semilla % 3], noche = A.env === 'night', R = rng(semilla + 7), ruido = makeNoise(11), alta = q === 'alta', baja = q === 'baja'
   const [ent, torreA, torreB] = await Promise.all([loadEnv(A.env), loadGlb('largesquaretowerbricks'), loadGlb('pointytower')])
-  s.environment = ent; s.environmentIntensity = A.luz; s.background = ent; s.backgroundBlurriness = .06; s.backgroundIntensity = noche ? 1.4 : .9; s.fog = new T.FogExp2(A.niebla, A.dens); r.toneMappingExposure = A.expo
+  s.environment = ent; s.environmentIntensity = A.luz; const cie = cieloPintado(A.cielo, A.dir, A.modo, 420); s.add(cie.malla); s.fog = new T.FogExp2(A.niebla, A.dens); r.toneMappingExposure = A.expo
   const sol = new T.DirectionalLight(A.sol, A.fuerza); sol.position.set(...A.dir).multiplyScalar(1.6); sol.castShadow = true; sol.shadow.mapSize.setScalar(alta ? 4096 : 2048); const c = sol.shadow.camera; c.left = c.bottom = -15; c.right = c.top = 15; c.near = 1; c.far = 80; sol.shadow.normalBias = .035; sol.shadow.bias = -.0003; s.add(sol, new T.HemisphereLight(noche ? 0x6f8cc8 : 0xfff0dc, 0x3b3222, noche ? .7 : .35))
 
   // --- Terreno con colinas alrededor del tablero
@@ -68,7 +69,7 @@ export const crearBatalla = async (E: Escena, semilla: number, ej: [Ejercito, Ej
   return {
     sol, fuego, humo, chispa, noche,
     update(dt: number, t: number) {
-      viento.value = t; ac += dt
+      viento.value = t; cie.t.value = t; ac += dt
       for (; ac > .045; ac -= .045) { for (const p of teas) fuego.emit(p, { v: [0, 1.4, 0], spread: .25, jitter: .13, color: Math.random() < .5 ? 0xff7a1e : 0xffb648, a: .55, size: .5, grow: -.45, life: .55 }); if (Math.random() < .3) { const h = hogueras[Math.floor(Math.random() * 4)]; humo.emit(h, { v: [.9, 2.4, 0], spread: .35, color: noche ? 0x1c2230 : 0x5c5048, a: .2, size: 2.4, grow: 1.5, life: 6 }) } if (Math.random() < .35) fuego.emit({ x: (Math.random() - .5) * 26, y: .2, z: (Math.random() - .5) * 26 }, { v: [.5, .7, .1], spread: .4, color: 0xff8a3a, a: .8, size: .07, life: 4 }) }
       luces.forEach((l, i) => l.intensity = (noche ? 40 : 14) * (.85 + Math.sin(t * 11 + i * 2) * .1 + Math.sin(t * 23 + i) * .06)); fuego.update(dt); humo.update(dt); chispa.update(dt)
     },

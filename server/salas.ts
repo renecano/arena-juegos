@@ -20,7 +20,7 @@ export class Sala {
   constructor(public cod: string, public juego: JuegoId) {}
   get info() { return JUEGOS[this.juego] }
   get L() { return LOGICA[this.juego] }
-  ctx(): Ctx<any> { return { s: this.s, jug: this.jug, op: this.op, todos: m => this.todos({ t: 'g', ...m }), a: (p, m) => this.a(p, { t: 'g', ...m }), fin: p => this.termina(p) } }
+  ctx(): Ctx<any> { return { s: this.s, jug: this.jug, op: this.op, todos: m => this.todos({ t: 'g', d: m }), a: (p, m) => this.a(p, { t: 'g', d: m }), fin: p => this.termina(p) } }
   todos(m: object) { const porInst = new Map<string, Con[]>(); for (const c of this.cons.values()) { const l = porInst.get(c.inst); l ? l.push(c) : porInst.set(c.inst, [c]) } for (const l of porInst.values()) grupo(l, m) }
   a(pid: string, m: object) { this.cons.get(pid)?.manda(m) }
   meta(): Meta { return { cod: this.cod, juego: this.juego, publica: this.publica, estado: this.estado, n: this.jug.length, max: this.info.max, esp: this.esp.size, host: this.jug.find(j => j.pid === this.host)?.nombre ?? '', jug: this.jug.map(j => ({ nombre: j.nombre, avatar: j.avatar, marco: j.marco })) } }

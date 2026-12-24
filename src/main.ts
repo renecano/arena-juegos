@@ -173,9 +173,9 @@ const abreJuego = async (v: any) => {
   app.replaceChildren(el, C.el, capa, carga)
   try {
     const m = await cargar[j](); if (yo !== montando) return
-    const pn = await m.montar({ el, yo: p().id, juega: () => !!red.sala?.jug.some(x => x.pid === p().id), sala: () => red.sala!, envia: x => red.envia({ t: 'g', ...x }) })
+    const pn = await m.montar({ el, yo: p().id, juega: () => !!red.sala?.jug.some(x => x.pid === p().id), sala: () => red.sala!, envia: x => red.envia({ t: 'g', d: x }) })
     if (yo !== montando) { pn.destruye(); return }
-    pant = pn; pn.sync(v, true); for (const x of pendientes.splice(0)) x.t === 'juego' ? pn.sync(x.v, false) : pn.msg(x)
+    pant = pn; pn.sync(v, true); for (const x of pendientes.splice(0)) x.t === 'juego' ? pn.sync(x.v, false) : pn.msg(x.d)
     carga.remove()
   } catch (e) { console.error(e); if (yo === montando) carga.replaceChildren(h('b', {}, 'No se pudo cargar el juego'), h('span', {}, 'Puede ser la conexión o que tu navegador no tenga gráficos 3D activos.'), h('button', { class: 'btn', onclick: () => abreJuego(v) }, 'Reintentar')) }
 }
@@ -204,7 +204,7 @@ red.on('sala', () => {
   if (ab) { C!.cja.hidden = false; C!.cja.querySelector('.chat-l')!.scrollTop = 1e6; if (act) C!.cja.querySelector('input')!.focus() }
 })
 red.on('juego', m => { if (m.nuevo || !modoJuego) abreJuego(m.v); else if (pant) pant.sync(m.v, false); else pendientes.push(m) })
-red.on('g', m => { if (pant) pant.msg(m); else if (modoJuego) pendientes.push(m) })
+red.on('g', m => { if (pant) pant.msg(m.d); else if (modoJuego) pendientes.push(m) })
 red.on('chats', m => { chats = m.l; if (C) { C.cja.querySelector('.chat-l')!.replaceChildren(); m.l.forEach((x: any) => { const q = C!.cja as any; const hid = q.hidden; q.hidden = false; q.pon(x); q.hidden = hid }) } })
 red.on('chat', m => { chats.push(m); (C?.cja as any)?.pon(m) })
 red.on('reac', m => {
