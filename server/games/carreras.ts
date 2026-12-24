@@ -7,6 +7,10 @@ const acaba = (c: Ctx<S>) => {
   const l = [...c.jug].sort((a, b) => { const x = s.autos[a.pid], y = s.autos[b.pid]; return (x.fin ? 0 : 1) - (y.fin ? 0 : 1) || (x.fin && y.fin ? x.fin - y.fin : y.prog - x.prog) })
   c.fin(l.map((j, i) => ({ pid: j.pid, pos: i + 1, pts: s.autos[j.pid].fin, gano: i === 0 && s.autos[j.pid].fin > 0, mejor: undefined })))
 }
+const mueve = (c: Ctx<S>, pid: string, de: string, e: any) => {
+  if (de !== pid && !(c.jug.find(j => j.pid === de)?.bot && c.jug.find(j => !j.bot && j.ok)?.pid === pid)) return
+  const a = c.s.autos[de]; if (a && Array.isArray(e) && e.length === 9 && e.every(Number.isFinite)) { a.e = e; a.prog = e[6]; c.s.sucio = true }
+}
 export const carreras: Juego<S> = {
   crear(jug, op, now) {
     const pista = [0, 1, 2].includes(+op.pista) ? +op.pista : Math.floor(Math.random() * 3), vueltas = [1, 2, 3, 5].includes(+op.vueltas) ? +op.vueltas : 3
@@ -15,10 +19,10 @@ export const carreras: Juego<S> = {
   msg(c, pid, m, now) {
     const s = c.s; if (s.fin) return
     // El anfitrión simula a los bots y habla en su nombre
+    if (m.k === 'e' && Array.isArray(m.l)) { for (const x of m.l.slice(0, 12)) if (Array.isArray(x)) mueve(c, pid, x[0], x[1]); return }
     const quien = m.de && c.jug.find(j => j.pid === m.de)?.bot && c.jug.find(j => !j.bot && j.ok)?.pid === pid ? m.de : pid
     const a = s.autos[quien]; if (!a) return
-    if (m.k === 'e' && Array.isArray(m.e) && m.e.length === 9 && m.e.every(Number.isFinite)) { a.e = m.e; a.prog = m.e[6]; s.sucio = true }
-    else if (m.k === 'ev') c.todos({ k: 'ev', de: quien, t: String(m.t).slice(0, 12), a: m.a, p: Array.isArray(m.p) ? m.p.slice(0, 4).map(Number) : undefined })
+    if (m.k === 'ev') c.todos({ k: 'ev', de: quien, t: String(m.t).slice(0, 12), a: m.a, p: Array.isArray(m.p) ? m.p.slice(0, 4).map(Number) : undefined })
     else if (m.k === 'meta' && !a.fin && now - s.sale > s.min) {
       a.fin = now - s.sale; const pos = Object.values(s.autos).filter(x => x.fin).length
       c.todos({ k: 'meta', pid: quien, t: a.fin, pos }); if (!s.cierra) s.cierra = now + 25e3

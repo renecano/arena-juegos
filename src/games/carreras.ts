@@ -10,7 +10,7 @@ import { sfx, motor } from '../sfx'
 import type { Montar } from '../juego'
 import './carreras.css'
 
-interface Auto { pid: string, nombre: string, bot: number, vis: KartVis, k: Kart | null, red: { t: number, e: number[] }[], x: number, z: number, y: number, a: number, v: number, prog: number, slip: number, giro: number, fl: number, trompo: number, meta: number, fuera: boolean, eti: HTMLElement, pil: typeof PILOTOS[0], sem: number, usa: number }
+interface Auto { pid: string, nombre: string, bot: number, vis: KartVis, k: Kart | null, red: { t: number, e: number[] }[], x: number, z: number, y: number, a: number, v: number, prog: number, slip: number, giro: number, fl: number, trompo: number, meta: number, fuera: boolean, eti: HTMLElement, pil: typeof PILOTOS[0], sem: number, usa: number, pide?: number }
 const ICO: Record<string, string> = { Escudo: 'M12 3l8 3v6c0 5-3.500 8-8 9.500C7.500 20 4 17 4 12V6z', Portal: 'M12 3a9 9 0 100 18 9 9 0 000-18M12 7a5 5 0 105 5M12 11v2', Terremoto: 'M2 15l4-6 3 5 3-9 3 11 3-6 4 5M3 20h18', 'Turbo doble': 'M4 6l7 6-7 6zM12 6l7 6-7 6z', Aceite: 'M12 3c4 5 6 8 6 11a6 6 0 01-12 0c0-3 2-6 6-11z', Fantasma: 'M5 20V11a7 7 0 0114 0v9l-3-2-2 2-2-2-2 2-2-2zM10 11v.5M14 11v.5', Rayo: 'M13 2L5 14h6l-1 8 8-12h-6z', Imán: 'M5 4h4v8a3 3 0 006 0V4h4v8a7 7 0 01-14 0zM5 8h4M15 8h4' }
 
 export const montar: Montar = async e => {
@@ -72,7 +72,7 @@ export const montar: Montar = async e => {
   const retoma = (a: Auto) => { const k = nuevoKart(C.t, 0, a.pil); Object.assign(k, { x: a.x, z: a.z, a: a.a, v: a.v, prog: a.prog }); k.s = ((a.prog % C.t.L) + C.t.L) % C.t.L; const q = C.t.proy(k.x, k.z, k.s, 40); k.s = q.s; k.lat = q.lat; a.k = k }
 
   // --- Física a paso fijo
-  let env = 0, semf = 9, acu = 0
+  const llego = new Set<string>(); let env = 0, semf = 9, acu = 0
   const simula = (dt: number) => {
     const now = ahora(), motorBots = host(); const T0 = C.t
     for (const a of autos) {
@@ -96,7 +96,7 @@ export const montar: Montar = async e => {
       if (Math.floor(k.prog / T0.L) > vuelta && soy) { const n = Math.floor(k.prog / T0.L) + 1; if (n > 1 && n <= v.vueltas) { grita(n === v.vueltas ? '¡Última vuelta!' : `Vuelta ${n}`, '', 1400); sfx.bien() } }
       if (!a.meta && k.prog >= T0.L * v.vueltas) { a.meta = now; e.envia({ k: 'meta', de: soy ? undefined : a.pid }); if (soy) { sfx.gana(); setTimeout(() => { if (a.meta && vivo) { const n = orden().indexOf(a) + 1; grita(`${n}.º lugar`, crono(a.meta), 0, n === 1 ? 'oro' : ''); if (n === 1) confeti() } }, 200) } }
     }
-    env += dt; if (env > .066 && now > -500) { env = 0; for (const a of autos) if (mios(a)) { const k = a.k, r = (x: number, d = 100) => Math.round(x * d) / d; e.envia({ k: 'e', de: a.pid === e.yo ? undefined : a.pid, e: [r(k.x), r(k.z), r(k.a, 1000), r(k.v), r(k.slip), (k.turbo > 0 ? 1 : 0) | (k.escudo > 0 ? 2 : 0) | (k.fant > 0 ? 4 : 0) | (k.trompo > 0 ? 8 : 0) | (k.der ? 16 : 0) | (k.carga > 1.75 ? 32 : k.carga > .8 ? 64 : 0), r(k.prog), r(k.giro), a.sem] }) } }
+    env += dt; if (env > .066 && now > -500) { env = 0; const l: [string, number[]][] = []; for (const a of autos) if (mios(a)) { const k = a.k, r = (x: number, d = 100) => Math.round(x * d) / d; l.push([a.pid, [r(k.x), r(k.z), r(k.a, 1000), r(k.v), r(k.slip), (k.turbo > 0 ? 1 : 0) | (k.escudo > 0 ? 2 : 0) | (k.fant > 0 ? 4 : 0) | (k.trompo > 0 ? 8 : 0) | (k.der ? 16 : 0) | (k.carga > 1.75 ? 32 : k.carga > .8 ? 64 : 0), r(k.prog), r(k.giro), a.sem]]); if (a.meta && !llego.has(a.pid) && now - a.meta > (a.pide ?? 0) + 900) { a.pide = now - a.meta; e.envia({ k: 'meta', de: a.pid === e.yo ? undefined : a.pid }) } } if (l.length) e.envia({ k: 'e', l }) }
   }
 
   const ca = new T.Vector3(), lk = new T.Vector3(), tg = new T.Vector3(), dir = new T.Vector3(); let camOk = false, tLis = 0, gmap: ImageData | null = null
@@ -137,7 +137,7 @@ export const montar: Montar = async e => {
     msg(m) {
       if (m.k === 'e') { const t = performance.now(); for (const [pid, x] of Object.entries(m.a as Record<string, number[]>)) { const a = por.get(pid); if (!a || (a.k && (pid === e.yo || host()))) continue; if (a.k) a.k = null; a.red.push({ t, e: x }); if (a.red.length > 12) a.red.shift() } }
       else if (m.k === 'ev') { if (m.t === 'golpe') { const b = por.get(m.a); if (mios(b)) { if (golpea(b.k, 'trompo', .9) && b.pid === e.yo) { tiembla = .5; sfx.choque() } } if (b && C) C.brillo.emit({ x: b.x, y: b.y + 1, z: b.z }, { spread: 7, color: 0xff4a5a, size: .3, life: .6, n: 26 }) } else if (C && autos.length) evento(m); else espera.push(m) }
-      else if (m.k === 'meta') { const a = por.get(m.pid); if (a) { a.meta = m.t; if (a.pid !== e.yo) nota(`${a.nombre} cruzó la meta en ${m.pos}.º`); a.vis.pose('cheer') } } else if (m.k === 'fuera') { const a = por.get(m.pid); if (a) { a.fuera = true; a.vis.grupo.visible = false; nota(`${a.nombre} abandonó`) } }
+      else if (m.k === 'meta') { const a = por.get(m.pid); if (a) { llego.add(m.pid); a.meta = m.t; if (a.pid !== e.yo) nota(`${a.nombre} cruzó la meta en ${m.pos}.º`); a.vis.pose('cheer') } } else if (m.k === 'fuera') { const a = por.get(m.pid); if (a) { a.fuera = true; a.vis.grupo.visible = false; nota(`${a.nombre} abandonó`) } }
     },
     sala(x) { finJuego = x.estado === 'fin' },
     destruye() { vivo = false; ruido?.fin(); removeEventListener('keydown', kd); removeEventListener('keyup', ku); removeEventListener('blur', ciega); clearTimeout(tCen); E.destruye(); capa.remove() },

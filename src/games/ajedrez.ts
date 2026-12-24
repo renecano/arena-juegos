@@ -25,9 +25,9 @@ export const montar: Montar = async e => {
   let B: Awaited<ReturnType<typeof crearBatalla>>
   try { B = await crearBatalla(E, semilla, ejer) } catch (x) { E.destruye(); throw x }
   let lado = mio === 1 ? 1 : 0, vivo = true, tactica = false, simbolos = localStorage.getItem('simbolos') !== '0', duelos = localStorage.getItem('duelos') !== '0'
-  const ctl = new OrbitControls(cam, E.r.domElement); ctl.enablePan = false; ctl.minDistance = 9; ctl.maxDistance = 70; ctl.maxPolarAngle = 1.36; ctl.minPolarAngle = .02; ctl.enableDamping = true; ctl.rotateSpeed = .6
-  const base = () => { const a = cam.aspect, d = a < 1 ? Math.min(62, 9 + 20.5 / a) : a < 1.5 ? 29 : 22; return d }
-  const encuadra = () => { const sg = lado ? -1 : 1, d = base(), p = tactica ? .03 : cam.aspect < 1 ? .5 : 1.08; ctl.target.set(0, tactica ? 0 : .4, tactica ? 0 : sg * 1.5); cam.position.set(0, Math.cos(p) * d, sg * Math.sin(p) * d); ctl.update() }
+  const ctl = new OrbitControls(cam, E.r.domElement); ctl.enablePan = false; ctl.minDistance = 9; ctl.maxDistance = 78; ctl.maxPolarAngle = 1.36; ctl.minPolarAngle = .02; ctl.enableDamping = true; ctl.rotateSpeed = .6
+  const base = () => { const a = cam.aspect, d = a < 1 ? Math.min(70, 9 + 23 / a) : a < 1.5 ? 29 : 22; return d }
+  const dens = (s.fog as T.FogExp2).density, encuadra = () => { const sg = lado ? -1 : 1, d = base(); (s.fog as T.FogExp2).density = dens * Math.min(1, 24 / d); const p = tactica ? .03 : cam.aspect < 1 ? .5 : 1.08; ctl.target.set(0, tactica ? 0 : .4, tactica ? 0 : sg * 1.5); cam.position.set(0, Math.cos(p) * d, sg * Math.sin(p) * d); ctl.update() }
   encuadra(); let tocado = false; ctl.addEventListener('start', () => { tocado = true })
   let asp = cam.aspect; const ajusta = () => { if (Math.abs(cam.aspect - asp) > .15) { asp = cam.aspect; encuadra() } }
 

@@ -31,7 +31,7 @@ await Promise.all(cu.split(',').map(async j => {
       while (Date.now() < lim) { if (await p.locator('.resultados').isVisible().catch(() => 0)) { fin = true; break } await juega[j](p, us); await p.waitForTimeout(j === 'ajedrez' ? 250 : 500) }
       if (!fin) { di('✗ NO TERMINA ronda', ronda); await p.screenshot({ path: `/tmp/so_${j}.png` }); break }
       await p.waitForTimeout(1200); di('✓ termina ronda', ronda, (await p.sala())?.res?.map(r => `${r.pos} ${r.nombre} ${r.pts}`).join(', ')); await p.screenshot({ path: `/tmp/so_${j}${ronda}.png` })
-      if (ronda === 1) { await p.evaluate(() => { clearInterval(window.__pil); window.__pil = 0 }); await p.locator('.resultados .btn', { hasText: 'Revancha' }).click(); await p.waitForTimeout(2500); if (await p.locator('.resultados').isVisible().catch(() => 0)) di('✗ la revancha no arranca') } if (process.env.UNA) break
+      if (ronda === 1) { await p.evaluate(() => { clearInterval(window.__pil); window.__pil = 0 }); await p.locator('.resultados .btn', { hasText: 'Revancha' }).click(); await p.waitForTimeout(3500); if (await p.locator('.resultados').isVisible().catch(() => 0)) di('✗ la revancha no arranca') } if (process.env.UNA) break
     }
   } catch (e) { di('✗', e.message.slice(0, 300)); await p.screenshot({ path: `/tmp/so_${j}.png` }).catch(() => {}) }
   di('errores', p.err)

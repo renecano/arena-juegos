@@ -17744,6 +17744,10 @@ var acaba2 = (c) => {
     return (x.fin ? 0 : 1) - (y.fin ? 0 : 1) || (x.fin && y.fin ? x.fin - y.fin : y.prog - x.prog);
   });
   c.fin(l.map((j, i) => ({ pid: j.pid, pos: i + 1, pts: s.autos[j.pid].fin, gano: i === 0 && s.autos[j.pid].fin > 0, mejor: void 0 })));
+}, mueve = (c, pid, de, e) => {
+  if (de !== pid && !(c.jug.find((j) => j.pid === de)?.bot && c.jug.find((j) => !j.bot && j.ok)?.pid === pid)) return;
+  let a = c.s.autos[de];
+  a && Array.isArray(e) && e.length === 9 && e.every(Number.isFinite) && (a.e = e, a.prog = e[6], c.s.sucio = !0);
 }, carreras = {
   crear(jug, op, now) {
     let pista = [0, 1, 2].includes(+op.pista) ? +op.pista : Math.floor(Math.random() * 3), vueltas = [1, 2, 3, 5].includes(+op.vueltas) ? +op.vueltas : 3;
@@ -17752,11 +17756,13 @@ var acaba2 = (c) => {
   msg(c, pid, m, now) {
     let s = c.s;
     if (s.fin) return;
+    if (m.k === "e" && Array.isArray(m.l)) {
+      for (let x of m.l.slice(0, 12)) Array.isArray(x) && mueve(c, pid, x[0], x[1]);
+      return;
+    }
     let quien = m.de && c.jug.find((j) => j.pid === m.de)?.bot && c.jug.find((j) => !j.bot && j.ok)?.pid === pid ? m.de : pid, a = s.autos[quien];
     if (a) {
-      if (m.k === "e" && Array.isArray(m.e) && m.e.length === 9 && m.e.every(Number.isFinite))
-        a.e = m.e, a.prog = m.e[6], s.sucio = !0;
-      else if (m.k === "ev") c.todos({ k: "ev", de: quien, t: String(m.t).slice(0, 12), a: m.a, p: Array.isArray(m.p) ? m.p.slice(0, 4).map(Number) : void 0 });
+      if (m.k === "ev") c.todos({ k: "ev", de: quien, t: String(m.t).slice(0, 12), a: m.a, p: Array.isArray(m.p) ? m.p.slice(0, 4).map(Number) : void 0 });
       else if (m.k === "meta" && !a.fin && now - s.sale > s.min) {
         a.fin = now - s.sale;
         let pos = Object.values(s.autos).filter((x) => x.fin).length;
