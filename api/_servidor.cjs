@@ -17490,6 +17490,7 @@ var EJERCITOS = [
 ], JUEGOS = {
   ajedrez: { id: "ajedrez", nombre: "Campo de Reyes", lema: "Ajedrez en el campo de batalla", desc: "Diecis\xE9is guerreros de carne y acero por bando. Cada captura es un duelo y suma al marcador.", min: 2, max: 2, color: "#e8b04a", color2: "#7a2314" },
   carreras: { id: "carreras", nombre: "Rueda Suelta", lema: "Carreras con personajes y poderes", desc: "Derrapa, carga el turbo y suelta el poder de tu piloto en el peor momento para los dem\xE1s.", min: 1, max: 6, color: "#ff5d3b", color2: "#ffb52e" },
+  royale: { id: "royale", nombre: "Isla Brava", lema: "Battle royale: 16 caen, uno sale", desc: "Elige d\xF3nde aterrizar, abre cofres, junta armas y no dejes que te alcance la tormenta. Cada personaje trae su poder.", min: 1, max: 16, color: "#4be08a", color2: "#0f5f7d" },
   cultura: { id: "cultura", nombre: "Sabelotodo", lema: "Cultura general de verdad general", desc: "Historia, ciencia, IA, finanzas, literatura, geograf\xEDa y m\xE1s. Responde r\xE1pido y encadena rachas.", min: 1, max: 12, color: "#8b5cff", color2: "#ff4fa0" },
   abismo: { id: "abismo", nombre: "Abismo", lema: "La respuesta m\xE1s rara gana", desc: "Siete preguntas abiertas. Lo que todos dicen apenas te moja; lo que nadie recuerda te hunde hasta 7,000 metros.", min: 1, max: 12, color: "#1fd0c4", color2: "#0b3d91" },
   bomba: { id: "bomba", nombre: "Mecha Corta", lema: "Palabras contra la bomba", desc: "Escribe una palabra que contenga la s\xEDlaba antes de que explote. El \xFAltimo en pie gana.", min: 1, max: 10, color: "#ffd23f", color2: "#e0334c" }
@@ -17553,6 +17554,8 @@ var xpDeNivel = (n2) => 100 + (n2 - 1) * 45, nivelDe = (xp) => {
   { id: "todos", nombre: "Curiosidad total", desc: "Juega los cinco juegos", monedas: 200, ok: (p) => Object.values(p.stats).filter((x) => x.j > 0).length >= 5 },
   { id: "rey", nombre: "Jaque al reino", desc: "Gana 5 batallas de ajedrez", monedas: 200, ok: (p) => g(p, "ajedrez") >= 5 },
   { id: "piloto", nombre: "Asfalto en la sangre", desc: "Gana 5 carreras", monedas: 200, ok: (p) => g(p, "carreras") >= 5 },
+  { id: "isla", nombre: "\xDAltimo en pie", desc: "Gana una partida de Isla Brava", monedas: 200, ok: (p) => g(p, "royale") >= 1 },
+  { id: "cazador", nombre: "Terror de la isla", desc: "Elimina a 6 rivales en una partida de Isla Brava", monedas: 300, ok: (p) => (p.stats.royale?.mejor ?? 0) >= 6 },
   { id: "sabio", nombre: "Enciclopedia con patas", desc: "Haz 9,000 puntos en Sabelotodo", monedas: 250, ok: (p) => (p.stats.cultura?.mejor ?? 0) >= 9e3 },
   { id: "fondo", nombre: "Fosa de las Marianas", desc: "Baja de 5,000 metros en Abismo", monedas: 300, ok: (p) => (p.stats.abismo?.mejor ?? 0) >= 5e3 },
   { id: "mecha", nombre: "Pulso de hielo", desc: "Acierta 20 palabras en una partida de Mecha Corta", monedas: 200, ok: (p) => (p.stats.bomba?.mejor ?? 0) >= 20 },
@@ -17566,6 +17569,7 @@ var xpDeNivel = (n2) => 100 + (n2 - 1) * 45, nivelDe = (xp) => {
   { id: "d3", texto: "Prueba 3 juegos distintos", meta: 3, monedas: 90, xp: 60, tipo: "distintos" },
   { id: "aj", texto: "Gana una batalla en Campo de Reyes", meta: 1, monedas: 80, xp: 50, juego: "ajedrez", tipo: "gana" },
   { id: "ca", texto: "Corre 2 carreras", meta: 2, monedas: 60, xp: 40, juego: "carreras", tipo: "juega" },
+  { id: "ro", texto: "Juega 2 partidas de Isla Brava", meta: 2, monedas: 70, xp: 50, juego: "royale", tipo: "juega" },
   { id: "cu", texto: "Juega 2 rondas de Sabelotodo", meta: 2, monedas: 60, xp: 40, juego: "cultura", tipo: "juega" },
   { id: "ab", texto: "Haz una inmersi\xF3n en Abismo", meta: 1, monedas: 50, xp: 30, juego: "abismo", tipo: "juega" },
   { id: "bo", texto: "Juega 2 partidas de Mecha Corta", meta: 2, monedas: 60, xp: 40, juego: "bomba", tipo: "juega" }
@@ -18428,8 +18432,810 @@ var dic = null, lista = [], diccionario = () => {
   vista: (c, _p, now) => pub3(c, now)
 };
 
+// shared/isla.ts
+var rng = (s) => () => {
+  s = s + 1831565813 | 0;
+  let t = Math.imul(s ^ s >>> 15, 1 | s);
+  return t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t, ((t ^ t >>> 14) >>> 0) / 4294967296;
+};
+var LUGARES = [
+  { n: "Castillo Quebrado", x: 0, z: -2, r: 17, b: "piedra" },
+  { n: "Bosque Chismoso", x: -44, z: -40, r: 20, b: "bosque" },
+  { n: "Pico Helado", x: 6, z: -56, r: 17, b: "nieve" },
+  { n: "Pante\xF3n Mezcal", x: 49, z: -39, r: 17, b: "panteon" },
+  { n: "Puerto Chancla", x: 63, z: 6, r: 15, b: "arena" },
+  { n: "Villa Tuerca", x: 42, z: 46, r: 18, b: "pasto" },
+  { n: "Milpa Alta", x: -4, z: 54, r: 18, b: "cultivo" },
+  { n: "Mina Vieja", x: -49, z: 39, r: 17, b: "desierto" },
+  { n: "Campo Pirata", x: -62, z: -3, r: 13, b: "arena" }
+], CAMINOS = [[0, 1], [0, 2], [0, 3], [0, 4], [0, 5], [0, 6], [0, 7], [0, 8], [1, 2], [2, 3], [3, 4], [4, 5], [5, 6], [6, 7], [7, 8], [8, 1]], borde = (x, z) => {
+  let a = Math.atan2(z, x);
+  return 82 + 5 * Math.sin(3 * a + 1) + 3.5 * Math.sin(5 * a + 2.3) + 2 * Math.sin(9 * a);
+}, aCamino = (x, z) => {
+  let wx = x + Math.sin(z * 0.09) * 3.2, wz = z + Math.sin(x * 0.08 + 2) * 3.2, m = 1e9;
+  for (let [i, j] of CAMINOS) {
+    let a = LUGARES[i], b = LUGARES[j], dx = b.x - a.x, dz = b.z - a.z, t = Math.max(0, Math.min(1, ((wx - a.x) * dx + (wz - a.z) * dz) / (dx * dx + dz * dz))), d = Math.hypot(wx - a.x - dx * t, wz - a.z - dz * t);
+    d < m && (m = d);
+  }
+  return m;
+};
+var CHOQUE = {
+  wall: [2, 0.5],
+  wall_broken: [2, 0.5],
+  wall_cracked: [2, 0.6],
+  wall_half: [1, 0.5],
+  pillar_decorated: [1, 0.75],
+  rubble_large: [3.6, 1.2],
+  column: [0.4],
+  barrel_large: [0.9],
+  box_large: [0.8, 0.8],
+  crates_stacked: [1.05, 1.1],
+  keg_decorated: [1.6, 0.9],
+  table_long_decorated_A: [1, 2, !0],
+  trunk_large_A: [0.75, 0.6, !0],
+  tree_pine_orange_large: [0.55],
+  tree_pine_yellow_medium: [0.45],
+  tree_pine_orange_medium: [0.45],
+  tree_dead_large: [0.45],
+  tree_dead_medium: [0.4],
+  pumpkin_orange_jackolantern: [0.75],
+  pumpkin_yellow: [0.75],
+  gravestone: [0.7, 0.25, !0],
+  crypt: [3, 4],
+  fence: [2, 0.2, !0],
+  grave_A: [1, 0.4, !0],
+  grave_B: [1, 0.4, !0],
+  post_lantern: [0.3],
+  shrine_candles: [0.55],
+  coffin_decorated: [0.7, 1.2, !0],
+  bench: [1, 0.5, !0],
+  ribcage: [1.2, 1.4],
+  building_home_A_blue: [0.36, 0.4],
+  building_home_B_red: [0.4, 0.5],
+  building_home_A_yellow: [0.36, 0.4],
+  building_tavern_green: [0.54, 0.62],
+  building_windmill_yellow: [0.36, 0.36],
+  building_castle_red: [0.95, 1.05],
+  building_church_blue: [0.45, 0.56],
+  building_tower_A_blue: [0.46, 0.5],
+  building_tower_B_red: [0.52, 0.55],
+  building_market_yellow: [0.8, 0.55],
+  building_market_red: [0.8, 0.55],
+  building_blacksmith_red: [0.58, 0.56],
+  building_well_blue: [0.3],
+  building_mine_yellow: [0.75, 0.9],
+  building_destroyed: [0.6, 0.55],
+  building_lumbermill_green: [0.6, 0.5],
+  tree_single_A: [0.075],
+  tree_single_B: [0.075],
+  rock_single_A: [0.14, 0.13, !0],
+  rock_single_C: [0.17],
+  rock_single_D: [0.17],
+  rock_single_E: [0.22, 0.16],
+  tent: [0.24, 0.24],
+  crate_A_big: [0.11, 0.11],
+  crate_B_big: [0.11, 0.11],
+  barrel: [0.1],
+  mountain_A: [0.75],
+  mountain_B: [0.75],
+  weaponrack: [0.1, 0.06],
+  wheelbarrow: [0.12, 0.2, !0],
+  target: [0.12, 0.06, !0],
+  resource_lumber: [0.2, 0.2, !0],
+  resource_stone: [0.2, 0.2, !0]
+}, mapa = null, crearMapa = () => {
+  if (mapa) return mapa;
+  let R = rng(20261224), cosas = [], sol = [], matas = [], cofres = [], barriles = [], sueltos = [], pon = (t, x, z, a = 0, e = 1, y) => {
+    cosas.push({ t, x, z, a, e, y });
+    let k = CHOQUE[t];
+    if (!k) return;
+    let [w, d, bajo] = k;
+    sol.push(d == null ? { x, z, r: w * e, c: 1, s: 0, bajo, R: w * e } : { x, z, w: w * e, d: d * e, c: Math.cos(a), s: Math.sin(a), bajo, R: Math.hypot(w, d) * e });
+  }, cofre = (x, z, a = 0) => cofres.push({ x, z, a }), kk = (x, z) => barriles.push({ x, z }), P = Math.PI, H = 5.6, muros = (x, z, a, tipos) => {
+    let n2 = tipos.length;
+    for (let i = 0; i < n2; i++) {
+      let t = { m: "wall", b: "wall_broken", c: "wall_cracked" }[tipos[i]];
+      if (t) {
+        let o = (i - (n2 - 1) / 2) * 3.2;
+        pon(t, x + Math.cos(a) * o, z - Math.sin(a) * o, a, 0.8);
+      }
+    }
+  };
+  {
+    let { x, z } = LUGARES[0];
+    pon("building_castle_red", x, z - 8.5, 0, 3.3), muros(x - 9.6, z - 13, 0, "mbc"), muros(x + 9.6, z - 13, 0, "cmb"), muros(x, z + 13, 0, "mbm  cmb"), muros(x - 14.2, z, P / 2, "mcb  bmc"), muros(x + 14.2, z, P / 2, "bmm  mcb");
+    for (let [i, j] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) pon(i * j > 0 ? "building_tower_A_blue" : "building_tower_B_red", x + i * 14.6, z + j * 13.4, i * j > 0 ? 0 : P, 3.4);
+    for (let [i, j] of [[-6, 3], [6, 3], [-6, 8], [6, 8]]) pon("pillar_decorated", x + i, z + j, 0, 0.75);
+    pon("table_long_decorated_A", x, z + 6.5, P / 2, 0.85), pon("rubble_large", x - 9, z - 4, 0.5, 0.6), pon("crates_stacked", x + 10.5, z + 9.6, 0.3, 0.8), pon("box_large", x - 11, z + 10, 0.2, 0.85), pon("keg_decorated", x + 11, z - 7.5, P / 2, 0.7), cofre(x - 4.6, z - 10.6, 0), cofre(x + 4.6, z - 10.6, 0), cofre(x, z + 2, 0), cofre(x - 11.6, z + 6, P / 2), kk(x + 8, z + 5), kk(x - 8, z - 7);
+  }
+  {
+    let { x, z } = LUGARES[1];
+    pon("building_lumbermill_green", x + 2, z - 3, 0.4, H), pon("resource_lumber", x + 7, z + 1, 0.2, 5), pon("resource_lumber", x - 4, z + 2, 1.2, 5), pon("trunk_large_A", x - 7, z - 6, 0.7), pon("trunk_large_A", x + 9, z - 8, 2), pon("building_home_A_yellow", x - 11, z + 8, 1.1, H), pon("wheelbarrow", x + 6, z + 5, 2, 5.5), cofre(x - 3, z - 9), cofre(x + 10, z + 7, 1), cofre(x - 14, z + 3, 2), cofre(x + 1, z + 12, 0.4), kk(x + 5, z - 7);
+  }
+  {
+    let { x, z } = LUGARES[2];
+    pon("mountain_A", x - 5, z - 8, 0.3, 5.6), pon("mountain_B", x + 9, z - 6, 1, 4.6), pon("mountain_A", x + 13, z + 6, 2, 3.2), pon("building_tower_B_red", x - 12, z + 5, P / 2, 3.2), pon("building_destroyed", x + 2, z + 4, 0.6, H), pon("tent", x - 5, z + 8, 0.4, 6), pon("tent", x + 7, z + 11, 2.2, 6), pon("crate_A_big", x - 2.6, z + 8.6, 0.4, 6), cofre(x + 2, z - 2), cofre(x - 9, z, 1), cofre(x + 6.4, z + 5, -1), cofre(x - 13, z - 2, 0.8), kk(x - 1.5, z + 11);
+  }
+  {
+    let { x, z } = LUGARES[3];
+    pon("crypt", x, z - 7, 0, 0.95);
+    for (let i = 0; i < 4; i++) for (let j = 0; j < 3; j++) R() < 0.86 && pon(["gravestone", "grave_A", "grave_B"][Math.floor(R() * 3)], x - 9 + i * 6 + R(), z + 1 + j * 4.4 + R() * 0.7, (R() - 0.5) * 0.4, 1);
+    for (let i = 0; i < 4; i++)
+      i !== 1 && pon("fence", x - 8 + i * 5, z + 15, 0, 1), pon("fence", x - 14, z - 8 + i * 5.4, P / 2, 1), i !== 2 && pon("fence", x + 13.4, z - 8 + i * 5.4, P / 2, 1);
+    pon("arch", x - 3, z + 15, 0, 1.05);
+    for (let [i, j] of [[-10, -8], [9, -9], [11.5, 9], [-12, 12]]) pon("tree_dead_large", x + i, z + j, R() * 6, 1.1);
+    pon("post_lantern", x - 5, z - 2, 0, 1), pon("post_lantern", x + 5, z - 2, 0, 1), pon("pumpkin_orange_jackolantern", x - 4.4, z - 11, 0.4), pon("pumpkin_yellow", x + 5, z - 11.5, 0, 0.9), pon("coffin_decorated", x + 8, z - 3.4, 0.5), pon("shrine_candles", x - 9, z - 3), pon("ribcage", x + 1.5, z + 11.7, 0.5, 0.8), cofre(x, z - 1), cofre(x - 7, z - 9.4, 0.5), cofre(x + 10, z + 4.8, -1.3), cofre(x + 3.6, z + 17), kk(x + 7.4, z - 7.3);
+  }
+  {
+    let { x, z } = LUGARES[4];
+    pon("building_market_red", x - 4, z - 5, P / 2, H), pon("building_market_yellow", x - 3, z + 7, P / 2, H), pon("building_tavern_green", x + 5, z + 1, -P / 2, H * 0.95);
+    for (let [i, j, t] of [[3, -7, "crates_stacked"], [6, -9.5, "box_large"], [-9, 1, "crates_stacked"], [5, 9.6, "barrel_large"], [7.2, 8.6, "barrel_large"], [0, 12, "box_large"], [-10, -9, "barrel_large"]]) pon(t, x + i, z + j, R() * 3, 0.9);
+    cofre(x + 1.6, z - 3.6, 1), cofre(x + 8, z - 5.6, -1), cofre(x - 8, z + 11, 0.4), cofre(x + 3, z + 13.4, 2), kk(x + 1, z + 6), kk(x - 6.6, z - 11);
+  }
+  {
+    let { x, z } = LUGARES[5];
+    pon("building_well_blue", x, z, 0, H), pon("building_church_blue", x + 1, z - 12, 0, H), pon("building_tavern_green", x - 11.5, z - 5, P / 2, H), pon("building_home_A_blue", x + 11, z - 6, -P / 2, H), pon("building_home_B_red", x + 11, z + 4, -P / 2, H), pon("building_home_A_yellow", x - 10, z + 6, P / 2, H), pon("building_blacksmith_red", x - 1, z + 12, P, H), pon("building_home_B_red", x + 9, z + 13, P * 0.8, H * 0.95), pon("wheelbarrow", x + 5, z + 5, 0.8, 5.5), pon("bench", x - 4, z - 4, 0.8, 0.9), pon("barrel_large", x - 7, z + 10.6, 0, 0.8), pon("crates_stacked", x + 5.6, z - 9, 0.3, 0.8), cofre(x - 5.4, z - 12, 0.2), cofre(x + 6.6, z - 1, -P / 2), cofre(x - 6, z + 14, 0.5), cofre(x + 15.6, z - 1, -P / 2), cofre(x + 4.6, z + 9.6, 2.6), kk(x - 5.6, z + 2.4), kk(x + 6, z - 5);
+  }
+  {
+    let { x, z } = LUGARES[6];
+    pon("building_windmill_yellow", x - 6, z - 7, 0.3, H * 1.1), pon("building_windmill_yellow", x + 13, z + 4, -0.5, H), pon("building_home_A_yellow", x + 5, z - 9, 0, H);
+    for (let [i, j] of [[-10, 2], [-6, 5], [-10, 8], [-5, 10.4], [1, 3], [5, 6], [1, 9], [6, 12], [-14, 5]]) matas.push({ x: x + i, z: z + j, r: 2.7, trigo: !0 });
+    for (let i = 0; i < 5; i++) pon("fence", x - 12 + i * 5.6, z + 15.4, 0, 0.9);
+    pon("pumpkin_orange_jackolantern", x - 1.6, z - 2.4, 0.3, 0.8), pon("pumpkin_yellow", x + 9, z - 1.4, 0, 0.8), pon("wheelbarrow", x + 9, z + 1.4, 1, 5.5), cofre(x - 1.6, z + 6.2, 0.3), cofre(x - 11, z - 6, 1), cofre(x + 9.6, z - 9, -1), cofre(x + 10.6, z + 9.4, 2), kk(x - 1.4, z - 7);
+  }
+  {
+    let { x, z } = LUGARES[7];
+    pon("building_mine_yellow", x - 2, z - 6, 0, H * 1.05), pon("mountain_B", x - 11, z - 8, 0, 4.4), pon("mountain_A", x + 11, z - 7, 1.4, 3.8), pon("mountain_B", x - 11, z + 9, 2, 3.6);
+    for (let [i, j] of [[5, 2], [-6, 4], [1, 9]]) pon("resource_stone", x + i, z + j, R() * 3, 6);
+    pon("crates_stacked", x + 9, z + 5, 0.5, 0.8), pon("box_large", x - 4, z + 11.6, 0.6, 0.9), pon("ribcage", x + 9, z + 12.5, 1, 0.9), cofre(x + 5.4, z - 5, 0), cofre(x - 8, z, 1), cofre(x + 4.6, z + 6, -0.6), cofre(x - 3.4, z + 14.4, 3), kk(x + 1.4, z + 3), kk(x + 6.8, z + 9.4);
+  }
+  {
+    let { x, z } = LUGARES[8];
+    for (let [i, j, a] of [[-6, -6, 0.7], [6, -7, -0.7], [-8, 4, 1.8], [5, 6, -2.2]]) pon("tent", x + i, z + j, a, 8.5);
+    pon("ribcage", x - 1, z - 10, 0.4), pon("crates_stacked", x + 9.4, z - 1, 0.2, 0.85), pon("barrel_large", x - 2.6, z + 8.6, 0, 0.85), pon("target", x - 11, z - 2, P / 2, 7), pon("weaponrack", x + 1, z + 10.6, P, 8), cofre(x, z, 0.6), cofre(x - 6.4, z - 0.6, 1.6), cofre(x + 5, z + 10.6, 2.6), kk(x + 1.6, z - 4);
+  }
+  let libre = (x, z, r) => Math.hypot(x, z) < borde(x, z) - 8 && aCamino(x, z) > r + 2.2 && !sol.some((s) => Math.hypot(s.x - x, s.z - z) < s.R + r) && !cofres.some((c) => Math.hypot(c.x - x, c.z - z) < r + 2) && !matas.some((m) => Math.hypot(m.x - x, m.z - z) < m.r + r) && !barriles.some((m) => Math.hypot(m.x - x, m.z - z) < r + 1.6), alAzar = (r, n2 = 30) => {
+    for (let k = 0; k < n2; k++) {
+      let x = (R() * 2 - 1) * 88, z = (R() * 2 - 1) * 88;
+      if (!libre(x, z, r)) continue;
+      let [b, d] = biomaEn(x, z);
+      return [x, z, b, d];
+    }
+    return null;
+  };
+  for (let i = 0; i < 330; i++) {
+    let p = alAzar(1.9);
+    if (!p) continue;
+    let [x, z, b, d] = p, a = R() * 6.28, k = R();
+    d < 9 && b !== "bosque" || (b === "bosque" && k < 0.85 ? pon(["tree_pine_orange_large", "tree_pine_yellow_medium", "tree_pine_orange_medium"][Math.floor(R() * 3)], x, z, a, 0.8 + R() * 0.35) : b === "nieve" ? k < 0.6 ? pon("tree_single_A", x, z, a, 5.5 + R() * 2) : pon("rock_single_E", x, z, a, 6 + R() * 3) : b === "panteon" ? k < 0.7 ? pon(R() < 0.5 ? "tree_dead_large" : "tree_dead_medium", x, z, a, 0.9 + R() * 0.4) : pon("pumpkin_orange_jackolantern", x, z, a, 0.8 + R() * 0.4) : b === "desierto" || b === "arena" ? k < 0.55 && pon(R() < 0.5 ? "rock_single_D" : "rock_single_E", x, z, a, 6 + R() * 5) : k < 0.72 ? pon(R() < 0.6 ? "tree_single_B" : "tree_single_A", x, z, a, 5 + R() * 2.2) : k < 0.88 && pon(R() < 0.5 ? "rock_single_C" : "rock_single_E", x, z, a, 6 + R() * 3.5));
+  }
+  for (let i = 0; i < 62; i++) {
+    let r = 1.7 + R() * 1.1, p = alAzar(r + 0.3);
+    p && (matas.push({ x: p[0], z: p[1], r }), R() < 0.4 && matas.push({ x: p[0] + r * 1.1, z: p[1] + r * 0.5, r: r * 0.8 }));
+  }
+  for (let i = 0; i < 16; i++) {
+    let p = alAzar(1.6);
+    p && cofre(p[0], p[1], R() * 6.28);
+  }
+  for (let i = 0; i < 12; i++) {
+    let p = alAzar(1.4);
+    p && kk(p[0], p[1]);
+  }
+  let vacio = (x, z) => Math.hypot(x, z) < borde(x, z) - 6 && !sol.some((s) => Math.hypot(s.x - x, s.z - z) < s.R + 0.8) && !cofres.some((c) => Math.hypot(c.x - x, c.z - z) < 1.8) && !barriles.some((c) => Math.hypot(c.x - x, c.z - z) < 1.5) && !sueltos.some((c) => Math.hypot(c.x - x, c.z - z) < 3);
+  for (let l of LUGARES) for (let i = 0, k = 0; i < 6 && k < 80; k++) {
+    let a = R() * 6.28, d = R() * l.r, x = l.x + Math.cos(a) * d, z = l.z + Math.sin(a) * d;
+    vacio(x, z) && (sueltos.push({ x, z }), i++);
+  }
+  for (let i = 0, k = 0; i < 34 && k < 600; k++) {
+    let x = (R() * 2 - 1) * 80, z = (R() * 2 - 1) * 80;
+    vacio(x, z) && (sueltos.push({ x, z }), i++);
+  }
+  for (let c of cofres) for (let k = 0; k < 4; k++) for (let s of sol) empuja(s, c, 1.15);
+  for (let c of cofres) sol.push({ x: c.x, z: c.z, r: 0.7, c: 1, s: 0, bajo: !0, R: 0.7 });
+  return mapa = { cosas, sol, matas, cofres, barriles, sueltos };
+}, biomaEn = (x, z) => {
+  let wx = x + Math.sin(z * 0.13) * 3, wz = z + Math.sin(x * 0.11 + 1) * 3, b = "pasto", m = 1e9, dd = 99;
+  for (let l of LUGARES) {
+    let d = Math.hypot(wx - l.x, wz - l.z), q = d / (l.r * (l.b === "piedra" ? 0.95 : 1.45));
+    q < 1 && q < m && (m = q, b = l.b, dd = Math.max(0, d - l.r * 0.6));
+  }
+  return Math.hypot(x, z) > borde(x, z) - 9 && b !== "nieve" && (b = "arena"), [b, dd];
+}, CEL = 4, NC = Math.ceil(192 / CEL), rej = null, rejilla = () => rej || (rej = Array.from({ length: NC * NC }, () => []), crearMapa().sol.forEach((s, i) => {
+  let f = (v) => Math.max(0, Math.min(NC - 1, Math.floor((v + 96) / CEL)));
+  for (let a = f(s.x - s.R - 1); a <= f(s.x + s.R + 1); a++) for (let b = f(s.z - s.R - 1); b <= f(s.z + s.R + 1); b++) rej[b * NC + a].push(i);
+}), rej), cerca = (x, z) => {
+  let a = Math.floor((x + 96) / CEL), b = Math.floor((z + 96) / CEL);
+  return a < 0 || b < 0 || a >= NC || b >= NC ? [] : rejilla()[b * NC + a];
+}, empuja = (s, p, r) => {
+  let dx = p.x - s.x, dz = p.z - s.z;
+  if (s.r != null) {
+    let d = Math.hypot(dx, dz), m = s.r + r;
+    if (d < m) {
+      let k = d > 1e-4 ? m / d : 0;
+      k ? (p.x = s.x + dx * k, p.z = s.z + dz * k) : p.x += m;
+    }
+    return;
+  }
+  let u = dx * s.c - dz * s.s, v = dx * s.s + dz * s.c, cu = Math.max(-s.w, Math.min(s.w, u)), cv = Math.max(-s.d, Math.min(s.d, v)), nu = u, nv = v;
+  if (cu === u && cv === v) {
+    let pu = s.w - Math.abs(u), pv = s.d - Math.abs(v);
+    pu < pv ? nu = (u < 0 ? -1 : 1) * (s.w + r) : nv = (v < 0 ? -1 : 1) * (s.d + r);
+  } else {
+    let eu = u - cu, ev = v - cv, d = Math.hypot(eu, ev);
+    if (d >= r) return;
+    nu = cu + eu / d * r, nv = cv + ev / d * r;
+  }
+  p.x = s.x + nu * s.c + nv * s.s, p.z = s.z - nu * s.s + nv * s.c;
+}, acomoda = (p, rotos, r = 0.55) => {
+  let M2 = crearMapa();
+  for (let k = 0; k < 3; k++) {
+    for (let i of cerca(p.x, p.z)) empuja(M2.sol[i], p, r);
+    if (rotos) {
+      for (let i = 0; i < M2.barriles.length; i++) if (!rotos[i]) {
+        let b2 = M2.barriles[i], dx = p.x - b2.x, dz = p.z - b2.z, d2 = Math.hypot(dx, dz);
+        d2 < 0.7 + r && d2 > 1e-4 && (p.x = b2.x + dx / d2 * (0.7 + r), p.z = b2.z + dz / d2 * (0.7 + r));
+      }
+    }
+  }
+  let d = Math.hypot(p.x, p.z), b = borde(p.x, p.z) - 1.2;
+  return d > b && (p.x *= b / d, p.z *= b / d), p;
+}, dentro = (x, z, m = 0, balas = !1) => {
+  let M2 = crearMapa();
+  for (let i of cerca(x, z)) {
+    let s = M2.sol[i];
+    if (balas && s.bajo) continue;
+    let dx = x - s.x, dz = z - s.z;
+    if (s.r != null ? Math.hypot(dx, dz) < s.r + m : Math.abs(dx * s.c - dz * s.s) < s.w + m && Math.abs(dx * s.s + dz * s.c) < s.d + m) return !0;
+  }
+  return !1;
+}, linea = (x0, z0, x1, z1, m = 0, balas = !0) => {
+  let d = Math.hypot(x1 - x0, z1 - z0), n2 = Math.ceil(d / 0.45);
+  for (let i = 1; i < n2; i++) if (dentro(x0 + (x1 - x0) * i / n2, z0 + (z1 - z0) * i / n2, m, balas)) return !1;
+  return !0;
+}, enMata = (x, z) => crearMapa().matas.some((m) => (m.x - x) ** 2 + (m.z - z) ** 2 < (m.r - 0.15) ** 2), ARMAS = [
+  { id: "sarten", n: "Sart\xE9n", dano: 24, cad: 430, carga: 0, rec: 0, vel: 0, alc: 2.5, abre: 0.9, perd: 1, dos: !1, desc: "Cuerpo a cuerpo" },
+  { id: "ballestin", n: "Ballest\xEDn", dano: 17, cad: 250, carga: 12, rec: 1100, vel: 40, alc: 20, abre: 0.03, perd: 1, dos: !1, desc: "R\xE1pido y parejo" },
+  { id: "grapadora", n: "Grapadora", dano: 8, cad: 90, carga: 32, rec: 1500, vel: 42, alc: 18, abre: 0.1, perd: 1, dos: !0, desc: "Lluvia de grapas" },
+  { id: "trabuco", n: "Trabuco", dano: 9, cad: 850, carga: 4, rec: 1600, vel: 38, alc: 10.5, abre: 0.3, perd: 8, dos: !0, desc: "Devastador de cerca" },
+  { id: "tronador", n: "Tronador", dano: 18, cad: 190, carga: 22, rec: 1600, vel: 48, alc: 26, abre: 0.035, perd: 1, dos: !0, desc: "Preciso a media distancia" },
+  { id: "ballesta", n: "Ballestota", dano: 55, cad: 1100, carga: 4, rec: 2e3, vel: 72, alc: 36, abre: 4e-3, perd: 1, dos: !0, desc: "Un tiro, un susto" },
+  { id: "baston", n: "Bast\xF3n de lumbre", dano: 32, cad: 650, carga: 6, rec: 1800, vel: 23, alc: 22, abre: 0.01, perd: 1, radio: 2.6, dos: !1, desc: "Bolas de fuego que revientan" },
+  { id: "pi\xF1atero", n: "Lanzapi\xF1atas", dano: 46, cad: 950, carga: 3, rec: 2300, vel: 19, alc: 20, abre: 0.01, perd: 1, radio: 3.8, arco: !0, dos: !0, desc: "Solo cae del cielo" }
+], RAREZAS = [{ n: "Com\xFAn", c: "#c3cfd2", k: 1 }, { n: "Rara", c: "#38a4ff", k: 1.12 }, { n: "\xC9pica", c: "#b65cff", k: 1.25 }, { n: "Legendaria", c: "#ffb52e", k: 1.4 }], COSAS = { vida: { n: "Botiqu\xEDn", max: 3, ms: 2e3 }, escudo: { n: "Poci\xF3n de escudo", max: 3, ms: 1600 }, bomba: { n: "Bomba", max: 4, ms: 0 } }, BOMBA = { radio: 4.2, dano: 58, vuelo: 700, mecha: 500, alc: 15 }, BARRIL = { radio: 4.6, dano: 45 }, rafaga = (w, a, n2) => {
+  let R = rng(n2 * 7919 + 13);
+  return Array.from({ length: w.perd }, (_, i) => a + (w.perd > 1 ? ((i + 0.5) / w.perd * 2 - 1) * w.abre + (R() - 0.5) * 0.06 : (R() - 0.5) * 2 * w.abre));
+}, TORMENTA = [{ espera: 38, cierra: 24, r: 50, dano: 2 }, { espera: 22, cierra: 20, r: 29, dano: 4 }, { espera: 17, cierra: 18, r: 14, dano: 7 }, { espera: 12, cierra: 15, r: 6, dano: 11 }, { espera: 8, cierra: 14, r: 0, dano: 16 }], R0 = 104, zonaEn = (z, now) => {
+  let T3 = TORMENTA[Math.min(z.f, TORMENTA.length - 1)], u = Math.max(0, Math.min(1, ((now - z.t0) / 1e3 - T3.espera) / T3.cierra));
+  return { x: z.x0 + (z.x1 - z.x0) * u, z: z.z0 + (z.z1 - z.z0) * u, r: z.r0 + (z.r1 - z.r0) * u, u, dano: T3.dano };
+}, PODERES = {
+  Escudo: { desc: "Tres segundos y medio sin recibir da\xF1o.", ms: 3500, recarga: 22 },
+  Portal: { desc: "Salta 11 metros hacia donde apuntas, aunque haya muros.", ms: 0, recarga: 14 },
+  Terremoto: { desc: "Golpea, lastima y frena a todos los que tengas cerca.", ms: 0, recarga: 18 },
+  "Turbo doble": { desc: "Corres mucho m\xE1s r\xE1pido por cuatro segundos.", ms: 4e3, recarga: 17 },
+  Aceite: { desc: "Deja un charco que frena y quema a quien lo pisa.", ms: 0, recarga: 15 },
+  Fantasma: { desc: "Invisible cinco segundos, o hasta que dispares.", ms: 5e3, recarga: 20 },
+  Rayo: { desc: "Cae un rayo sobre el rival m\xE1s cercano. Se puede esquivar.", ms: 0, recarga: 17 },
+  Im\u00E1n: { desc: "Jala hasta ti al rival que tengas en la mira.", ms: 0, recarga: 16 }
+}, BANDERA = { herido: 1, escudo: 2, invisible: 4, turbo: 8, lento: 16, usando: 32, recargando: 64, mata: 128 }, velocidad = (f, sarten) => 7.2 * (f & BANDERA.turbo ? 1.5 : 1) * (f & BANDERA.lento ? 0.5 : 1) * (f & BANDERA.usando ? 0.55 : 1) * (sarten ? 1.08 : 1), RODAR = { dist: 4.6, ms: 300, cada: 2300 }, MAPA_MS = 11e3, CAIDA_MS = 2800;
+
+// server/games/royale.ts
+var r1 = (x) => Math.round(x * 10) / 10, NIVEL = [null, { ve: 15, reac: 1e3, err: 0.2, duty: 0.45, dano: 0.34 }, { ve: 19, reac: 600, err: 0.13, duty: 0.62, dano: 0.42 }, { ve: 24, reac: 320, err: 0.055, duty: 0.95, dano: 0.62 }], BOLSA = [1, 1, 1, 2, 2, 2, 3, 3, 3, 4, 4, 5, 5, 6, 6], rareza = (p) => {
+  let u = Math.random();
+  for (let i = 0; i < 4; i++) if ((u -= p[i]) < 0) return i;
+  return 0;
+}, arma = (p) => {
+  let w = azar(BOLSA);
+  return { w, r: rareza(p), m: ARMAS[w].carga };
+}, cosa = () => {
+  let u = Math.random();
+  return u < 0.4 ? "vida" : u < 0.75 ? "escudo" : "bomba";
+}, actual = (j) => j.ar[j.act], idx = (c, pid) => c.s.j.findIndex((x) => x.pid === pid), banderas = (j, now) => (now - j.tDano < 180 ? BANDERA.herido : 0) | (j.inv > now ? BANDERA.escudo : 0) | (j.fant > now ? BANDERA.invisible : 0) | (j.turbo > now ? BANDERA.turbo : 0) | (j.lento > now ? BANDERA.lento : 0) | (j.usa ? BANDERA.usando : 0) | (j.rec ? BANDERA.recargando : 0) | (now - j.visto > 1100 && enMata(j.x, j.z) ? BANDERA.mata : 0), mochila = (j) => ({ k: "inv", ar: j.ar, act: j.act, vida: j.vida, escudo: j.escudo, bomba: j.bomba, listo: j.listo, rec: j.rec, usa: j.usa, usaFin: j.usaFin, sal: j.sal, now: Date.now() }), suelta = (c, l) => {
+  let v = l.map((x) => ({ ...x, x: r1(x.x), z: r1(x.z), id: ++c.s.nit }));
+  c.s.it.push(...v), c.todos({ k: "+", l: v });
+}, riega = (x, z, l) => {
+  let a0 = Math.random() * 6.28;
+  return l.map((q, i) => {
+    let p = { x: x + Math.cos(a0 + i / l.length * 6.28) * 1.9, z: z + Math.sin(a0 + i / l.length * 6.28) * 1.9 };
+    return acomoda(p, void 0, 0.5), { ...q, ...p };
+  });
+}, mueveA = (c, j, x, z, como) => {
+  let p = { x, z };
+  acomoda(p, c.s.bar);
+  let x0 = j.x, z0 = j.z;
+  j.x = p.x, j.z = p.z, j.sal++, j.sucio = !0, j.H = [], j.b && (j.b.ruta = []), c.todos({ k: "mueve", i: c.s.j.indexOf(j), x: p.x, z: p.z, x0, z0, sal: j.sal, c: como });
+}, muere = (c, v, de, w, now) => {
+  let s = c.s, i = s.j.indexOf(v);
+  if (!v.vivo) return;
+  v.pos = s.j.filter((x) => x.vivo).length, v.vivo = !1, v.hp = 0, v.usa = "";
+  let m = de >= 0 && de !== i ? s.j[de] : null;
+  m && (m.ks++, m.vivo && (m.hp = Math.min(100, m.hp + 20), m.es = Math.min(100, m.es + 15), m.sucio = !0)), c.todos({ k: "x", i, de: m ? de : -1, w, q: v.pos - 1 });
+  let l = [...v.ar.filter(Boolean).map((a) => ({ ...a })), ...["vida", "escudo", "bomba"].flatMap((k) => Array.from({ length: Math.min(2, v[k]) }, () => ({ c: k })))];
+  l.length && suelta(c, riega(v.x, v.z, l));
+  let vivos = s.j.filter((x) => x.vivo);
+  !s.fin && (vivos.length <= 1 || !vivos.some((x) => !x.bot)) && (s.fin = now + (vivos.length <= 1 ? 2600 : 3800));
+}, lastima = (c, v, d, de, w, now, l) => {
+  let s = c.s;
+  if (!v.vivo || s.fase !== "juega" || s.fin && s.j.filter((x) => x.vivo).length <= 1) return;
+  if (w !== -1 && v.inv > now) {
+    l?.push([s.j.indexOf(v), 0, de, 1]);
+    return;
+  }
+  let q = de >= 0 ? s.j[de] : null;
+  q?.bot && (d *= v.bot ? 0.45 : NIVEL[q.bot].dano, v.bot || (v.agr && v.agr[0] !== de && now - v.agr[1] < 1500 ? d *= 0.5 : v.agr = [de, now])), d = Math.max(1, Math.round(d));
+  let r = d;
+  if (w !== -1 && v.es > 0) {
+    let e2 = Math.min(v.es, r);
+    v.es -= e2, r -= e2;
+  }
+  v.hp -= r, v.tDano = now, q && q !== v && (q.dano += d, v.b && (v.b.rival = de, v.b.visto = now, v.b.pensar = Math.min(v.b.pensar, now + 200)));
+  let e = [s.j.indexOf(v), d, de, 0];
+  l ? l.push(e) : c.todos({ k: "h", l: [e] }), v.hp <= 0 && muere(c, v, de, w, now);
+}, revienta = (c, x, z, radio, dano, de, w, now, propio = 0.5) => {
+  let l = [], s = c.s;
+  c.todos({ k: "boom", x: r1(x), z: r1(z), r: radio, w });
+  let muertos = [];
+  for (let v of s.j) v.vivo && Math.hypot(v.x - x, v.z - z) < radio + 0.55 && linea(x, z, v.x, v.z, -0.1) && muertos.push(v);
+  for (let v of muertos) {
+    let d = Math.hypot(v.x - x, v.z - z);
+    lastima(c, v, dano * (1 - 0.5 * Math.max(0, d - 0.8) / radio) * (s.j.indexOf(v) === de ? propio : 1), de, w, now, l);
+  }
+  l.length && c.todos({ k: "h", l }), crearMapa().barriles.forEach((b, i) => {
+    !s.bar[i] && Math.hypot(b.x - x, b.z - z) < radio + 0.5 && barril(c, i, de, now);
+  });
+}, barril = (c, i, de, now) => {
+  if (c.s.bar[i]) return;
+  c.s.bar[i] = 1;
+  let b = crearMapa().barriles[i];
+  c.todos({ k: "bar", i }), revienta(c, b.x, b.z, BARRIL.radio, BARRIL.dano, de, -2, now, 1);
+}, dispara = (c, j, a, n2, d, now) => {
+  let s = c.s, q = s.j.indexOf(j), sl = actual(j), w = ARMAS[sl?.w ?? 0], r = sl?.r ?? 0;
+  if (now < j.tiro + w.cad * (j.bot ? 1 : 0.8) || j.rec || j.roda > now) return !1;
+  if (sl && sl.m <= 0)
+    return recarga(c, j, now), !1;
+  if (j.tiro = now, j.visto = now, j.a = a, j.usa = "", j.fant > now && (j.fant = 0), j.inv = (j.inv > now && !w.vel, j.inv), c.todos({ k: "t", i: q, w: sl?.w ?? 0, r, a: Math.round(a * 1e3) / 1e3, n: n2, d: r1(d) }), !sl) {
+    let l = [];
+    for (let v of [...s.j]) if (v !== j && v.vivo) {
+      let dx = v.x - j.x, dz = v.z - j.z, dd = Math.hypot(dx, dz), da = Math.atan2(dx, dz) - a;
+      dd < w.alc + 0.55 && (dd < 1 || Math.abs(Math.atan2(Math.sin(da), Math.cos(da))) < w.abre) && linea(j.x, j.z, v.x, v.z) && lastima(c, v, w.dano, q, 0, now, l);
+    }
+    return l.length && c.todos({ k: "h", l }), crearMapa().barriles.forEach((b, i) => {
+      if (!s.bar[i] && Math.hypot(b.x - j.x, b.z - j.z) < 2.4) {
+        let da = Math.atan2(b.x - j.x, b.z - j.z) - a;
+        Math.cos(da) > 0.5 && barril(c, i, q, now);
+      }
+    }), !0;
+  }
+  return sl.m--, rafaga(w, a, n2).forEach((g2, k) => s.bal.push({ q, n: n2, x: j.x + Math.sin(g2) * 0.5, z: j.z + Math.cos(g2) * 0.5, vx: Math.sin(g2) * w.vel, vz: Math.cos(g2) * w.vel, d: w.arco ? Math.max(3, Math.min(w.alc, d || w.alc)) : w.alc, w: sl.w, r, k })), sl.m <= 0 && recarga(c, j, now), !0;
+}, recarga = (c, j, now) => {
+  let sl = actual(j);
+  !sl || j.rec || sl.m >= ARMAS[sl.w].carga || (j.rec = now + ARMAS[sl.w].rec, j.usa = "", c.a(j.pid, mochila(j)));
+}, tira = (c, j, a, d, now) => {
+  if (!j.bomba || now < j.tiro + 350) return;
+  j.bomba--, j.tiro = now, j.visto = now, j.usa = "", d = Math.max(1.5, Math.min(BOMBA.alc, d));
+  let p = { x: j.x + Math.sin(a) * d, z: j.z + Math.cos(a) * d };
+  acomoda(p, void 0, 0.3), c.s.bom.push({ ...p, q: c.s.j.indexOf(j), t: now + BOMBA.vuelo + BOMBA.mecha }), c.todos({ k: "bom", i: c.s.j.indexOf(j), x: r1(p.x), z: r1(p.z) }), c.a(j.pid, mochila(j));
+}, consume = (c, j, k, now) => {
+  if (j.usa === k) {
+    j.usa = "", c.a(j.pid, mochila(j));
+    return;
+  }
+  k !== "vida" && k !== "escudo" || !j[k] || (k === "vida" ? j.hp : j.es) >= 100 || (j.usa = k, j.rec = 0, j.usaFin = now + COSAS[k].ms, c.a(j.pid, mochila(j)));
+}, poder = (c, j, a, now) => {
+  let s = c.s, i = s.j.indexOf(j), p = PODERES[j.poder];
+  if (!p || now < j.listo) return !1;
+  let otros = s.j.filter((v) => v !== j && v.vivo).map((v) => ({ v, d: Math.hypot(v.x - j.x, v.z - j.z), da: Math.abs(Math.atan2(Math.sin(Math.atan2(v.x - j.x, v.z - j.z) - a), Math.cos(Math.atan2(v.x - j.x, v.z - j.z) - a))) })).sort((x, y) => x.d - y.d), ev = (m = {}) => c.todos({ k: "pod", i, p: j.poder, ...m });
+  if (j.poder === "Escudo") j.inv = now + p.ms;
+  else if (j.poder === "Turbo doble") j.turbo = now + p.ms;
+  else if (j.poder === "Fantasma")
+    j.fant = now + p.ms;
+  else if (j.poder === "Portal") {
+    let d = 11, l = (q) => {
+      let x = j.x + Math.sin(a) * q, z = j.z + Math.cos(a) * q;
+      return Math.hypot(x, z) < borde(x, z) - 1.5 && !dentro(x, z, 0.6);
+    };
+    for (; d > 2 && !l(d); ) d -= 0.5;
+    ev(), mueveA(c, j, j.x + Math.sin(a) * d, j.z + Math.cos(a) * d, "portal");
+  } else if (j.poder === "Terremoto") {
+    ev({ x: j.x, z: j.z });
+    let l = [];
+    for (let { v, d } of otros) d < 7.5 && (v.lento = now + 2400, lastima(c, v, 20, i, -3, now, l));
+    l.length && c.todos({ k: "h", l });
+  } else if (j.poder === "Aceite")
+    s.char.push({ x: j.x, z: j.z, q: i, fin: now + 13e3 }), ev({ x: r1(j.x), z: r1(j.z) });
+  else if (j.poder === "Rayo") {
+    let o = otros.find((o2) => o2.d < 23 && !(o2.v.fant > now));
+    if (!o)
+      return c.a(j.pid, { k: "nota", m: "No hay nadie cerca" }), !1;
+    s.ray.push({ x: o.v.x, z: o.v.z, q: i, t: now + 750 }), ev({ x: r1(o.v.x), z: r1(o.v.z) });
+  } else if (j.poder === "Im\xE1n") {
+    let o = otros.find((o2) => o2.d < 15 && o2.da < 0.45 && !(o2.v.inv > now));
+    if (!o)
+      return c.a(j.pid, { k: "nota", m: "Apunta a un rival cercano" }), !1;
+    ev({ b: s.j.indexOf(o.v) });
+    let u = Math.min(1, 2.2 / o.d);
+    mueveA(c, o.v, j.x + (o.v.x - j.x) * u, j.z + (o.v.z - j.z) * u, "iman"), o.v.lento = now + 700, lastima(c, o.v, 10, i, -3, now);
+  }
+  return ["Escudo", "Turbo doble", "Fantasma"].includes(j.poder) && ev(), j.listo = now + p.recarga * 1e3, j.poder !== "Fantasma" && (j.visto = now), c.a(j.pid, mochila(j)), !0;
+}, toma = (c, j, it, cambia) => {
+  if (it.c) {
+    if (j[it.c] >= COSAS[it.c].max) return !1;
+    j[it.c]++;
+  } else {
+    let n2 = { w: it.w, r: it.r, m: it.m }, l = j.ar.indexOf(null);
+    if (l < 0) {
+      if (!cambia) return !1;
+      l = j.act, suelta(c, [{ x: j.x, z: j.z, ...j.ar[l] }]);
+    }
+    let vacias = j.ar.every((x) => !x);
+    j.ar[l] = n2, (vacias || cambia) && (j.act = l), j.rec = 0, n2.m <= 0 && l === j.act && recarga(c, j, Date.now());
+  }
+  return c.s.it.splice(c.s.it.indexOf(it), 1), c.todos({ k: "-", id: it.id, i: c.s.j.indexOf(j) }), c.a(j.pid, mochila(j)), !0;
+}, abre4 = (c, j) => {
+  let s = c.s, M2 = crearMapa(), a = M2.cofres.findIndex((q, i) => !s.cof[i] && Math.hypot(q.x - j.x, q.z - j.z) < 2.5);
+  if (a >= 0)
+    return s.cof[a] = 1, c.todos({ k: "cof", i: a, de: s.j.indexOf(j) }), suelta(c, riega(M2.cofres[a].x, M2.cofres[a].z, [arma([0.3, 0.4, 0.24, 0.06]), { c: cosa() }, { c: Math.random() < 0.5 ? "escudo" : cosa() }])), !0;
+  let k = s.cajas.findIndex((q) => !q.ab && Date.now() > q.cae && Math.hypot(q.x - j.x, q.z - j.z) < 2.7);
+  if (k >= 0) {
+    s.cajas[k].ab = !0, c.todos({ k: "caj", i: k });
+    let w = azar(BOLSA);
+    return suelta(c, riega(s.cajas[k].x, s.cajas[k].z, [{ w: 7, r: 3, m: ARMAS[7].carga }, { w, r: 3, m: ARMAS[w].carga }, { c: "escudo" }, { c: "escudo" }, { c: "vida" }, { c: "bomba" }])), !0;
+  }
+  let it = s.it.filter((x) => x.w != null).map((x) => ({ x, d: Math.hypot(x.x - j.x, x.z - j.z) })).filter((x) => x.d < 2.3).sort((p, q) => p.d - q.d)[0];
+  return it ? toma(c, j, it.x, !0) : !1;
+}, sigueZona = (z, now) => {
+  let f = z ? z.f + 1 : 0, x0 = z?.x1 ?? 0, z0 = z?.z1 ?? 0, r0 = z?.r1 ?? R0, T3 = TORMENTA[f], r = T3?.r ?? 0, x1 = x0, z1 = z0;
+  for (let k = 0; k < 60; k++) {
+    let a = Math.random() * 6.28, d = Math.sqrt(Math.random()) * (r0 - r) * (f ? 0.85 : 0.55), x = x0 + Math.cos(a) * d, y = z0 + Math.sin(a) * d;
+    if (Math.hypot(x, y) < borde(x, y) - Math.max(8, r * 0.5) && !dentro(x, y, 1)) {
+      x1 = x, z1 = y;
+      break;
+    }
+  }
+  return { f, t0: now, x0, z0, r0, x1: r1(x1), z1: r1(z1), r1: r };
+}, G = 96, CG = 2, aCel = (v) => Math.max(0, Math.min(G - 1, Math.floor((v + G) / CG))), deCel = (i) => i * CG - G + CG / 2, paso = null, rejilla2 = () => {
+  if (paso) return paso;
+  paso = new Uint8Array(G * G);
+  for (let b = 0; b < G; b++) for (let a = 0; a < G; a++) {
+    let x = deCel(a), z = deCel(b);
+    paso[b * G + a] = +(Math.hypot(x, z) < borde(x, z) - 2 && !dentro(x, z, 0.7));
+  }
+  return paso;
+}, ruta = (x0, z0, x1, z1) => {
+  if (linea(x0, z0, x1, z1, 0.6, !1)) return [x1, z1];
+  let P = rejilla2(), cerca2 = (x2, z2) => {
+    let a = aCel(x2), b = aCel(z2);
+    for (let r2 = 0; r2 < 5; r2++) for (let i = -r2; i <= r2; i++) for (let j = -r2; j <= r2; j++) {
+      let u = a + i, v = b + j;
+      if (u >= 0 && v >= 0 && u < G && v < G && P[v * G + u]) return v * G + u;
+    }
+    return -1;
+  }, s = cerca2(x0, z0), t = cerca2(x1, z1);
+  if (s < 0 || t < 0) return [x1, z1];
+  let g2 = new Float32Array(G * G).fill(1e9), de = new Int32Array(G * G).fill(-1), hp = [], hk = [], tx = t % G, tz = t / G | 0, H = (n2) => {
+    let a = Math.abs(n2 % G - tx), b = Math.abs((n2 / G | 0) - tz);
+    return Math.max(a, b) + 0.41 * Math.min(a, b);
+  }, mete = (n2, k) => {
+    let i = hp.length;
+    for (hp.push(n2), hk.push(k); i; ) {
+      let p = i - 1 >> 1;
+      if (hk[p] <= k) break;
+      hp[i] = hp[p], hk[i] = hk[p], i = p;
+    }
+    hp[i] = n2, hk[i] = k;
+  }, saca = () => {
+    let r2 = hp[0], n2 = hp.pop(), k = hk.pop();
+    if (hp.length) {
+      let i = 0;
+      for (; ; ) {
+        let c = i * 2 + 1;
+        if (c >= hp.length || (c + 1 < hp.length && hk[c + 1] < hk[c] && c++, hk[c] >= k)) break;
+        hp[i] = hp[c], hk[i] = hk[c], i = c;
+      }
+      hp[i] = n2, hk[i] = k;
+    }
+    return r2;
+  };
+  g2[s] = 0, mete(s, H(s));
+  let vueltas = 0;
+  for (; hp.length && vueltas++ < 6e3; ) {
+    let n2 = saca();
+    if (n2 === t) break;
+    let a = n2 % G, b = n2 / G | 0;
+    for (let i = -1; i < 2; i++) for (let j = -1; j < 2; j++) if (i || j) {
+      let u = a + i, v = b + j, m = v * G + u;
+      if (u < 0 || v < 0 || u >= G || v >= G || !P[m] || i && j && (!P[b * G + u] || !P[v * G + a])) continue;
+      let c = g2[n2] + (i && j ? 1.414 : 1);
+      c < g2[m] && (g2[m] = c, de[m] = n2, mete(m, c + H(m)));
+    }
+  }
+  if (de[t] < 0) return [x1, z1];
+  let l = [[x1, z1]];
+  for (let n2 = t; n2 >= 0 && n2 !== s; n2 = de[n2]) l.push([deCel(n2 % G), deCel(n2 / G | 0)]);
+  l.reverse();
+  let r = [], x = x0, z = z0;
+  for (let i = 0; i < l.length; ) {
+    let k = i;
+    for (; k + 1 < l.length && k - i < 12 && linea(x, z, l[k + 1][0], l[k + 1][1], 0.6, !1); ) k++;
+    r.push(...l[k]), [x, z] = l[k], i = k + 1;
+  }
+  return r;
+}, piensa = (c, j, i, now) => {
+  let s = c.s, b = j.b, N = NIVEL[j.bot], M2 = crearMapa(), Z = zonaEn(s.zona, now), sl = actual(j), T3 = TORMENTA[Math.min(s.zona.f, 4)], armado = j.ar.some(Boolean), falta = s.zona.t0 + T3.espera * 1e3 - now;
+  b.pensar = now + 260 + Math.random() * 160;
+  let rv = -1, md = 1e9;
+  s.j.forEach((v2, k) => {
+    if (k === i || !v2.vivo) return;
+    let d2 = Math.hypot(v2.x - j.x, v2.z - j.z), f = banderas(v2, now), oculto = f & (BANDERA.mata | BANDERA.invisible) && d2 > 3.2;
+    if (d2 > N.ve || oculto || !linea(j.x, j.z, v2.x, v2.z)) return;
+    let p = d2 + (k === b.rival ? -4 : 0) + (v2.hp < 40 ? -2 : 0);
+    p < md && (md = p, rv = k);
+  }), rv >= 0 ? ((rv !== b.rival || now - b.visto > 2500) && (b.dur = now + N.reac * (0.7 + Math.random() * 0.6)), b.rival = rv, b.visto = now) : (now - b.visto > 3500 || b.rival >= 0 && !s.j[b.rival].vivo) && (b.rival = -1);
+  let v = b.rival >= 0 ? s.j[b.rival] : null, d = v ? Math.hypot(v.x - j.x, v.z - j.z) : 99, fuera2 = Math.hypot(j.x - Z.x, j.z - Z.z) > Z.r - 2, lejos = Math.hypot(j.x - s.zona.x1, j.z - s.zona.z1) - s.zona.r1, ve = (x, z, tipo) => {
+    b.meta && b.tipo === tipo && Math.hypot(b.meta[0] - x, b.meta[1] - z) < 2 && b.ruta.length && now < b.repaso || (b.meta = [x, z], b.tipo = tipo, b.ruta = ruta(j.x, j.z, x, z), b.repaso = now + 3e3 + Math.random() * 1500);
+  };
+  if (j.ar[0] && j.ar[1] && v) {
+    let k = d < 8 ? [3, 2, 1, 4, 6, 7, 5] : d < 17 ? [4, 2, 1, 6, 7, 5, 3] : [5, 4, 6, 1, 7, 2, 3], p0 = k.indexOf(j.ar[0].w), p1 = k.indexOf(j.ar[1].w), q = p0 <= p1 ? 0 : 1;
+    q !== j.act && !j.rec && (j.act = q);
+  } else !sl && armado && (j.act = j.ar[0] ? 0 : 1);
+  if (fuera2 || lejos > 0 && falta < lejos / 6 * 1e3 + 3500) {
+    let a = Math.atan2(j.x - s.zona.x1, j.z - s.zona.z1) + (Math.random() - 0.5), r = s.zona.r1 * 0.7 * Math.random();
+    (b.tipo !== "zona" || !b.ruta.length) && ve(s.zona.x1 + Math.sin(a) * r, s.zona.z1 + Math.cos(a) * r, "zona"), fuera2 && now > j.listo && ["Turbo doble", "Portal"].includes(j.poder) && b.ruta.length && poder(c, j, Math.atan2(b.ruta[0] - j.x, b.ruta[1] - j.z), now);
+    return;
+  }
+  if ((!v || d > 14 && now - b.visto > 1200) && (j.hp < 60 && j.vida && !j.usa ? consume(c, j, "vida", now) : j.es < 55 && j.escudo && !j.usa ? consume(c, j, "escudo", now) : sl && sl.m < ARMAS[sl.w].carga * 0.5 && recarga(c, j, now)), v && (armado || d < 5)) {
+    let w = ARMAS[sl?.w ?? 0], q = sl ? Math.min(w.alc * 0.6, 13) : 1.6;
+    if (now > b.dur && now > j.listo && Math.random() < 0.12 * j.bot) {
+      let a = Math.atan2(v.x - j.x, v.z - j.z), p = j.poder;
+      (p === "Escudo" ? j.hp < 60 : p === "Terremoto" ? d < 7 : p === "Aceite" ? d < 6 : p === "Im\xE1n" ? d < 14 && d > 4 && (sl?.w === 3 || !sl) : p === "Portal" ? j.hp < 35 : p === "Turbo doble" ? j.hp < 45 : p !== "Fantasma" || j.hp < 50) && poder(c, j, p === "Portal" ? a + Math.PI : a, now);
+    }
+    if (j.bomba && d > 6 && d < 14 && now > b.dur && Math.random() < 0.07 * j.bot && tira(c, j, Math.atan2(v.x - j.x, v.z - j.z) + (Math.random() - 0.5) * N.err, d, now), j.hp < 30 && j.vida && d > 7 && Math.random() < 0.3 * j.bot) {
+      let a = Math.atan2(j.x - v.x, j.z - v.z);
+      ve(j.x + Math.sin(a) * 12, j.z + Math.cos(a) * 12, "huye");
+      return;
+    }
+    rv < 0 || d > q * 1.35 ? ve(v.x, v.z, "caza") : (b.tipo !== "pelea" && (b.ruta = []), b.tipo = "pelea");
+    return;
+  }
+  (b.tipo === "pelea" || b.tipo === "caza") && (b.ruta = [], b.tipo = "");
+  let rng2 = armado ? 26 : 70, quiere = (x) => x.c ? j[x.c] < COSAS[x.c].max : !j.ar[0] || !j.ar[1], m = 1e9, o = null;
+  for (let x of s.it) {
+    let e = Math.hypot(x.x - j.x, x.z - j.z) * (x.w != null && !armado ? 0.7 : 1);
+    e < rng2 && e < m && quiere(x) && Math.hypot(x.x - s.zona.x1, x.z - s.zona.z1) < s.zona.r1 + (falta > 14e3 ? 30 : 2) && (m = e, o = [x.x, x.z, "botin"]);
+  }
+  if (M2.cofres.forEach((x, k) => {
+    let e = Math.hypot(x.x - j.x, x.z - j.z);
+    !s.cof[k] && e < rng2 && e < m && Math.hypot(x.x - s.zona.x1, x.z - s.zona.z1) < s.zona.r1 + (falta > 14e3 ? 30 : 2) && (m = e, o = [x.x, x.z, "cofre"]);
+  }), s.cajas.forEach((x) => {
+    let e = Math.hypot(x.x - j.x, x.z - j.z);
+    !x.ab && e < 40 && e * 0.6 < m && (m = e * 0.6, o = [x.x, x.z, "cofre"]);
+  }), o) {
+    o[2] === "cofre" && m < 2.4 ? abre4(c, j) : ve(...o);
+    return;
+  }
+  if (!b.ruta.length || b.tipo !== "pasea") {
+    let a = Math.random() * 6.28, r = Math.max(3, s.zona.r1 * 0.8) * Math.sqrt(Math.random()), x = s.zona.x1 + Math.cos(a) * r, z = s.zona.z1 + Math.sin(a) * r;
+    if (Math.random() < 0.35) {
+      let mt = M2.matas.filter((q) => Math.hypot(q.x - s.zona.x1, q.z - s.zona.z1) < s.zona.r1);
+      if (mt.length) {
+        let q = azar(mt);
+        x = q.x, z = q.z;
+      }
+    }
+    ve(x, z, "pasea");
+  }
+}, mueveBot = (c, j, i, dt, now) => {
+  let s = c.s, b = j.b, N = NIVEL[j.bot];
+  now > b.pensar && piensa(c, j, i, now);
+  let dx = 0, dz = 0, v = b.rival >= 0 ? s.j[b.rival] : null, d = v ? Math.hypot(v.x - j.x, v.z - j.z) : 99;
+  for (; b.ruta.length && Math.hypot(b.ruta[0] - j.x, b.ruta[1] - j.z) < (b.ruta.length > 2 ? 0.9 : 0.7); ) b.ruta.splice(0, 2);
+  if (b.ruta.length) {
+    let l = Math.hypot(b.ruta[0] - j.x, b.ruta[1] - j.z);
+    dx = (b.ruta[0] - j.x) / l, dz = (b.ruta[1] - j.z) / l;
+  } else if (b.tipo === "pelea" && v && d > 0.01) {
+    now > b.tLado && (b.tLado = now + 500 + Math.random() * 1100, b.lado = Math.random() < 0.5 ? -1 : 1, Math.random() < 0.2 && (b.lado = 0));
+    let sl = actual(j), q = sl ? Math.min(ARMAS[sl.w].alc * 0.55, 12) : 1.4, ux = (v.x - j.x) / d, uz = (v.z - j.z) / d, k2 = d > q + 1 ? 1 : d < q - 2 ? -1 : 0, ld = sl ? b.lado : 0;
+    dx = ux * k2 + uz * ld, dz = uz * k2 - ux * ld;
+    let l = Math.hypot(dx, dz);
+    l && (dx /= l, dz /= l);
+  } else b.tipo !== "pelea" && (b.pensar = Math.min(b.pensar, now + 50));
+  let f = banderas(j, now), k = velocidad(f, !actual(j)) * (j.bot === 1 ? 0.86 : 0.95) * dt;
+  if (j.x += dx * k, j.z += dz * k, acomoda(j, s.bar), (dx || dz) && (j.sucio = !0), b.trabado += dt, b.trabado > 0.8) {
+    if ((dx || dz) && Math.hypot(j.x - b.px, j.z - b.pz) < 0.5) {
+      b.ruta = [], b.meta = null;
+      let a2 = Math.random() * 6.28;
+      b.tipo !== "pelea" && (b.ruta = [j.x + Math.sin(a2) * 3, j.z + Math.cos(a2) * 3], b.repaso = 0, b.pensar = now + 500);
+    }
+    b.trabado = 0, b.px = j.x, b.pz = j.z;
+  }
+  let a = dx || dz ? Math.atan2(dx, dz) : j.a;
+  if (v?.vivo && now - b.visto < 700 && d < N.ve + 4) {
+    let sl = actual(j), w = ARMAS[sl?.w ?? 0], tv = w.vel ? d / w.vel : 0, vx = v.H.length > 6 ? (v.x - v.H[1]) / Math.max(0.05, (now - v.H[0]) / 1e3) : 0, vz = v.H.length > 6 ? (v.z - v.H[2]) / Math.max(0.05, (now - v.H[0]) / 1e3) : 0, pre = j.bot / 3;
+    Math.random() < dt * 4 && (b.err = (Math.random() - 0.5) * 2 * N.err), a = Math.atan2(v.x + vx * tv * pre - j.x, v.z + vz * tv * pre - j.z) + b.err, j.sucio = !0, now > b.dur && d < w.alc + 0.4 && !j.usa && Math.random() < N.duty * dt * 14 && linea(j.x, j.z, v.x, v.z) && (j.a = a, dispara(c, j, a, Math.random() * 1e6 | 0, d, now));
+  } else if (b.tipo === "botin" || b.tipo === "cofre") for (let q = 0, B = crearMapa().barriles; q < B.length; q++) !s.bar[q] && Math.hypot(B[q].x - j.x, B[q].z - j.z) < 1.5 && (b.pensar = now);
+  let da = Math.atan2(Math.sin(a - j.a), Math.cos(a - j.a));
+  j.a += da * Math.min(1, dt * 14);
+}, acaba3 = (c) => {
+  let s = c.s;
+  if (s.acabo) return;
+  s.acabo = !0, s.fase = "fin", s.j.filter((x) => x.vivo).sort((a, b) => b.hp + b.es + b.ks * 20 - a.hp - a.es - a.ks * 20).forEach((x, i) => x.pos = i + 1), c.fin(s.j.filter((x) => c.jug.some((q) => q.pid === x.pid)).map((x) => ({ pid: x.pid, pos: x.pos, pts: x.ks, gano: x.pos === 1, mejor: x.ks })));
+}, royale = {
+  crear(jug, _op, now) {
+    let M2 = crearMapa(), usados = [], j = jug.map((q) => {
+      let p = PILOTOS.find((x) => x.id === q.eq.piloto) ?? PILOTOS[0], sitio = M2.sueltos[0];
+      for (let k = 0; k < 40; k++) {
+        let i = Math.floor(Math.random() * M2.sueltos.length);
+        if (sitio = M2.sueltos[i], !usados.some((u) => Math.hypot(M2.sueltos[u].x - sitio.x, M2.sueltos[u].z - sitio.z) < 15)) {
+          usados.push(i);
+          break;
+        }
+      }
+      return { pid: q.pid, nombre: q.nombre, bot: q.bot, pil: p.id, poder: p.poder, x: sitio.x, z: sitio.z, a: 0, hp: 100, es: 0, ar: [null, null], act: 0, tiro: 0, rec: 0, usa: "", usaFin: 0, vida: 0, escudo: 0, bomba: 0, listo: 0, inv: 0, turbo: 0, lento: 0, fant: 0, visto: 0, sal: 0, pres: 1, tm: 0, roda: 0, vivo: !0, pos: 0, ks: 0, dano: 0, H: [], lag: 180, pin: !1, ult: 0, tDano: 0, sucio: !0, b: q.bot ? { ruta: [], meta: null, tipo: "", pensar: 0, repaso: 0, rival: -1, visto: 0, lado: 1, tLado: 0, err: 0, trabado: 0, px: 0, pz: 0, dur: 0 } : null };
+    }), nit = 0, it = M2.sueltos.filter(() => Math.random() < 0.8).map((p) => ({ id: ++nit, x: r1(p.x), z: r1(p.z), ...Math.random() < 0.62 ? arma([0.6, 0.3, 0.09, 0.01]) : { c: cosa() } }));
+    return { fase: "mapa", t: now + MAPA_MS, ini: 0, j, bal: [], cof: M2.cofres.map(() => 0), bar: M2.barriles.map(() => 0), it, nit, zona: { ...sigueZona(null, now), t0: now + MAPA_MS + CAIDA_MS }, char: [], bom: [], ray: [], cajas: [], ult: now, quema: 0, fin: 0, acabo: !1 };
+  },
+  msg(c, pid, m, now) {
+    let s = c.s, i = idx(c, pid), j = s.j[i];
+    if (!j || !j.vivo || s.acabo) return;
+    let num = (x) => typeof x == "number" && Number.isFinite(x);
+    if (m.k === "pin") {
+      if (s.fase === "mapa" && num(m.x) && num(m.z)) {
+        let p = { x: m.x, z: m.z }, d = Math.hypot(p.x, p.z), b = borde(p.x, p.z) - 5;
+        d > b && (p.x *= b / d, p.z *= b / d), acomoda(p, s.bar), j.x = p.x, j.z = p.z, j.pin = !0, c.todos({ k: "pin", i, x: r1(j.x), z: r1(j.z) });
+      }
+      return;
+    }
+    if (s.fase === "juega")
+      switch (m.k) {
+        case "m": {
+          if (!num(m.x) || !num(m.z) || !num(m.a) || m.s !== j.sal) return;
+          let dt = Math.min(0.6, (now - (j.tm || now - 50)) / 1e3);
+          j.tm = now, j.a = m.a, num(m.l) && (j.lag = Math.max(60, Math.min(380, m.l))), j.sucio = !0;
+          let tope = velocidad(banderas(j, now), !actual(j)) * 1.12 * dt + j.pres, dx = m.x - j.x, dz = m.z - j.z, d = Math.hypot(dx, dz), k = d > tope ? tope / d : 1;
+          j.pres = Math.min(1.4, tope - d * k), j.x += dx * k, j.z += dz * k;
+          let p = { x: j.x, z: j.z };
+          acomoda(p, s.bar);
+          let e = Math.hypot(p.x - m.x, p.z - m.z);
+          j.x = p.x, j.z = p.z, e > 1.6 && mueveA(c, j, j.x, j.z, "corrige");
+          return;
+        }
+        case "f":
+          num(m.a) && dispara(c, j, m.a, m.n | 0, num(m.d) ? m.d : 0, now);
+          return;
+        case "r":
+          return recarga(c, j, now);
+        case "b":
+          num(m.a) && num(m.d) && tira(c, j, m.a, m.d, now);
+          return;
+        case "usa":
+          return consume(c, j, m.c, now);
+        case "pod":
+          num(m.a) && poder(c, j, m.a, now);
+          return;
+        case "arma":
+          if ((m.n === 0 || m.n === 1) && m.n !== j.act) {
+            j.act = m.n, j.rec = 0, j.usa = "", j.tiro = Math.max(j.tiro, now - 150);
+            let sl = actual(j);
+            sl && sl.m <= 0 && recarga(c, j, now), c.a(pid, mochila(j));
+          }
+          return;
+        case "e":
+          abre4(c, j);
+          return;
+        case "roda":
+          now > j.ult + RODAR.cada * 0.93 && (j.ult = now, j.roda = now + RODAR.ms, j.pres += RODAR.dist, j.usa = "", c.todos({ k: "roda", i }));
+          return;
+      }
+  },
+  tick(c, now) {
+    let s = c.s, M2 = crearMapa();
+    if (s.acabo) return;
+    let dt = Math.min(0.2, (now - s.ult) / 1e3);
+    if (s.ult = now, s.fase === "mapa") {
+      s.j.forEach((j, i) => {
+        if (j.bot && !j.pin && Math.random() < dt * 0.35) {
+          let l = azar(LUGARES), p = { x: l.x + (Math.random() - 0.5) * l.r * 1.7, z: l.z + (Math.random() - 0.5) * l.r * 1.7 };
+          if (s.j.filter((o) => o !== j && o.pin && Math.hypot(o.x - p.x, o.z - p.z) < (o.bot ? 11 : 19)).length) return;
+          acomoda(p, s.bar), j.x = p.x, j.z = p.z, j.pin = !0, c.todos({ k: "pin", i, x: r1(p.x), z: r1(p.z) });
+        }
+      }), now > s.t && (s.fase = "caida", s.t = now + CAIDA_MS, c.todos({ k: "cae", ms: CAIDA_MS, p: s.j.map((j) => [r1(j.x), r1(j.z)]) }));
+      return;
+    }
+    if (s.fase === "caida") {
+      if (now < s.t) return;
+      s.fase = "juega", s.ini = now;
+      for (let j of s.j) j.inv = now + 3e3;
+      s.zona.t0 = now, c.todos({ k: "ya", z: { ...s.zona, t0: 0 } });
+    }
+    let T3 = TORMENTA[s.zona.f];
+    if (now > s.zona.t0 + (T3.espera + T3.cierra) * 1e3 && s.zona.f < TORMENTA.length - 1 && (s.zona = sigueZona(s.zona, now), c.todos({ k: "zona", z: { ...s.zona, t0: 0 } }), s.zona.f === 1 || s.zona.f === 2))
+      for (let k = 0; k < 80; k++) {
+        let a = Math.random() * 6.28, d = Math.sqrt(Math.random()) * s.zona.r1 * 0.85, x = s.zona.x1 + Math.cos(a) * d, z = s.zona.z1 + Math.sin(a) * d;
+        if (Math.hypot(x, z) < borde(x, z) - 6 && !dentro(x, z, 1.4)) {
+          s.cajas.push({ x: r1(x), z: r1(z), cae: now + 9e3, ab: !1 }), c.todos({ k: "caja", x: r1(x), z: r1(z), ms: 9e3 });
+          break;
+        }
+      }
+    let Z = zonaEn(s.zona, now);
+    if (now - s.quema > 1e3) {
+      s.quema = now;
+      for (let j of [...s.j]) j.vivo && Math.hypot(j.x - Z.x, j.z - Z.z) > Z.r && lastima(c, j, Z.dano, -1, -1, now);
+      s.char = s.char.filter((q) => q.fin > now);
+      for (let q of s.char) s.j.forEach((j, i) => {
+        i !== q.q && j.vivo && Math.hypot(j.x - q.x, j.z - q.z) < 3.4 && lastima(c, j, 6, q.q, -3, now);
+      });
+    }
+    s.j.forEach((j, i) => {
+      if (!j.vivo || (j.b && mueveBot(c, j, i, dt, now), !j.vivo)) return;
+      j.H.push(now, j.x, j.z), j.H.length > 27 && j.H.splice(0, j.H.length - 27);
+      let sl = actual(j);
+      if (j.rec && now >= j.rec && (j.rec = 0, sl && (sl.m = ARMAS[sl.w].carga), c.a(j.pid, mochila(j))), j.usa && now >= j.usaFin) {
+        let k = j.usa;
+        j[k]--, k === "vida" ? j.hp = Math.min(100, j.hp + 50) : j.es = Math.min(100, j.es + 50), j.usa = "", j.sucio = !0, c.todos({ k: "cura", i, c: k }), c.a(j.pid, mochila(j));
+      }
+      for (let q of s.char) q.q !== i && Math.hypot(j.x - q.x, j.z - q.z) < 3.4 && (j.lento = Math.max(j.lento, now + 300));
+      for (let it of s.it) if (Math.abs(it.x - j.x) < 1.3 && Math.abs(it.z - j.z) < 1.3 && toma(c, j, it, !1)) break;
+    });
+    let hs = [], fuera2 = [];
+    for (let b = s.bal.length; b--; ) {
+      let q = s.bal[b], w = ARMAS[q.w], v = w.vel * dt, n2 = Math.max(1, Math.ceil(v / 0.4)), dq = s.j[q.q], dano = w.dano * RAREZAS[q.r].k, muerta = !1;
+      for (let k = 0; k < n2 && !muerta; k++) {
+        if (q.x += q.vx * dt / n2, q.z += q.vz * dt / n2, q.d -= v / n2, !w.arco) {
+          for (let i of s.j.keys()) {
+            let t = s.j[i];
+            if (i === q.q || !t.vivo || t.roda > now) continue;
+            let x = t.x, z = t.z;
+            if (!dq.bot) {
+              let tq = now - dq.lag;
+              for (let h = t.H.length - 3; h >= 0; h -= 3) if (t.H[h] <= tq || h === 0) {
+                if (x = t.H[h + 1], z = t.H[h + 2], h + 5 < t.H.length) {
+                  let u = Math.max(0, Math.min(1, (tq - t.H[h]) / Math.max(1, t.H[h + 3] - t.H[h])));
+                  x += (t.H[h + 4] - x) * u, z += (t.H[h + 5] - z) * u;
+                }
+                break;
+              }
+            }
+            if (Math.hypot(x - q.x, z - q.z) < 0.55 + 0.28) {
+              muerta = !0, fuera2.push([q.q, q.n, q.k]), w.radio || lastima(c, t, dano, q.q, q.w, now, hs);
+              break;
+            }
+          }
+          if (!muerta) {
+            let i = M2.barriles.findIndex((x, i2) => !s.bar[i2] && Math.hypot(x.x - q.x, x.z - q.z) < 0.85);
+            i >= 0 && (muerta = !0, fuera2.push([q.q, q.n, q.k]), barril(c, i, q.q, now));
+          }
+          !muerta && dentro(q.x, q.z, 0.04, !0) && (muerta = !0, q.x -= q.vx * 0.012, q.z -= q.vz * 0.012);
+        }
+        q.d <= 0 && (muerta = !0);
+      }
+      muerta && (s.bal.splice(b, 1), w.radio && revienta(c, q.x, q.z, w.radio, dano, q.q, q.w, now, 0.35));
+    }
+    hs.length && c.todos({ k: "h", l: hs }), fuera2.length && c.todos({ k: "fb", l: fuera2 });
+    for (let i = s.bom.length; i--; ) if (now > s.bom[i].t) {
+      let q = s.bom.splice(i, 1)[0];
+      revienta(c, q.x, q.z, BOMBA.radio, BOMBA.dano, q.q, -4, now, 0.6);
+    }
+    for (let i = s.ray.length; i--; ) if (now > s.ray[i].t) {
+      let q = s.ray.splice(i, 1)[0], l = [];
+      c.todos({ k: "rayo", x: q.x, z: q.z }), s.j.forEach((v, k) => {
+        k !== q.q && v.vivo && Math.hypot(v.x - q.x, v.z - q.z) < 2.6 && lastima(c, v, 36, q.q, -3, now, l);
+      }), l.length && c.todos({ k: "h", l });
+    }
+    c.todos({ k: "e", j: s.j.flatMap((j, i) => j.vivo ? [[i, Math.round(j.x * 50), Math.round(j.z * 50), Math.round(j.a * 100), banderas(j, now), Math.ceil(j.hp), Math.ceil(j.es), (actual(j)?.w ?? 0) * 4 + (actual(j)?.r ?? 0)]] : []) });
+    let vivos = s.j.filter((x) => x.vivo);
+    !s.fin && (vivos.length <= 1 || !vivos.some((x) => !x.bot)) && (s.fin = now + 2600), (s.fin && now > s.fin || now > s.ini + 3e5) && acaba3(c);
+  },
+  sale(c, pid, now) {
+    let j = c.s.j.find((x) => x.pid === pid);
+    j?.vivo && muere(c, j, -1, -5, now);
+  },
+  vista(c, pid, now) {
+    let s = c.s, i = pid ? idx(c, pid) : -1, y = s.j[i];
+    return { fase: s.fase, falta: s.fase === "juega" || s.fase === "fin" ? 0 : s.t - now, now, j: s.j.map((j) => ({ pid: j.pid, nombre: j.nombre, bot: j.bot, pil: j.pil, x: j.x, z: j.z, a: j.a, hp: j.hp, es: j.es, vivo: j.vivo, ks: j.ks, pin: j.pin, pos: j.pos, w: (actual(j)?.w ?? 0) * 4 + (actual(j)?.r ?? 0) })), it: s.it, cof: s.cof, bar: s.bar, zona: { ...s.zona, t0: s.zona.t0 - now }, cajas: s.cajas.map((q) => ({ ...q, cae: q.cae - now })), char: s.char.map((q) => ({ ...q, fin: q.fin - now })), yo: i, inv: y ? mochila(y) : null, dano: y?.dano ?? 0 };
+  }
+};
+
 // server/salas.ts
-var LOGICA = { ajedrez, carreras, cultura, abismo, bomba }, BOTS = ["Canela", "Tuerca", "Pixel", "Do\xF1a Chispa", "Rayito", "Topo", "Clavito", "Mostaza", "Nube", "Pancho", "Lupe", "Cometa", "Biznaga", "\xD1o\xF1o", "Trueno"], PILS = ["caballero", "maga", "barbaro", "picaro", "encapuchada", "huesos", "nigromante", "vikingo"], KS = ["k_rojo", "k_azul", "k_lima", "k_rosa", "k_negro", "k_cobre", "k_oro"], EJ = ["sombra", "jade", "hielo", "infernal", "solar"], Sala = class _Sala {
+var LOGICA = { ajedrez, carreras, cultura, abismo, bomba, royale }, BOTS = ["Canela", "Tuerca", "Pixel", "Do\xF1a Chispa", "Rayito", "Topo", "Clavito", "Mostaza", "Nube", "Pancho", "Lupe", "Cometa", "Biznaga", "\xD1o\xF1o", "Trueno", "Chamoy", "Pinole", "Tlacuache", "Tornillo", "Canica", "Bolillo", "Chicharra", "Rel\xE1mpago", "Matraca", "Pepita"], PILS = ["caballero", "maga", "barbaro", "picaro", "encapuchada", "huesos", "nigromante", "vikingo"], KS = ["k_rojo", "k_azul", "k_lima", "k_rosa", "k_negro", "k_cobre", "k_oro"], EJ = ["sombra", "jade", "hielo", "infernal", "solar"], Sala = class _Sala {
   constructor(cod, juego2) {
     this.cod = cod;
     this.juego = juego2;
@@ -18504,7 +19310,13 @@ var LOGICA = { ajedrez, carreras, cultura, abismo, bomba }, BOTS = ["Canela", "T
   }
   empieza() {
     if (this.estado === "juega") return "";
-    if (this.jug = this.jug.filter((j) => j.bot || j.ok), this.jug.length < this.info.min) return `Faltan jugadores: m\xEDnimo ${this.info.min}. Puedes a\xF1adir un bot.`;
+    if (this.jug = this.jug.filter((j) => j.bot || j.ok), this.juego === "royale" && !this.solo) {
+      let n2 = this.op.rel ?? 2;
+      for (; n2 && this.jug.length < this.info.max; )
+        this.bot(n2), this.jug[this.jug.length - 1].rel = !0;
+      if (this.jug.length < 2) return "Falta un rival: invita a alguien o activa los bots.";
+    }
+    if (this.jug.length < this.info.min) return `Faltan jugadores: m\xEDnimo ${this.info.min}. Puedes a\xF1adir un bot.`;
     this.estado = "juega", this.res = null, this.humanos = this.jug.filter((j) => !j.bot).length, this.toca = Date.now(), this.s = this.L.crear(this.jug, this.op, Date.now()), this.avisa();
     for (let pid of this.cons.keys()) this.a(pid, { t: "juego", nuevo: !0, v: this.L.vista(this.ctx(), this.jug.some((j) => j.pid === pid) ? pid : null, Date.now()) });
     return "";
@@ -18512,7 +19324,7 @@ var LOGICA = { ajedrez, carreras, cultura, abismo, bomba }, BOTS = ["Canela", "T
   termina(p) {
     if (this.estado !== "juega") return;
     this.estado = "fin", this.tFin = Date.now();
-    let n2 = this.jug.length, UMB = { ajedrez: 0, carreras: 1, cultura: 5e3, abismo: 2800, bomba: 8 };
+    let n2 = this.jug.length, UMB = { ajedrez: 0, carreras: 1, cultura: 5e3, abismo: 2800, bomba: 8, royale: 3 };
     n2 === 1 && (p[0].gano = p[0].pts >= UMB[this.juego]);
     let empate = n2 > 1 && p.every((x) => x.pos === 1) && !p.some((x) => x.gano);
     this.res = [...p].sort((a, b) => a.pos - b.pos).map((x) => {
@@ -18523,7 +19335,7 @@ var LOGICA = { ajedrez, carreras, cultura, abismo, bomba }, BOTS = ["Canela", "T
       let j = this.jug.find((q) => q.pid === x.pid);
       j && !j.bot && this.a(j.pid, { t: "_premio", d: { juego: this.juego, pos: x.pos, n: n2, gano: x.gano, empate, pts: x.pts, mejor: x.mejor, humanos: this.humanos, bot: Math.max(0, ...this.jug.map((q) => q.bot)), publica: this.publica, solo: n2 === 1, diaria: !!this.op.diaria && n2 === 1 && this.op.dia === hoy() } });
     }
-    this.jug.forEach((j) => j.listo = !1), this.avisa();
+    this.jug.forEach((j) => j.listo = !1), this.jug = this.jug.filter((j) => !j.rel), this.avisa();
   }
   tick(now) {
     for (let [pid, t] of this.lejos) now - t > (this.estado === "juega" ? 3e4 : 12e3) && this.sale(pid);
@@ -18658,7 +19470,7 @@ var tPub = 0, publica = (forzar = !1) => {
   return c;
 }, limpiaOp = (o) => {
   let r = {};
-  if (o && typeof o == "object") for (let k of ["min", "color", "nivel", "pista", "vueltas", "n", "cats", "diaria"]) k in o && (r[k] = k === "cats" ? Array.isArray(o[k]) ? o[k].slice(0, 20).map(String) : [] : typeof o[k] == "object" ? void 0 : o[k]);
+  if (o && typeof o == "object") for (let k of ["min", "color", "nivel", "pista", "vueltas", "n", "cats", "diaria", "rel"]) k in o && (r[k] = k === "cats" ? Array.isArray(o[k]) ? o[k].slice(0, 20).map(String) : [] : typeof o[k] == "object" ? void 0 : o[k]);
   return r.diaria && (r.dia = hoy()), r;
 }, fuera = (c, abandono = !0) => {
   if (c.lejana) pubInst(c.lejana, { k: "in", cod: c.sala, pid: c.pid, inst: INST, m: { t: "salir" } });

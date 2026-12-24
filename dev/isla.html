@@ -1,0 +1,9 @@
+<body style="margin:0;overflow:hidden"><div id="e" style="position:fixed;inset:0"></div><script type="module">
+// Mirador de Isla Brava: ?x=&z=&d=&p=&l=ballesta (vista del mapa sin partida)
+import * as T from 'three';import {crearEscena} from '/src/three/escena.ts';import {crearIsla,U,altura} from '/src/three/isla.ts';import {crearMuneco} from '/src/three/muneco.ts';import {PILOTOS} from '/shared/catalog.ts'
+const q=new URLSearchParams(location.search),n=(k,d)=>q.has(k)?+q.get(k):d;localStorage.calidad=q.get('q')||'alta'
+const E=crearEscena(document.getElementById('e'),{fov:n('fov',36),brillo:[.18,.5,1],lejos:900});const I=await crearIsla(E);const x=n('x',0),z=n('z',4),d=n('d',25),p=n('p',.95),cx=x,cz=z
+for(let i=0;i<8;i++){const m=await crearMuneco(PILOTOS[i],I.modelo,true);const a=n('fila',0)?0:.6*i;m.g.position.set(x+(i-3.5)*n('sep',2.2),altura(x+(i-3.5)*2.2,z+(i%2)*1.4),z+(i%2)*1.4);m.pon(i,i%4);for(let k=0;k<20;k++)m.pinta({dt:.05,vx:i>3?0:Math.sin(a)*6,vz:i>3?0:Math.cos(a)*6,a,f:0,lejos:false});E.s.add(m.g)}
+E.cam.position.set(cx,Math.sin(p)*d+altura(x,z),cz+Math.cos(p)*d);E.cam.lookAt(x,altura(x,z)+1,z);E.cam.updateMatrixWorld();U.zona.value.set(n('zx',0),n('zz',0),n('zr',200));U.hueco.value=0
+I.update(.016,3,new T.Vector3(x,0,z));E.dibuja();window.info=E.r.info.render;window.ok=1
+</script>

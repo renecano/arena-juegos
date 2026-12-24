@@ -1,5 +1,5 @@
 import type { JuegoId } from '../shared/catalog'
-export interface Asiento { pid: string, nombre: string, avatar: string, marco: string, nivel: number, trofeos: number, bot: number, ok: boolean, listo: boolean, eq: { ejercito: string, piloto: string, kart: string } }
+export interface Asiento { pid: string, nombre: string, avatar: string, marco: string, nivel: number, trofeos: number, bot: number, ok: boolean, listo: boolean, rel?: boolean, eq: { ejercito: string, piloto: string, kart: string } }
 export interface Puesto { pid: string, pos: number, pts: number, gano: boolean, mejor?: number }
 /** Lo que un juego puede hacer con su sala. Todo el estado vive en `s`, que es JSON puro para poder mudarse de servidor. */
 export interface Ctx<S> {
