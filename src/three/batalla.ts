@@ -1,5 +1,6 @@
 import * as T from 'three'
 import { canvasTex, loadEnv, loadGlb, makeNoise, normalTex, Particles, rng } from './kit'
+import { sinTrazo } from './dibujo'
 import { viento } from './warriors'
 import { cieloPintado } from './cielo'
 import type { Escena } from './escena'
@@ -9,9 +10,9 @@ export const CASA = 2.2
 export const pos = (sq: string) => new T.Vector3((sq.charCodeAt(0) - 97 - 3.5) * CASA, 0, (4.5 - +sq[1]) * CASA)
 interface Ambiente { env: string, cielo: [number, number], modo: number, sol: number, fuerza: number, dir: [number, number, number], niebla: number, dens: number, luz: number, expo: number, pasto: number }
 const AMB: Ambiente[] = [
-  { env: 'sunset', cielo: [0x3b4f86, 0xffb070], modo: 3, sol: 0xffb676, fuerza: 4.2, dir: [-17, 13, -7], niebla: 0xc99a76, dens: .0085, luz: .75, expo: .95, pasto: 0xb9a862 },
-  { env: 'dawn', cielo: [0x4f93d2, 0xf4dcc4], modo: 0, sol: 0xffd9b0, fuerza: 2.9, dir: [15, 17, 8], niebla: 0xb8bfc6, dens: .010, luz: .6, expo: .9, pasto: 0x9fb06c },
-  { env: 'night', cielo: [0x04071a, 0x263a70], modo: 1, sol: 0x9fbcff, fuerza: 1.9, dir: [-11, 19, 9], niebla: 0x141c30, dens: .013, luz: .8, expo: 1.05, pasto: 0x7f9a86 },
+  { env: 'sunset', cielo: [0x3b4f86, 0xffb070], modo: 3, sol: 0xffb676, fuerza: 4.2, dir: [-17, 13, -7], niebla: 0xc99a76, dens: .0085, luz: .75, expo: .86, pasto: 0xb9a862 },
+  { env: 'dawn', cielo: [0x4f93d2, 0xf4dcc4], modo: 0, sol: 0xffd9b0, fuerza: 2.9, dir: [15, 17, 8], niebla: 0xb8bfc6, dens: .010, luz: .6, expo: .84, pasto: 0x9fb06c },
+  { env: 'night', cielo: [0x04071a, 0x263a70], modo: 1, sol: 0x9fbcff, fuerza: 1.9, dir: [-11, 19, 9], niebla: 0x141c30, dens: .013, luz: .8, expo: 1, pasto: 0x7f9a86 },
 ]
 const mezcla = (a: number, b: number, x: number) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t) }
 
@@ -42,7 +43,7 @@ export const crearBatalla = async (E: Escena, semilla: number, ej: [Ejercito, Ej
   // --- Pasto alto con viento
   if (!baja) {
     const N = alta ? 34000 : 12000, h = new T.PlaneGeometry(.06, .46, 1, 3).translate(0, .23, 0), hp = h.attributes.position; for (let i = 0; i < hp.count; i++) hp.setX(i, hp.getX(i) * (1 - hp.getY(i) / .5))
-    const mat = new T.MeshStandardMaterial({ side: T.DoubleSide, roughness: .9, envMapIntensity: .5 }); mat.onBeforeCompile = x => { x.uniforms.vi = viento; x.vertexShader = 'uniform float vi;\n' + x.vertexShader.replace('#include <begin_vertex>', `vec3 transformed=position;vec3 iw=instanceMatrix[3].xyz;float ho=position.y*position.y;transformed.x+=(sin(vi*1.7+iw.x*.35+iw.z*.2)*.5+sin(vi*3.1+iw.z)*.2+.25)*ho;`).replace('#include <beginnormal_vertex>', 'vec3 objectNormal=vec3(0.,1.,0.);') ; x.fragmentShader = x.fragmentShader.replace('#include <normal_fragment_begin>', 'vec3 normal=normalize(vNormal);vec3 nonPerturbedNormal=normal;') }
+    const mat = new T.MeshStandardMaterial({ side: T.DoubleSide, roughness: .9, envMapIntensity: .5 }); mat.onBeforeCompile = x => { x.fragmentShader = sinTrazo(x.fragmentShader); x.uniforms.vi = viento; x.vertexShader = 'uniform float vi;\n' + x.vertexShader.replace('#include <begin_vertex>', `vec3 transformed=position;vec3 iw=instanceMatrix[3].xyz;float ho=position.y*position.y;transformed.x+=(sin(vi*1.7+iw.x*.35+iw.z*.2)*.5+sin(vi*3.1+iw.z)*.2+.25)*ho;`).replace('#include <beginnormal_vertex>', 'vec3 objectNormal=vec3(0.,1.,0.);') ; x.fragmentShader = x.fragmentShader.replace('#include <normal_fragment_begin>', 'vec3 normal=normalize(vNormal);vec3 nonPerturbedNormal=normal;') }
     const m = new T.InstancedMesh(h, mat, N); let n = 0, it = 0; while (n < N && it++ < N * 6) { const a = R() * Math.PI * 2, d = 10.8 + R() ** 2 * 46, x = Math.cos(a) * d * 1.15, z = Math.sin(a) * d * 1.15; if (Math.max(Math.abs(x), Math.abs(z)) < 10.6 + R() * 3) continue; if (ruido(x / 22 + 5, z / 22 + 5, 4, 3) > .57) continue; Q.setFromEuler(new T.Euler((R() - .5) * .5, R() * 6.3, (R() - .5) * .5)); const e = .7 + R() * 1.1; m.setMatrixAt(n, M.compose(new T.Vector3(x, altura(x, z) - .03, z), Q, new T.Vector3(e, e, e))); m.setColorAt(n, k.set(A.pasto).multiplyScalar(.45 + R() * .5).offsetHSL((R() - .5) * .04, 0, 0)); n++ } m.count = n; m.receiveShadow = true; m.frustumCulled = false; s.add(m)
   }
   // --- Rocas
@@ -52,7 +53,7 @@ export const crearBatalla = async (E: Escena, semilla: number, ej: [Ejercito, Ej
   // --- Estandartes, antorchas y tiendas de cada ejército
   const madera = new T.MeshStandardMaterial({ color: 0x4a3220, roughness: .9 }), tela = (E: Ejercito, emb: number) => { const t = canvasTex(256, (g, n) => { const H = (x: number) => '#' + x.toString(16).padStart(6, '0'); g.fillStyle = H(E.tela); g.fillRect(0, 0, n, n); g.strokeStyle = H(E.oro); g.lineWidth = 12; g.strokeRect(12, 12, n - 24, n - 24); g.fillStyle = H(E.oro); g.save(); g.translate(n / 2, n / 2); g.scale(1, .62); g.beginPath(); if (emb) { for (let i = 0; i < 16; i++) { const a = i / 16 * Math.PI * 2, d = i % 2 ? 34 : 74; g.lineTo(Math.cos(a) * d, Math.sin(a) * d) } } else { g.moveTo(-60, 50); g.lineTo(-70, -40); g.lineTo(-30, 0); g.lineTo(0, -65); g.lineTo(30, 0); g.lineTo(70, -40); g.lineTo(60, 50) } g.fill(); g.restore() }); const m = new T.MeshStandardMaterial({ map: t, side: T.DoubleSide, roughness: .85 }); m.onBeforeCompile = x => { x.uniforms.vi = viento; x.vertexShader = 'uniform float vi;\n' + x.vertexShader.replace('#include <begin_vertex>', 'vec3 transformed=position;float fw=(1.-uv.y);vec4 pw=modelMatrix*vec4(position,1.);transformed.z+=sin(vi*2.6+uv.y*5.+pw.x)*.22*fw+sin(vi*4.3+uv.x*6.)*.06*fw;') }; return m }
   const telas = ej.map((e, i) => tela(e, i)), poste = new T.CylinderGeometry(.05, .07, 6, 7).translate(0, 3, 0), trav = new T.CylinderGeometry(.04, .04, 1.7, 6).rotateZ(Math.PI / 2), paño = new T.PlaneGeometry(1.5, 3.2, 8, 14).translate(0, -1.6, 0)
-  const estandarte = (x: number, z: number, i: number, e = 1) => { const g = new T.Group(), a = new T.Mesh(poste, madera), b = new T.Mesh(trav, madera), p = new T.Mesh(paño, telas[i]); b.position.y = 5.7; p.position.set(0, 5.65, .09); a.castShadow = p.castShadow = true; g.add(a, b, p); g.position.set(x, altura(x, z), z); g.scale.setScalar(e); g.rotation.y = (i ? 0 : Math.PI) + (R() - .5) * .3; s.add(g) }
+  const banderas: T.Group[] = [], estandarte = (x: number, z: number, i: number, e = 1) => { const g = new T.Group(), a = new T.Mesh(poste, madera), b = new T.Mesh(trav, madera), p = new T.Mesh(paño, telas[i]); b.position.y = 5.7; p.position.set(0, 5.65, .09); a.castShadow = p.castShadow = true; g.add(a, b, p); g.position.set(x, altura(x, z), z); g.scale.setScalar(e); g.rotation.y = (i ? 0 : Math.PI) + (R() - .5) * .3; banderas.push(g); s.add(g) }
   for (const i of [0, 1]) { const z = i ? -1 : 1; for (const x of [-12, -7.2, 7.2, 12]) estandarte(x, z * (13.2 + Math.abs(x) * .12), i); for (let j = 0; j < 8; j++) estandarte((j - 3.5) * 7 + R() * 3, z * (26 + R() * 7), i, 1.15) }
   const lona = (E: Ejercito) => new T.MeshStandardMaterial({ color: k.set(E.tela2).clone().lerp(new T.Color(0x8a7a60), .4), roughness: .95, side: T.DoubleSide, flatShading: true }), punta = (E: Ejercito) => new T.MeshStandardMaterial({ color: E.tela, roughness: .9, side: T.DoubleSide })
   for (const i of [0, 1]) for (let j = 0; j < 7; j++) { const x = (j - 3) * 8.5 + R() * 3, z = (i ? -1 : 1) * (32 + R() * 9), e = 1 + R() * .5, g = new T.Group(), a = new T.Mesh(new T.CylinderGeometry(2, 2.3, 1.7, 12, 1, true).translate(0, .85, 0), lona(ej[i])), b = new T.Mesh(new T.ConeGeometry(2.5, 1.9, 12, 1, true).translate(0, 2.6, 0), punta(ej[i])); g.add(a, b); g.position.set(x, altura(x, z) - .1, z); g.scale.setScalar(e); s.add(g) }
@@ -69,7 +70,7 @@ export const crearBatalla = async (E: Escena, semilla: number, ej: [Ejercito, Ej
   return {
     sol, fuego, humo, chispa, noche,
     update(dt: number, t: number) {
-      viento.value = t; cie.t.value = t; ac += dt
+      viento.value = t; cie.t.value = t; for (const b of banderas) b.visible = Math.hypot(b.position.x - E.cam.position.x, b.position.z - E.cam.position.z) > 13 && b.position.z * E.cam.position.z < Math.abs(E.cam.position.z) * 11; ac += dt
       for (; ac > .045; ac -= .045) { for (const p of teas) fuego.emit(p, { v: [0, 1.4, 0], spread: .25, jitter: .13, color: Math.random() < .5 ? 0xff7a1e : 0xffb648, a: .55, size: .5, grow: -.45, life: .55 }); if (Math.random() < .3) { const h = hogueras[Math.floor(Math.random() * 4)]; humo.emit(h, { v: [.9, 2.4, 0], spread: .35, color: noche ? 0x1c2230 : 0x5c5048, a: .2, size: 2.4, grow: 1.5, life: 6 }) } if (Math.random() < .35) fuego.emit({ x: (Math.random() - .5) * 26, y: .2, z: (Math.random() - .5) * 26 }, { v: [.5, .7, .1], spread: .4, color: 0xff8a3a, a: .8, size: .07, life: 4 }) }
       luces.forEach((l, i) => l.intensity = (noche ? 40 : 14) * (.85 + Math.sin(t * 11 + i * 2) * .1 + Math.sin(t * 23 + i) * .06)); fuego.update(dt); humo.update(dt); chispa.update(dt)
     },

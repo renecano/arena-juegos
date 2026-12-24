@@ -4,6 +4,7 @@ import { Chess, type Square } from 'chess.js'
 import { crearEscena } from '../three/escena'
 import { crearBatalla, CASA, pos } from '../three/batalla'
 import { crearGuerrero, type Guerrero, type Tipo } from '../three/warriors'
+import { encima } from '../three/dibujo'
 import { canvasTex } from '../three/kit'
 import { EJERCITOS, type Ejercito } from '../../shared/catalog'
 import { h, ico, avatar, aviso, num, reloj } from '../ui'
@@ -19,7 +20,7 @@ interface Pieza { g: Guerrero, c: 0 | 1, t: Tipo, sq: string, mano: T.Sprite, vi
 export const montar: Montar = async e => {
   const s0 = e.sala(), ejer = s0.jug.map(j => EJERCITOS.find(x => x.id === j.eq.ejercito) ?? EJERCITOS[0]) as [Ejercito, Ejercito]
   ejer[1] ??= EJERCITOS[1]; if (ejer[0].id === ejer[1].id) ejer[1] = EJERCITOS[ejer[0].id === 'sombra' ? 0 : 1]
-  const mio = s0.jug.findIndex(j => j.pid === e.yo), E = crearEscena(e.el, { fov: 38, brillo: [.2, .5, 1] }), { s, cam } = E
+  const mio = s0.jug.findIndex(j => j.pid === e.yo), E = crearEscena(e.el, { fov: 38, brillo: [.12, .5, 1.1], trazo: { umbral: .11 } }), { s, cam } = E
   const semilla = (window as any).__amb ?? [...s0.cod].reduce((a, c) => a * 31 + c.charCodeAt(0) | 0, 7) >>> 0
   let B: Awaited<ReturnType<typeof crearBatalla>>
   try { B = await crearBatalla(E, semilla, ejer) } catch (x) { E.destruye(); throw x }
@@ -32,7 +33,7 @@ export const montar: Montar = async e => {
 
   // --- Piezas
   const COL = ['#fff3d6', '#ff5a44'], signo = new Map<string, T.SpriteMaterial>()
-  const matSigno = (t: string, c: number) => { const k = t + c; if (!signo.has(k)) signo.set(k, new T.SpriteMaterial({ depthTest: false, transparent: true, map: canvasTex(128, g => { g.beginPath(); g.arc(64, 64, 54, 0, 7); g.fillStyle = c ? '#8f1a12f0' : '#f7ecd2f0'; g.fill(); g.lineWidth = 7; g.strokeStyle = c ? '#ff9a85' : '#5b3d12'; g.stroke(); g.fillStyle = c ? '#fff' : '#2a1b08'; g.font = '84px "Segoe UI Symbol","Noto Sans Symbols2","DejaVu Sans",serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(GL[t] + '\uFE0E', 64, 68) }) })); return signo.get(k)! }
+  const matSigno = (t: string, c: number) => { const k = t + c; if (!signo.has(k)) signo.set(k, encima(new T.SpriteMaterial({ depthTest: false, transparent: true, map: canvasTex(128, g => { g.beginPath(); g.arc(64, 64, 54, 0, 7); g.fillStyle = c ? '#8f1a12f0' : '#f7ecd2f0'; g.fill(); g.lineWidth = 7; g.strokeStyle = c ? '#ff9a85' : '#5b3d12'; g.stroke(); g.fillStyle = c ? '#fff' : '#2a1b08'; g.font = '84px "Segoe UI Symbol","Noto Sans Symbols2","DejaVu Sans",serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(GL[t] + '\uFE0E', 64, 68) }) }))); return signo.get(k)! }
   const aroG = new T.RingGeometry(.78, .84, 40).rotateX(-Math.PI / 2), aroM = COL.map(c => new T.MeshBasicMaterial({ color: c, transparent: true, opacity: .55, depthWrite: false, fog: false }))
   const piezas = new Set<Pieza>(), en = (sq: string) => [...piezas].find(p => p.sq === sq && p.viva), giroDe = (c: number) => c ? 0 : Math.PI
   const pon = async (t: Tipo, c: 0 | 1, sq: string) => {

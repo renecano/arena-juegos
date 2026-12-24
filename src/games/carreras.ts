@@ -14,7 +14,7 @@ interface Auto { pid: string, nombre: string, bot: number, vis: KartVis, k: Kart
 const ICO: Record<string, string> = { Escudo: 'M12 3l8 3v6c0 5-3.500 8-8 9.500C7.500 20 4 17 4 12V6z', Portal: 'M12 3a9 9 0 100 18 9 9 0 000-18M12 7a5 5 0 105 5M12 11v2', Terremoto: 'M2 15l4-6 3 5 3-9 3 11 3-6 4 5M3 20h18', 'Turbo doble': 'M4 6l7 6-7 6zM12 6l7 6-7 6z', Aceite: 'M12 3c4 5 6 8 6 11a6 6 0 01-12 0c0-3 2-6 6-11z', Fantasma: 'M5 20V11a7 7 0 0114 0v9l-3-2-2 2-2-2-2 2-2-2zM10 11v.5M14 11v.5', Rayo: 'M13 2L5 14h6l-1 8 8-12h-6z', Imán: 'M5 4h4v8a3 3 0 006 0V4h4v8a7 7 0 01-14 0zM5 8h4M15 8h4' }
 
 export const montar: Montar = async e => {
-  const s0 = e.sala(), E = crearEscena(e.el, { fov: 62, brillo: [.22, .5, 1], lejos: 900 }), { s, cam } = E
+  const s0 = e.sala(), E = crearEscena(e.el, { fov: 62, brillo: [.18, .5, 1.1], lejos: 900, trazo: { umbral: .13, lejos: 130, grosor: 1.8 } }), { s, cam } = E
   const capa = h('div', { class: 'ca-capa' }); e.el.append(capa); let vivo = true, C: Awaited<ReturnType<typeof crearCircuito>>, v: any = null, ini = 0, finJuego = false
   const autos: Auto[] = [], por = new Map<string, Auto>(), yo = () => por.get(e.yo), ahora = () => performance.now() - ini
   const host = () => e.sala().jug.find(j => !j.bot && j.ok)?.pid === e.yo

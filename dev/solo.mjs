@@ -1,0 +1,39 @@
+// Juega partidas completas en solitario por la interfaz. node dev/solo.mjs [juegos] [ancho alto movil] ; necesita vite en 5173 y el servidor en 8787
+import fs from 'node:fs'
+import zlib from 'node:zlib'
+import { Chess } from 'chess.js'
+import { abre, jugador } from './lib.mjs'
+const [cu = 'ajedrez,carreras,cultura,abismo,bomba', w = '1100', h = '640', movil = '', cal = 'baja'] = process.argv.slice(2)
+const dic = zlib.gunzipSync(fs.readFileSync(new URL('../data/palabras.txt.gz', import.meta.url))).toString().split('\n')
+const b = await abre()
+const juega = {
+  async cultura(p) { const o = p.locator('.cu-ops button:not([disabled]), .cu-op:not([disabled])'); if (await o.count()) await o.first().click({ timeout: 800 }).catch(() => {}) },
+  async abismo(p) { const f = p.locator('.ab-caja input'); if (await f.isVisible().catch(() => 0)) { const q = await p.locator('.ab-caja h1').innerText(); await f.fill(/país/.test(q) ? 'Brasil' : /ista/.test(q) ? 'taxista' : 'zzzz', { timeout: 800 }).catch(() => {}); await p.keyboard.press('Enter') } },
+  async bomba(p, s) { const f = p.locator('.bo-in'); if (await f.isVisible().catch(() => 0)) { const sil = await p.evaluate(() => window.__ab?.v?.sil); if (!sil || Math.random() < .5) return; const x = dic.filter(d => d.includes(sil) && !s.has(d)); const t = x[Math.random() * x.length | 0]; s.add(t); await f.fill(t, { timeout: 800 }).catch(() => {}); await p.keyboard.press('Enter') } },
+  async ajedrez(p) {
+    const e = await p.evaluate(() => { const a = window.__aj; return a?.libre && !a.v.fin ? { pgn: a.v.pgn, yo: a.mio } : null }); if (!e) return
+    const c = new Chess(); e.pgn.forEach(m => c.move(m)); if (c.isGameOver()) return
+    const ms = c.moves({ verbose: true }), m = ms.find(x => x.san.includes('#')) ?? ms[Math.random() * ms.length | 0]
+    for (const q of [m.from, m.to]) { const [x, y] = await p.evaluate(q => window.__aj.casa(q), q); await p.mouse.click(x, y); await p.waitForTimeout(60) }
+    const pr = p.locator('.aj-pro button, .promo button'); if (m.promotion && await pr.count()) await pr.first().click().catch(() => {})
+  },
+  async carreras(p) { await p.evaluate(() => { const c = window.__ca; if (!c || window.__pil) return; window.__pil = setInterval(() => { const a = c.autos.find(x => x.k && !x.bot); if (!a) return; const q = c.C.t.en(a.k.s + 9 + a.k.v * .35), an = Math.atan2(q.x - a.k.x, q.z - a.k.z), d = Math.atan2(Math.sin(an - a.k.a), Math.cos(an - a.k.a)); c.tecla.add('gas'); c.tecla.delete('izq'); c.tecla.delete('der'); if (d > .05) c.tecla.add('izq'); else if (d < -.05) c.tecla.add('der') }, 30) }) },
+}
+const NOM = { ajedrez: 'Ajedrez', carreras: 'Carreras' }
+await Promise.all(cu.split(',').map(async j => {
+  const p = await jugador(b, { cal, w: +w, h: +h, movil: !!movil }), t0 = Date.now(), di = (...x) => console.log(`[${j} ${((Date.now() - t0) / 1000) | 0}s]`, ...x)
+  try {
+    await p.waitForSelector('.hola input'); await p.waitForTimeout(300); await p.fill('.hola input', 'Ana'); await p.keyboard.press('Enter'); await p.waitForTimeout(700)
+    await p.locator(`.c-${j} .btn`, { hasText: 'Solo' }).click(); if (j === 'carreras') await p.locator('.selector', { hasText: 'Vueltas' }).locator('button').first().click()
+    await p.locator('.niveles .n1').click(); await p.waitForTimeout(1500)
+    for (const ronda of [1, 2]) {
+      const us = new Set(), lim = Date.now() + 230e3; let fin = false
+      while (Date.now() < lim) { if (await p.locator('.resultados').isVisible().catch(() => 0)) { fin = true; break } await juega[j](p, us); await p.waitForTimeout(j === 'ajedrez' ? 250 : 500) }
+      if (!fin) { di('✗ NO TERMINA ronda', ronda); await p.screenshot({ path: `/tmp/so_${j}.png` }); break }
+      await p.waitForTimeout(1200); di('✓ termina ronda', ronda, (await p.sala())?.res?.map(r => `${r.pos} ${r.nombre} ${r.pts}`).join(', ')); await p.screenshot({ path: `/tmp/so_${j}${ronda}.png` })
+      if (ronda === 1) { await p.evaluate(() => { clearInterval(window.__pil); window.__pil = 0 }); await p.locator('.resultados .btn', { hasText: 'Revancha' }).click(); await p.waitForTimeout(2500); if (await p.locator('.resultados').isVisible().catch(() => 0)) di('✗ la revancha no arranca') } if (process.env.UNA) break
+    }
+  } catch (e) { di('✗', e.message.slice(0, 300)); await p.screenshot({ path: `/tmp/so_${j}.png` }).catch(() => {}) }
+  di('errores', p.err)
+}))
+await b.close()
