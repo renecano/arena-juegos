@@ -57,3 +57,13 @@ input,textarea{background:#081619;border:2px solid var(--linea);border-radius:12
 @media(max-width:1080px){.portada{grid-template-columns:1fr}.barra{flex-wrap:wrap;gap:8px}.barra nav{order:3;flex-basis:100%;overflow-x:auto}.barra .yo{margin-left:auto}}
 @media(max-width:720px){.cartel,.cartel.c-carreras,.cartel.c-cultura,.cartel.c-abismo,.cartel.c-bomba{grid-column:span 6;min-height:300px}.carteles{grid-auto-rows:auto}.cartel-t{padding:18px}.chapa-t{display:none}.barra nav button{padding:8px 11px}.res-c{padding:20px 14px}.liga-g{flex-direction:column;text-align:center}.liga-g>div{width:100%}.cartel .btn{padding:11px 15px}.c-ajedrez .desc{display:block}}
 @media(prefers-reduced-motion:reduce){*{animation-duration:.01s!important;transition-duration:.01s!important}.vuela{animation-duration:2.6s!important}}
+
+/* Resultados en pantallas bajas, como un celular acostado: dos columnas y todo a la vista */
+@media(max-height:560px) and (min-width:600px){.resultados{padding:8px}.res-c{width:min(860px,100%);padding:12px 18px;display:grid;grid-template-columns:1.1fr 1fr;gap:4px 20px;align-items:center}.res-c h1{grid-column:1/-1;font-size:26px;margin:0}.res-c ol{grid-row:2/5;max-height:calc(100vh - 100px);align-self:start}.res-c li{padding:4px 10px}.res-c .botin,.res-c .novedades,.res-c .acciones{grid-column:2;margin:4px 0}.res-c .novedades p{font-size:13px;margin:2px 0}.res-c .acciones .btn{padding:9px 13px;font-size:14px}}
+
+/* Carteles: el título siempre se lee, sea cual sea la imagen de fondo */
+.cartel::after{background:linear-gradient(transparent 18%,#071317b8 52%,#071317f5 86%)}.cartel h2{color:var(--crema);text-shadow:0 2px 0 #071317,0 3px 16px #000}.cartel h2::after{content:'';display:block;width:54px;height:6px;border-radius:4px;background:var(--c);margin:8px 0 2px}.cartel:not(.c-ajedrez){min-height:350px}.cartel:not(.c-ajedrez) img{object-position:50% 20%;height:82%}
+.c-cultura .btn:first-child{color:#fff}
+/* Un aviso nunca tapa el botón principal */
+.aviso{bottom:auto;top:74px}
+@media(max-width:720px){.barra{padding:8px 10px;gap:4px}.logo{font-size:17px;padding:0}.barra .yo{gap:3px}.saldo{padding:7px 9px}.cartel:not(.c-ajedrez){min-height:310px}.cartel:not(.c-ajedrez) .desc{display:none}.cartel .lema{margin-bottom:13px}.cartel .acciones{flex-wrap:nowrap;gap:7px}.cartel .btn{padding:11px 12px;font-size:14.5px;white-space:nowrap}.cartas.grandes{grid-template-columns:1fr 1fr}.aviso{top:112px;width:max-content}}

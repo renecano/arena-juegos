@@ -67,7 +67,7 @@ export class Sala {
     this.estado = 'fin'; this.tFin = Date.now(); const n = this.jug.length, UMB: Record<JuegoId, number> = { ajedrez: 0, carreras: 1, cultura: 5000, abismo: 2800, bomba: 8 }
     if (n === 1) p[0].gano = p[0].pts >= UMB[this.juego]
     const empate = n > 1 && p.every(x => x.pos === 1) && !p.some(x => x.gano)
-    this.res = p.map(x => { const j = this.jug.find(q => q.pid === x.pid)!; return { ...x, nombre: j.nombre, avatar: j.avatar, marco: j.marco, bot: j.bot } })
+    this.res = [...p].sort((a, b) => a.pos - b.pos).map(x => { const j = this.jug.find(q => q.pid === x.pid)!; return { ...x, nombre: j.nombre, avatar: j.avatar, marco: j.marco, bot: j.bot } })
     for (const x of p) { const j = this.jug.find(q => q.pid === x.pid); if (j && !j.bot) this.a(j.pid, { t: '_premio', d: { juego: this.juego, pos: x.pos, n, gano: x.gano, empate, pts: x.pts, mejor: x.mejor, humanos: this.humanos, bot: Math.max(0, ...this.jug.map(q => q.bot)), publica: this.publica, solo: n === 1, diaria: !!this.op.diaria && n === 1 && this.op.dia === hoy() } satisfies Premio }) }
     this.jug.forEach(j => j.listo = false); this.avisa()
   }

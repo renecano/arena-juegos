@@ -8,7 +8,8 @@
     "tipos": "tsc --noEmit",
     "servidor": "esbuild server/index.ts --bundle --minify-syntax --platform=node --target=node22 --format=cjs --outfile=api/_servidor.cjs",
     "build": "vite build",
-    "arte": "node dev/arte.mjs"
+    "arte": "node dev/arte.mjs",
+    "banco-pruebas": "esbuild server/abismo-banco.ts --bundle --platform=node --format=esm --outfile=node_modules/.cache/banco.mjs"
   },
   "keywords": [],
   "author": "",

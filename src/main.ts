@@ -182,7 +182,7 @@ const abreJuego = async (v: any) => {
 const resultados = (s: SalaPub, premio?: any) => {
   document.querySelector('.resultados')?.remove(); if (!s.res) return
   const yo = s.res.find((r: any) => r.pid === p().id), soy = s.host === p().id, emp = s.res.length > 1 && !s.res.some((r: any) => r.gano) && s.res.every((r: any) => r.pos === 1)
-  const tit = !yo ? (emp ? 'Empate' : `Gana ${s.res[0].nombre}`) : emp ? 'Empate' : s.res.length === 1 ? 'Partida terminada' : yo.gano ? '¡Victoria!' : yo.pos <= 3 && s.res.length > 3 ? `Terminaste en ${yo.pos}.º` : 'Será la próxima'
+  const tit = !yo ? (emp ? 'Empate' : `Gana ${s.res[0].nombre}`) : emp ? 'Empate' : s.res.length === 1 ? 'Partida terminada' : yo.gano ? '¡Victoria!' : yo.pos <= 3 && s.res.length > 3 ? `${['', 'Primer', 'Segundo', 'Tercer'][yo.pos]} lugar` : 'Será la próxima'
   const u = (r: any) => s.juego === 'abismo' ? `${num(r.pts)} m` : s.juego === 'carreras' ? (r.pts ? `${(r.pts / 1000).toFixed(2)} s` : 'No llegó') : s.juego === 'bomba' ? `${r.pts} palabras` : `${num(r.pts)} pts`
   const n = nivelDe(p().xp)
   const e = h('div', { class: 'resultados' }, h('div', { class: 'res-c', style: `--c:${JUEGOS[s.juego as JuegoId].color}` }, h('h1', {}, tit),
@@ -190,7 +190,7 @@ const resultados = (s: SalaPub, premio?: any) => {
     premio ? h('div', { class: 'botin' }, h('div', {}, insignia(p().trofeos, 64), h('b', { class: premio.tr < 0 ? 'neg' : '' }, `${premio.tr >= 0 ? '+' : ''}${premio.tr}`), h('small', {}, ligaDe(p().trofeos).etiqueta)), h('div', {}, h('b', {}, `+${premio.xp}`), h('small', {}, `Nivel ${n.nivel}`), h('span', { class: 'xp' }, h('i', { style: `width:${n.resto / n.meta * 100}%` }))), h('div', {}, moneda(40), h('b', {}, `+${premio.mo}`), h('small', {}, 'Monedas'))) : null,
     premio ? h('div', { class: 'novedades' }, premio.liga ? h('p', { class: 'gorda' }, `Subiste a ${LIGAS.find(l => l.id === premio.liga)!.nombre}`) : premio.div ? h('p', {}, `Ahora eres ${premio.div}`) : null, premio.nivel ? h('p', {}, `Nivel ${premio.nivel}: hay cosas nuevas en tu colección`) : null, premio.record ? h('p', {}, 'Nuevo récord personal') : null, premio.diaria ? h('p', {}, 'Tu inmersión del día ya está en el ranking') : null, premio.cumplidas.map((t: string) => h('p', {}, `Misión cumplida: ${t}`)), premio.logros.map((l: string) => h('p', {}, `Logro: ${LOGROS.find(x => x.id === l)!.nombre}`))) : null,
     h('div', { class: 'acciones centro' }, soy ? h('button', { class: 'btn', onclick: () => red.envia({ t: 'iniciar' }) }, 'Revancha') : h('span', { class: 'nota' }, 'Quien abrió la sala puede lanzar la revancha.'), h('button', { class: 'btn claro', onclick: () => { quitaJuego(); app.className = ''; app.replaceChildren(vSala()) } }, 'Volver a la sala'), h('button', { class: 'btn claro', onclick: salir }, 'Salir'))))
-  app.append(e)
+  app.append(e); const mia = e.querySelector<HTMLElement>('li.yo'), l = mia?.parentElement; if (mia && l) l.scrollTop = mia.offsetTop - l.offsetTop - l.clientHeight / 2
 }
 let ultPremio: any = null, tRes = 0
 red.on('sala', () => {

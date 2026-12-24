@@ -18515,7 +18515,7 @@ var LOGICA = { ajedrez, carreras, cultura, abismo, bomba }, BOTS = ["Canela", "T
     let n2 = this.jug.length, UMB = { ajedrez: 0, carreras: 1, cultura: 5e3, abismo: 2800, bomba: 8 };
     n2 === 1 && (p[0].gano = p[0].pts >= UMB[this.juego]);
     let empate = n2 > 1 && p.every((x) => x.pos === 1) && !p.some((x) => x.gano);
-    this.res = p.map((x) => {
+    this.res = [...p].sort((a, b) => a.pos - b.pos).map((x) => {
       let j = this.jug.find((q) => q.pid === x.pid);
       return { ...x, nombre: j.nombre, avatar: j.avatar, marco: j.marco, bot: j.bot };
     });
