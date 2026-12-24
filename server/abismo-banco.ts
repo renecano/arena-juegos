@@ -1,3 +1,4 @@
+import { EXTRA } from './abismo-extra'
 // Cada bloque: "tema|pregunta" y luego respuestas de la más obvia a la más rara. "/" separa sinónimos.
 const T = `Geografía|Un país de América Latina
 México,Argentina,Brasil,Colombia,Chile,Perú,Venezuela,Cuba,Ecuador,Uruguay,Bolivia,Costa Rica,Guatemala,Panamá,Paraguay,Honduras,El Salvador,Nicaragua,República Dominicana/Dominicana,Puerto Rico,Haití
@@ -83,39 +84,89 @@ Cultura|Algo que encuentras en una cocina
 Estufa,Refrigerador/Nevera/Refri,Cuchillo,Plato,Cuchara,Sartén,Olla,Horno,Tenedor,Vaso,Microondas,Licuadora,Mesa,Fregadero/Lavabo/Tarja,Taza,Comida,Agua,Tostador/Tostadora,Cafetera,Tabla de picar/Tabla,Batidora,Trapo,Jabón,Silla,Esponja,Alacena,Sal,Servilleta/Servilletas,Colador,Espátula,Cucharón,Rallador,Abrelatas,Gas,Aceite,Exprimidor,Comal,Molcajete,Pelador,Sacacorchos,Campana/Campana extractora,Lavavajillas/Lavaplatos,Rodillo,Mandil/Delantal,Embudo,Tortillero,Especiero,Cacerola,Salero,Jarra,Termo,Bote de basura/Basurero,Freidora/Freidora de aire,Papel aluminio,Báscula,Olla exprés/Olla de presión,Destapador,Molde,Mortero,Tetera,Guantes/Guante,Budinera,Machacador,Batidor/Batidor de globo,Wok,Mandolina,Pinzas,Imán,Vaporera,Molinillo,Cazo,Prensa francesa,Chaira,Escurridor,Reloj,Termómetro,Palillos,Descorazonador,Mezzaluna,Sifón,Extractor`
 
 export interface Resp { n: string, al: string[], m: number }
-export interface Reto { id: number, tema: string, q: string, r: Resp[], ix: Map<string, number> }
-export const norm = (s: string) => s.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/&/g, ' y ').replace(/[^a-z0-9+#]+/g, ' ').trim()
-const sinArt = (s: string) => s.replace(/^(el|la|los|las|un|una|unos|unas|lo) /, '')
+export interface Reto { id: number, tema: string, q: string, r: Resp[], ix: Map<string, number>, fon: Map<string, number>, ista: boolean }
+export const norm = (s: string) => s.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/['’ʻ`´.]/g, '').replace(/&/g, ' y ').replace(/[^a-z0-9+#]+/g, ' ').trim()
+const sinArt = (s: string) => s.replace(/^(el|la|los|las|un|una|unos|unas|lo|the|a|an) (?=.)/, '')
+/** Cómo suena: junta lo que en español se escribe distinto y se oye igual (b/v, s/c/z, h, ll/y, k/qu…). */
+const suena = (s: string) => s.replace(/ /g, '').replace(/ph/g, 'f').replace(/sch|sh|ch/g, 'x').replace(/h/g, '').replace(/qu(?=[ei])|ck|q/g, 'k').replace(/c(?=[eiy])|z/g, 's').replace(/c/g, 'k').replace(/g(?=[ei])/g, 'j').replace(/gu(?=[ei])/g, 'g').replace(/v|w/g, 'b').replace(/ll/g, 'y').replace(/y/g, 'i').replace(/(.)\1+/g, '$1')
+const VACIAS = new Set('de del la las el los lo y e a al en con of the and i ii iii iv v vi vii viii ix x xi xii xiii xiv xv xvi xxiii jr san santa santo rey reina papa von van der den bin grande magno don'.split(' '))
+const PERSONAS = /científic|autora|pintora|gobernado|filósof/
+
+// Nombres en inglés, códigos y monedas que ya trae el propio Node
+const nombres = (tipo: 'region' | 'language' | 'currency', cods: string[]) => {
+  const es = new Intl.DisplayNames('es-MX', { type: tipo, fallback: 'none' }), en = new Intl.DisplayNames('en', { type: tipo, fallback: 'none' }), es2 = new Intl.DisplayNames('es', { type: tipo, fallback: 'none' })
+  return cods.flatMap(c => { try { const a = es.of(c), b = en.of(c); return a && b ? [[a, es2.of(c) ?? a, b, c]] : [] } catch { return [] } })
+}
+const AZ = [...'ABCDEFGHIJKLMNOPQRSTUVWXYZ']
+const PAISES = nombres('region', AZ.flatMap(a => AZ.map(b => a + b)))
+const LENGUAS = nombres('language', 'aa ab af ak am an ar as av ay az ba be bg bi bm bn bo br bs ca ce ch co cs cu cv cy da de dv dz ee el en eo es et eu fa ff fi fj fo fr fy ga gd gl gn gu gv ha he hi ho hr ht hu hy hz ia id ig ii ik is it iu ja jv ka kg ki kk kl km kn ko kr ks ku kv kw ky la lb lg li ln lo lt lu lv mg mh mi mk ml mn mr ms mt my na nb nd ne ng nl nn nr nv ny oc oj om or os pa pi pl ps pt qu rm rn ro ru rw sa sc sd se sg si sk sl sm sn so sq sr ss st su sv sw ta te tg th ti tk tl tn to tr ts tt tw ty ug uk ur uz ve vi vo wa wo xh yi yo za zh zu ast yue haw ceb fil nah scn hsb chr lkt'.split(' '))
+const MONEDAS = nombres('currency', Intl.supportedValuesOf('currency'))
+
 const L = T.split('\n')
 export const RETOS: Reto[] = []
 for (let i = 0; i + 1 < L.length; i += 2) {
-  const [tema, q] = L[i].split('|'), ix = new Map<string, number>(), r: Resp[] = []
-  const items = L[i + 1].split(',').map(x => x.trim()).filter(Boolean)
-  for (const it of items) {
-    const al = it.split('/'); if (ix.has(norm(al[0]))) continue
-    for (const a of al) { const k = norm(a); if (!ix.has(k)) ix.set(k, r.length); const s = sinArt(k); if (!ix.has(s)) ix.set(s, r.length) }
-    r.push({ n: al[0], al, m: 0 })
+  const [tema, q] = L[i].split('|'), ix = new Map<string, number>(), fon = new Map<string, number>(), r: (Resp & { p: number })[] = []
+  const liga = (a: string, k: number) => { const n = norm(a); for (const c of [n, sinArt(n)]) { if (c && !ix.has(c)) ix.set(c, k); const f = suena(c); if (f.length > 3 && !fon.has(f)) fon.set(f, k) } }
+  const mete = (al: string[], p: number) => {
+    let k: number | undefined; for (const a of al) { k = ix.get(norm(a)) ?? ix.get(sinArt(norm(a))); if (k !== undefined) break }
+    if (k === undefined) { k = r.length; r.push({ n: al[0], al, m: 0, p }) } else r[k].al.push(...al)
+    for (const a of al) liga(a, k)
   }
-  r.forEach((x, k) => x.m = Math.round((30 + 970 * Math.pow(k / (r.length - 1), .85)) / 5) * 5)
-  RETOS.push({ id: i / 2, tema, q, r, ix })
+  const lista = (s: string) => s.split(',').map(x => x.trim()).filter(Boolean).map(x => x.split('/').map(y => y.trim()).filter(Boolean))
+  const base = lista(L[i + 1]); base.forEach((al, j) => mete(al, j / base.length))
+  // Las respuestas añadidas se reparten entre las del banco, de media a mucha profundidad
+  const ex = lista(EXTRA[q] ?? ''); ex.forEach((al, j) => mete(al, .4 + .6 * j / ex.length))
+  if (/^Un país|^Una isla/.test(q)) for (const n of PAISES) { const k = ix.get(norm(n[0])) ?? ix.get(norm(n[1])); if (k !== undefined) for (const a of q.startsWith('Una') ? n.slice(0, 3) : n) liga(a, k) }
+  if (/idioma/.test(q)) LENGUAS.forEach((n, j) => mete(n.slice(0, 3).map(x => x[0].toUpperCase() + x.slice(1)), .5 + .5 * j / LENGUAS.length))
+  if (/moneda/.test(q)) for (const n of MONEDAS) { const k = ix.get(norm(n[1]).split(' ')[0]); if (k !== undefined) { for (const a of n) liga(a, k); liga(norm(n[2]).split(' ').pop()!, k) } }
+  // Personas: valen el apellido, los dos apellidos y nombre + apellido
+  if (PERSONAS.test(q)) r.forEach((x, k) => { for (const a of [...x.al]) { const w = norm(a).split(' ').filter(y => y.length > 1); for (let j = 1; j < w.length; j++) { const c = w.slice(j).join(' '); if (!VACIAS.has(w[j]) && c.length > 2) liga(c, k); if (w.length > 2 && w[j].length > 3 && !VACIAS.has(w[j])) { liga(w[0] + ' ' + w[j], k) } } } })
+  const ord = r.map((x, k) => ({ x, k })).sort((a, b) => a.x.p - b.x.p || a.k - b.k), pos = new Map(ord.map((o, j) => [o.k, j]))
+  for (const M of [ix, fon]) for (const [a, k] of M) M.set(a, pos.get(k)!)
+  const rs: Resp[] = ord.map(({ x }, k) => ({ n: x.n, al: x.al, m: Math.round((30 + 970 * Math.pow(k / (r.length - 1), .85)) / 5) * 5 }))
+  RETOS.push({ id: i / 2, tema, q, r: rs, ix, fon, ista: q.includes('"ista"') })
 }
+// Distancia de edición contando dos letras cambiadas de lugar como un solo error
 const dist = (a: string, b: string, max: number) => {
   if (Math.abs(a.length - b.length) > max) return 9
-  let p = Array.from({ length: b.length + 1 }, (_, i) => i)
+  let pp: number[] = [], p = Array.from({ length: b.length + 1 }, (_, i) => i)
   for (let i = 1; i <= a.length; i++) {
     const c = [i]; let mn = i
-    for (let j = 1; j <= b.length; j++) { c[j] = Math.min(p[j] + 1, c[j - 1] + 1, p[j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1)); mn = Math.min(mn, c[j]) }
-    if (mn > max) return 9
-    p = c
+    for (let j = 1; j <= b.length; j++) {
+      c[j] = Math.min(p[j] + 1, c[j - 1] + 1, p[j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1))
+      if (i > 1 && j > 1 && a[i - 1] === b[j - 2] && a[i - 2] === b[j - 1]) c[j] = Math.min(c[j], pp[j - 2] + 1)
+      mn = Math.min(mn, c[j])
+    }
+    if (mn > max && Math.min(...p) > max) return 9
+    pp = p; p = c
   }
   return p[b.length]
 }
-/** Busca la respuesta tolerando artículos, plurales y errores de dedo. */
-export const buscar = (R: Reto, txt: string): Resp | null => {
+// Palabras en "-ista" del diccionario que no nombran a alguien por lo que hace
+const NO_ISTA = /^(arista|pista|lista|vista|revista|entrevista|conquista|reconquista|autopista|amatista|batista|ballista|provista|prevista|imprevista|desprovista|egoista|optimista|pesimista|machista|racista|fascista|nazista|sexista|elitista|clasista|sadista|masoquista|chovinista|oportunista|anarquista|comunista|socialista|capitalista|feminista|nacionalista|marxista|leninista|stalinista|estalinista|franquista|peronista|realista|idealista|materialista|perfeccionista|conformista|exhibicionista|narcisista|antirracista|budista|bautista|derechista|izquierdista|centrista|extremista|populista|separatista|absolutista|imperialista|colonialista|vanguardista|modernista|impresionista|expresionista|surrealista|cubista|minimalista|determinista|fatalista|altruista|animista|ateista|deista|teista|calvinista)$/
+/** Busca la respuesta tolerando artículos, plurales, errores de dedo, cómo suena, partes del nombre e inglés. */
+export const buscar = (R: Reto, txt: string, dicc?: Set<string>): Resp | null => {
   const k = norm(txt).slice(0, 60), s = sinArt(k); if (!s) return null
-  for (const c of [k, s, s.replace(/es$/, ''), s.replace(/s$/, ''), s + 's']) { const i = R.ix.get(c); if (i !== undefined) return R.r[i] }
-  const max = s.length >= 9 ? 2 : s.length >= 5 ? 1 : 0; if (!max) return null
-  let best = 9, bi = -1, empate = false
-  for (const [a, i] of R.ix) { const d = dist(s, a, max); if (d < best) { best = d; bi = i; empate = false } else if (d === best && i !== bi) empate = true }
-  return best <= max && !empate ? R.r[bi] : null
+  for (const c of [k, s, s.replace(/es$/, ''), s.replace(/s$/, ''), s + 's', s + 'es']) { const i = c ? R.ix.get(c) : undefined; if (i !== undefined) return R.r[i] }
+  if (R.ista) { const w = s.replace(/s$/, ''); if (/^[a-z]+ista$/.test(w) && w.length > 6 && !NO_ISTA.test(w) && dicc?.has(w)) return { n: w[0].toUpperCase() + w.slice(1), al: [], m: 700 } ; if (!/ista$/.test(w)) return null }
+  if (s.length > 3) for (const c of [s, s.replace(/e?s$/, ''), s.replace(/s$/, '')]) { const f = suena(c), i = f.length > 3 ? R.fon.get(f) : undefined; if (i !== undefined) return R.r[i] }
+  // Error de dedo
+  const max = s.length >= 9 ? 2 : s.length >= 5 ? 1 : 0
+  if (max) {
+    let best = 9, bi = -1, empate = false
+    for (const [a, i] of R.ix) { if (a.length < 4) continue; const d = dist(s, a, max); if (d < best) { best = d; bi = i; empate = false } else if (d === best && i !== bi) empate = true }
+    if (best <= max && !empate) return R.r[bi]
+    const f = suena(s)
+    if (f.length > 5) { best = 9; empate = false; for (const [a, i] of R.fon) { const d = dist(f, a, 1); if (d < best) { best = d; bi = i; empate = false } else if (d === best && i !== bi) empate = true } if (best < 2 && !empate) return R.r[bi] }
+  }
+  if (R.ista) return null
+  // Parte del nombre ("Romeo") o nombre con algo de más ("tacos de bistec")
+  const w = s.split(' ').filter(x => !VACIAS.has(x)), largo = w.join('').length; if (!w.length || largo < 4) return null
+  const en = new Set<number>(); let mas = '', mi = -1
+  for (const [a, i] of R.ix) {
+    const p = a.split(' '); if (p.length > 1 && w.every(x => p.includes(x))) en.add(i)
+    if (a.length > 3 && a.length > mas.length && !VACIAS.has(a) && w.length < 6 && ` ${s} `.includes(` ${a} `)) { mas = a; mi = i }
+  }
+  if (mi >= 0) return R.r[mi]
+  return en.size === 1 ? R.r[[...en][0]] : null
 }

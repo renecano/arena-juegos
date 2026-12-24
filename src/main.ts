@@ -172,12 +172,17 @@ const abreJuego = async (v: any) => {
   const carga = h('div', { class: 'cargando', style: `--c:${JUEGOS[j].color}` }, h('b', {}, JUEGOS[j].nombre), h('span', {}, 'Preparando la partida'))
   app.replaceChildren(el, C.el, capa, carga)
   try {
-    const m = await cargar[j](); if (yo !== montando) return
+    let m; try { m = await cargar[j]() } catch (e) {
+      // Se publicó una versión nueva con esta pestaña abierta: los archivos viejos ya no existen. Se recarga una vez y se vuelve a la misma sala
+      if (Date.now() - +(sessionStorage.getItem('recarga') ?? 0) < 20e3) throw e
+      sessionStorage.setItem('recarga', String(Date.now())); carga.replaceChildren(h('b', {}, JUEGOS[j].nombre), h('span', {}, 'Hay una versión nueva, actualizando')); location.reload(); return
+    }
+    if (yo !== montando) return
     const pn = await m.montar({ el, yo: p().id, juega: () => !!red.sala?.jug.some(x => x.pid === p().id), sala: () => red.sala!, envia: x => red.envia({ t: 'g', d: x }) })
     if (yo !== montando) { pn.destruye(); return }
     pant = pn; pn.sync(v, true); for (const x of pendientes.splice(0)) x.t === 'juego' ? pn.sync(x.v, false) : pn.msg(x.d)
     carga.remove()
-  } catch (e) { console.error(e); if (yo === montando) carga.replaceChildren(h('b', {}, 'No se pudo cargar el juego'), h('span', {}, 'Puede ser la conexión o que tu navegador no tenga gráficos 3D activos.'), h('button', { class: 'btn', onclick: () => abreJuego(v) }, 'Reintentar')) }
+  } catch (e) { console.error(e); if (yo === montando) carga.replaceChildren(h('b', {}, 'No se pudo cargar el juego'), h('span', {}, 'Puede ser la conexión o que tu navegador no tenga gráficos 3D activos.'), h('button', { class: 'btn', onclick: () => location.reload() }, 'Reintentar')) }
 }
 const resultados = (s: SalaPub, premio?: any) => {
   document.querySelector('.resultados')?.remove(); if (!s.res) return

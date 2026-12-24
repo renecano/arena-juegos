@@ -1,4 +1,5 @@
 import { RETOS, buscar } from '../abismo-banco'
+import { diccionario } from './bomba'
 import { hash, hoy } from '../../shared/progreso'
 import { baraja, puestos, type Juego, type Ctx } from '../tipos'
 const RONDAS = 7
@@ -37,8 +38,8 @@ export const abismo: Juego<S> = {
   },
   msg(c, pid, m, now) {
     const s = c.s; if (m.k !== 'resp' || s.fase !== 'pregunta' || s.resp[pid] || !(pid in s.prof)) return
-    if ((s.malas[pid] ?? 0) > 25) return
-    const r = buscar(RETOS[s.ids[s.n]], String(m.t ?? ''))
+    if ((s.malas[pid] ?? 0) > 40) return
+    const r = buscar(RETOS[s.ids[s.n]], String(m.t ?? ''), diccionario())
     if (!r) { s.malas[pid] = (s.malas[pid] ?? 0) + 1; return c.a(pid, { k: 'no', t: String(m.t).slice(0, 40) }) }
     s.resp[pid] = { n: r.n, m: r.m, t: s.dur - (s.hasta - now) }
     c.a(pid, { k: 'si', ...s.resp[pid] }); c.todos({ k: 'ya', pid })
