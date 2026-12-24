@@ -22,7 +22,7 @@ export const crearEscena = (el: HTMLElement, o: { fov?: number, brillo?: [number
     bucle(f: (dt: number, t: number) => void) {
       let a = performance.now(); const t0 = a
       const g = (t: number) => {
-        if (!vivo) return; id = requestAnimationFrame(g); const real = (t - a) / 1000, dt = Math.min(.05, Math.max(0, real)); a = t
+        if (!vivo) return; id = requestAnimationFrame(g); const real = (t - a) / 1000, dt = Math.min(.1, Math.max(0, real)); a = t
         if (++n > 40) { lentos = lentos * .96 + (real > .027 ? .04 : 0); if (lentos > .7 && real < .5) { lentos = 0; n = 0; if (pr > .75) { pr = Math.max(.7, pr * .8); mide() } else if (comp) { comp = null } else if (r.shadowMap.autoUpdate) { r.shadowMap.autoUpdate = false; r.shadowMap.needsUpdate = true } } }
         f(dt, (t - t0) / 1000); if (!(window as any).__quieto) dibuja()
       }
