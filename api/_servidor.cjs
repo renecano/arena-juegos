@@ -23079,7 +23079,7 @@ var PAGA_META = [20, 40, 80], l = (nivel, ...x) => x.map(([txt, k2, n2, multi]) 
   cultura: [...l(0, ["Acierta 4 preguntas", "bien", 4], ["Acierta una en menos de 4 segundos", "rap", 1], ["Acierta con tu x2", "dob", 1]), ...l(1, ["Haz una racha de 3", "rac", 3], ["Acierta 6 preguntas", "bien", 6], ["Acierta 3 en menos de 4 segundos", "rap", 3]), ...l(2, ["Haz una racha de 5", "rac", 5], ["Acierta 2 dif\xEDciles", "dif", 2], ["Acierta 8 preguntas", "bien", 8])],
   bomba: [...l(0, ["Acierta 4 palabras", "pal", 4], ["Di una palabra de 8 letras", "lar", 8], ["Responde en menos de 4 segundos", "rap", 1]), ...l(1, ["Acierta 9 palabras", "pal", 9], ["Di una palabra de 10 letras", "lar", 10], ["Responde 4 veces en menos de 4 segundos", "rap", 4]), ...l(2, ["Gana una vida extra", "vid", 1], ["Di una palabra de 12 letras", "lar", 12], ["Acierta 16 palabras", "pal", 16])],
   cartas: [...l(0, ["Saca a 5 personajes", "sal", 5], ["Usa 3 poderes", "pod", 3], ["Qu\xEDtale 8 de vida al coraz\xF3n rival", "cor", 8]), ...l(1, ["Tumba a 4 personajes", "baj", 4], ["Usa 6 poderes", "pod", 6], ["Qu\xEDtale 15 de vida al coraz\xF3n rival", "cor", 15]), ...l(2, ["Gana sin bajar de 10 de vida", "lim", 1], ["Gana en 7 turnos o menos", "rap", 1], ["Tumba a 8 personajes", "baj", 8])],
-  brasa: [...l(0, ["Junta materiales 5 veces", "jun", 5], ["Prende una fogata", "fog", 1], ["Aguanta la primera noche", "noc", 1]), ...l(1, ["Fabrica 4 cosas", "fab", 4], ["Apaga 2 tiznados", "tiz", 2], ["Elimina a 2 rivales", "baj", 2], ["G\xE1nate un farol del p\xFAblico", "far", 1]), ...l(2, ["S\xE9 la \xFAltima brasa", "top1", 1], ["Elimina a 4 rivales", "baj", 4], ["Atrapa a alguien en tu trampa", "tra", 1])],
+  brasa: [...l(0, ["Junta materiales 5 veces", "jun", 5], ["Prende una fogata", "fog", 1], ["Tala 2 \xE1rboles", "tal", 2], ["Aguanta la primera noche", "noc", 1]), ...l(1, ["Fabrica 4 cosas", "fab", 4], ["Apaga 2 tiznados", "tiz", 2], ["Elimina a 2 rivales", "baj", 2], ["G\xE1nate un farol del p\xFAblico", "far", 1]), ...l(2, ["S\xE9 la \xFAltima brasa", "top1", 1], ["Elimina a 4 rivales", "baj", 4], ["Atrapa a alguien en tu trampa", "tra", 1])],
   royale: [...l(0, ["Abre 2 cofres", "cof", 2], ["Elimina a un rival", "baj", 1], ["Haz 100 de da\xF1o", "dan", 100]), ...l(1, ["Abre 5 cofres", "cof", 5], ["Elimina a 3 rivales", "baj", 3], ["Llega entre los 5 \xFAltimos", "top5", 1]), ...l(2, ["Elimina a 5 rivales", "baj", 5], ["S\xE9 quien queda en pie", "top1", 1], ["Haz 500 de da\xF1o", "dan", 500])]
 }, eligeMetas = (j, n2) => {
   let m = METAS_DE[j];
@@ -25736,7 +25736,7 @@ var parajeEn = (x, z) => {
     q < m && (m = q, o = p);
   }
   return o;
-}, RECURSOS = { lena: { n: "Le\xF1a", max: 12 }, piedra: { n: "Piedra", max: 8 }, fibra: { n: "Fibra", max: 8 }, comida: { n: "Comida", max: 5 } }, REBROTA = 42e3, JUNTA_MS = 620, CHOQUE2 = { tree_pine_orange_large: 0.5, tree_pine_yellow_medium: 0.42, tree_dead_large: 0.42, tree_dead_medium: 0.36, tree_single_A: 0.075, rock_single_C: 0.17, rock_single_D: 0.17, rock_single_E: 0.19, mountain_A: 0.72, mountain_B: 0.72, building_destroyed: 0.52, building_mine_yellow: 0.75, building_windmill_yellow: 0.36, tent: 0.24, column: 0.42, pillar_decorated: 0.8, crates_stacked: 1, trunk_large_A: 0.6, resource_stone: 0.2 }, valle = null, crearValle = () => {
+}, RECURSOS = { lena: { n: "Le\xF1a", max: 12 }, piedra: { n: "Piedra", max: 8 }, fibra: { n: "Fibra", max: 8 }, comida: { n: "Comida", max: 5 } }, REBROTA = 42e3, JUNTA_MS = 620, TALA = { vida: 3, ms: 640, alc: 2, extra: 1, crece: 7e4 }, CHOQUE2 = { tree_pine_orange_large: 0.5, tree_pine_yellow_medium: 0.42, tree_dead_large: 0.42, tree_dead_medium: 0.36, tree_single_A: 0.075, rock_single_C: 0.17, rock_single_D: 0.17, rock_single_E: 0.19, mountain_A: 0.72, mountain_B: 0.72, building_destroyed: 0.52, building_mine_yellow: 0.75, building_windmill_yellow: 0.36, tent: 0.24, column: 0.42, pillar_decorated: 0.8, crates_stacked: 1, trunk_large_A: 0.6, resource_stone: 0.2 }, valle = null, crearValle = () => {
   if (valle) return valle;
   let R = rng(481516), cosas = [], sol = [], nodos = [], alijos = [], salidas = [], pon2 = (t, x, z, a = 0, e2 = 1) => {
     cosas.push({ t, x, z, a, e: e2 }), CHOQUE2[t] && sol.push({ x, z, r: CHOQUE2[t] * e2 });
@@ -25776,7 +25776,9 @@ var parajeEn = (x, z) => {
       p && nodos.push({ x: p[0], z: p[1], t, e: 0.85 + R() * 0.35 });
     }
   };
-  return siembra("lena", 20, (b) => b === "pinar"), siembra("lena", 26, (b) => b !== "hielo" && b !== "terma"), siembra("piedra", 12, (b) => b === "cantera" || b === "ruina"), siembra("piedra", 16, (b) => b !== "terma" && b !== "hielo"), siembra("fibra", 12, (b) => b === "pantano"), siembra("fibra", 16, (b) => b === "prado"), siembra("comida", 7, (b) => b === "hielo"), siembra("comida", 17, (b) => b !== "cantera" && b !== "terma"), valle = { cosas, sol, nodos, alijos, salidas };
+  siembra("lena", 20, (b) => b === "pinar"), siembra("lena", 26, (b) => b !== "hielo" && b !== "terma"), siembra("piedra", 12, (b) => b === "cantera" || b === "ruina"), siembra("piedra", 16, (b) => b !== "terma" && b !== "hielo"), siembra("fibra", 12, (b) => b === "pantano"), siembra("fibra", 16, (b) => b === "prado"), siembra("comida", 7, (b) => b === "hielo"), siembra("comida", 17, (b) => b !== "cantera" && b !== "terma");
+  let arboles = cosas.flatMap((q, c) => /^tree/.test(q.t) ? [{ x: q.x, z: q.z, r: CHOQUE2[q.t] * q.e, c }] : []);
+  return valle = { cosas, sol, nodos, alijos, salidas, arboles };
 }, CEL2 = 6, NC2 = Math.ceil(MEDIO * 2 / CEL2), rej2 = null, cerca2 = (x, z) => {
   if (!rej2) {
     rej2 = Array.from({ length: NC2 * NC2 }, () => []);
@@ -25815,7 +25817,13 @@ var parajeEn = (x, z) => {
   { id: "flechas", n: "4 flechas", pide: { lena: 1, piedra: 1 }, desc: "Para seguir tirando" },
   { id: "trampa", n: "Trampa", pide: { lena: 1, fibra: 2 }, desc: "Escondida: atora y lastima a quien la pise" },
   { id: "abrigo", n: "Abrigo", pide: { fibra: 5 }, desc: "El fr\xEDo te quita la mitad" }
-], FOGATA = { radio: 5.2, ms: 38e3, max: 2 }, TRAMPA = { radio: 1.1, dano: 18, ms: 2300, max: 3 }, COME = { panza: 34, vida: 12, ms: 900 }, FLECHAS_MAX = 14, RODAR2 = { dist: 4.2, ms: 300, cada: 2400 }, TIZNADO = { vida: 40, vel: 5.1, dano: 11, cad: 1100, ve: 17 }, FAMA = { lleno: 100, golpe: 4, baja: 40, fabrica: 6, tiznado: 14, alijo: 10, aplauso: 22, cadaAplauso: 9e3 }, F = { herido: 1, atorado: 2, frio: 4, abrigo: 8, junta: 16, come: 32, rueda: 64, farol: 128 }, DIA_MS = 42e3, NOCHE_MS = 33e3, JORNADA = DIA_MS + NOCHE_MS, JORNADAS = 3, SALIDA_MS = 6e3, HELADA = [66, 43, 23, 5.5], FINAL_MS = 22e3, momento = (t) => {
+], FOGATA = { radio: 5.2, ms: 38e3, max: 2 }, TRAMPA = { radio: 1.1, dano: 18, ms: 2300, max: 3 }, COME = { panza: 34, vida: 12, ms: 900 }, FLECHAS_MAX = 14, RODAR2 = { dist: 4.2, ms: 300, cada: 2400 }, TIZNADO = { vida: 40, vel: 5.1, dano: 11, cad: 1100, ve: 17 }, FAMA = { lleno: 100, golpe: 4, baja: 40, fabrica: 6, tiznado: 14, alijo: 10, aplauso: 22, cadaAplauso: 9e3 }, F = { herido: 1, atorado: 2, frio: 4, abrigo: 8, junta: 16, come: 32, rueda: 64, farol: 128 }, arbolCerca = (p, ok, alc = TALA.alc) => {
+  let k2 = -1, m = alc;
+  return crearValle().arboles.forEach((q, i) => {
+    let d = Math.hypot(q.x - p.x, q.z - p.z) - q.r;
+    d < m && ok(i) && (m = d, k2 = i);
+  }), k2;
+}, DIA_MS = 42e3, NOCHE_MS = 33e3, JORNADA = DIA_MS + NOCHE_MS, JORNADAS = 3, SALIDA_MS = 6e3, HELADA = [66, 43, 23, 5.5], FINAL_MS = 22e3, momento = (t) => {
   t = Math.max(0, t);
   let f = t >= JORNADA * JORNADAS, j = Math.min(JORNADAS - 1, Math.floor(t / JORNADA)), u = f ? NOCHE_MS + DIA_MS : t - j * JORNADA, noche = u >= DIA_MS;
   return { j, noche, final: f, falta: f ? 0 : noche ? JORNADA - u : DIA_MS - u, osc: f ? 1 : noche ? Math.min(1, (u - DIA_MS) / 5e3 + 0.25) * (j === JORNADAS - 1 ? 1 : 1 - suave(NOCHE_MS - 5e3, NOCHE_MS, u - DIA_MS)) : suave(DIA_MS - 8e3, DIA_MS, u) * 0.25 };
@@ -25842,6 +25850,14 @@ var r12 = (x) => Math.round(x * 10) / 10, ang = (a) => Math.atan2(Math.sin(a), M
   return n2;
 }, interrumpe = (j) => {
   j.junta = 0, j.come = 0;
+}, enPie = (s, k2, now) => s.arbT[k2] <= now, hachazo = (c, j, k2, now) => {
+  let s = c.s, i = s.j.indexOf(j);
+  if (!enPie(s, k2, now)) return;
+  s.arb[k2] <= 0 && (s.arb[k2] = TALA.vida);
+  let d = Math.min(s.arb[k2], j.util === 2 ? 2 : 1);
+  s.arb[k2] -= d;
+  let cae = s.arb[k2] <= 0;
+  cae && (s.arbT[k2] = now + TALA.crece, c.suma(j.pid, "tal")), da(j, { lena: d + (cae ? TALA.extra : 0) }), c.suma(j.pid, "jun"), c.todos({ k: "ar", n: k2, i, q: s.arb[k2], ms: cae ? TALA.crece : 0 }), manda2(c, j);
 }, fama = (c, j, n2, now) => {
   if (j.vivo && (j.fama += n2, j.fama >= FAMA.lleno)) {
     j.fama -= FAMA.lleno;
@@ -25878,12 +25894,19 @@ var r12 = (x) => Math.round(x * 10) / 10, ang = (a) => Math.atan2(Math.sin(a), M
     j.flechas--, s.fle.push({ id: ++s.nid, q: i, x: j.x + Math.sin(a) * 0.6, z: j.z + Math.cos(a) * 0.6, vx: Math.sin(a) * U.vel, vz: Math.cos(a) * U.vel, d: U.alc }), c.todos({ k: "fl", id: s.nid, q: i, x: r12(j.x), z: r12(j.z), a: Math.round(a * 1e3) / 1e3 }), manda2(c, j);
     return;
   }
-  let d = U.dano * (j.poder === "Terremoto" ? 1.2 : 1), mg = j.bot ? 0 : 0.45, da2 = (p) => {
+  let dio = !1, d = U.dano * (j.poder === "Terremoto" ? 1.2 : 1), mg = j.bot ? 0 : 0.45, da2 = (p) => {
     let q = dist2(p, j);
     return q < U.alc + RADIO3 + mg && (q < 1 || Math.abs(ang(Math.atan2(p.x - j.x, p.z - j.z) - a)) < U.abre + 0.12);
   };
-  for (let v of [...s.j]) v !== j && v.vivo && !(v.rueda > now) && da2(v) && lastima2(c, v, d, i, U.id, now);
-  for (let k2 = s.tiz.length; k2--; ) da2(s.tiz[k2]) && pega(c, k2, d, i, now);
+  for (let v of [...s.j]) v !== j && v.vivo && !(v.rueda > now) && da2(v) && (dio = !0, lastima2(c, v, d, i, U.id, now));
+  for (let k2 = s.tiz.length; k2--; ) da2(s.tiz[k2]) && (dio = !0, pega(c, k2, d, i, now));
+  if (!dio && !j.bot && j.inv.lena < RECURSOS.lena.max) {
+    let k2 = arbolCerca(j, (q) => {
+      let t = crearValle().arboles[q];
+      return enPie(s, q, now) && Math.abs(ang(Math.atan2(t.x - j.x, t.z - j.z) - a)) < 0.8;
+    });
+    k2 >= 0 && hachazo(c, j, k2, now);
+  }
 }, fabrica = (c, j, id, now) => {
   let s = c.s, R = RECETAS.find((x) => x.id === id), i = s.j.indexOf(j);
   if (!R) return "";
@@ -25927,12 +25950,16 @@ var r12 = (x) => Math.round(x * 10) / 10, ang = (a) => Math.atan2(Math.sin(a), M
     return suelta2(c, V.alijos[a].x + (j.x - V.alijos[a].x) * 0.5, V.alijos[a].z + (j.z - V.alijos[a].z) * 0.5, { comida: 2, lena: 2, ...u < 0.5 ? { fibra: 3 } : { piedra: 3 } }, u < 0.42 ? 2 : u < 0.7 ? 1 : 0, u > 0.6 ? 6 : 0), !0;
   }
   let k2 = -1, md = 2.3;
-  return V.nodos.forEach((q, n2) => {
+  V.nodos.forEach((q, n2) => {
     let d = dist2(q, j);
     s.nod[n2] < now && d < md && j.inv[q.t] < RECURSOS[q.t].max && (md = d, k2 = n2);
-  }), k2 < 0 ? !1 : (j.junta = now + JUNTA_MS, j.nodo = k2, j.come = 0, !0);
-}, come = (j, now) => {
-  j.inv.comida && !j.come && (j.panza < 96 || j.hp < 100) && (j.come = now + COME.ms, j.junta = 0);
+  });
+  let empieza2 = (p, ms, ar2) => (j.junta = now + ms, j.nodo = ar2 < 0 ? k2 : -1, j.arb = ar2, j.come = 0, j.bot && (j.a = Math.atan2(p.x - j.x, p.z - j.z)), c.todos({ k: "ju", i, n: j.nodo, ar: ar2, ms }), !0);
+  if (k2 >= 0) return empieza2(V.nodos[k2], JUNTA_MS, -1);
+  let ar = j.inv.lena < RECURSOS.lena.max ? arbolCerca(j, (q) => enPie(s, q, now)) : -1;
+  return ar >= 0 && empieza2(V.arboles[ar], TALA.ms, ar);
+}, come = (c, j, now) => {
+  j.inv.comida && !j.come && (j.panza < 96 || j.hp < 100) && (j.come = now + COME.ms, j.junta = 0, c.todos({ k: "co", i: c.s.j.indexOf(j) }));
 }, piensa4 = (c, j, i, now) => {
   let s = c.s, b = j.b, N2 = NIVEL2[j.bot], V = crearValle(), t = reloj(s, now), m = momento(t), Z = helada(s.c, t), sig = s.c[Math.min(3, m.j + 1)], rs = HELADA[m.j + 1];
   b.pensar = now + 260 + Math.random() * 200;
@@ -25943,7 +25970,7 @@ var r12 = (x) => Math.round(x * 10) / 10, ang = (a) => Math.atan2(Math.sin(a), M
     if (k2 === i || !v2.vivo) return;
     let d = dist2(v2, j) - (k2 === b.rival ? 3 : 0);
     d < md && (d < 4 || despejado(j.x, j.z, v2.x, v2.z)) && (md = d, rv = k2);
-  }), rv >= 0 ? ((rv !== b.rival || now - b.visto > 3e3) && (b.dur = now + N2.reac * (0.7 + Math.random() * 0.6)), b.rival = rv, b.visto = now) : (now - b.visto > 3e3 || b.rival >= 0 && !s.j[b.rival].vivo) && (b.rival = -1), (j.panza < 50 || j.hp < 55) && j.inv.comida && now - j.tDano > 2500 && (rv < 0 || md > 9) && come(j, now), dist2(j, Z) - Z.r + 2.5 > 0) return va({ x: Z.x + (Math.random() - 0.5) * Z.r * 0.7, z: Z.z + (Math.random() - 0.5) * Z.r * 0.7 }, "huye");
+  }), rv >= 0 ? ((rv !== b.rival || now - b.visto > 3e3) && (b.dur = now + N2.reac * (0.7 + Math.random() * 0.6)), b.rival = rv, b.visto = now) : (now - b.visto > 3e3 || b.rival >= 0 && !s.j[b.rival].vivo) && (b.rival = -1), (j.panza < 50 || j.hp < 55) && j.inv.comida && now - j.tDano > 2500 && (rv < 0 || md > 9) && come(c, j, now), dist2(j, Z) - Z.r + 2.5 > 0) return va({ x: Z.x + (Math.random() - 0.5) * Z.r * 0.7, z: Z.z + (Math.random() - 0.5) * Z.r * 0.7 }, "huye");
   let ls = dist2(j, sig) - rs;
   if (!m.final && ls > 0 && (m.noche || m.falta / 1e3 < ls / 5 + 4)) {
     let a = Math.random() * 6.28, r = rs * 0.6 * Math.random();
@@ -25994,6 +26021,8 @@ var r12 = (x) => Math.round(x * 10) / 10, ang = (a) => Math.atan2(Math.sin(a), M
       let h = j.inv[q.t], tope = { lena: 7, piedra: j.util ? 2 : 4, fibra: j.arco && j.abrigo ? 3 : 6, comida: 3 }[q.t];
       h < tope && mira2(q, 1 + h * 0.12);
     }
+  }), j.inv.lena < 5 && V.arboles.forEach((q, k2) => {
+    enPie(s, k2, now) && mira2(q, 1.35 + j.inv.lena * 0.12);
   }), o) {
     dist2(o, j) < 1.9 ? (usa(c, j, now), va(j, "junta")) : va(o, "botin");
     return;
@@ -26054,9 +26083,9 @@ var r12 = (x) => Math.round(x * 10) / 10, ang = (a) => Math.atan2(Math.sin(a), M
     }
     let j = jug.map((q, i) => {
       let p = PILOTOS.find((x) => x.id === q.eq.piloto) ?? PILOTOS[0], o = V.salidas[sit[i % sit.length]];
-      return { pid: q.pid, nombre: q.nombre, bot: q.bot, pil: p.id, asp: q.eq.aspecto ?? "", poder: p.poder, x: o.x, z: o.z, a: Math.atan2(-o.x, -o.z), hp: 100, calor: 100, panza: 75, inv: { lena: p.poder === "Rayo" ? 3 : 0, piedra: 0, fibra: 0, comida: 1 }, util: 0, arco: !1, act: 0, flechas: 0, trampas: p.poder === "Aceite" ? 1 : 0, abrigo: !1, fama: 0, tiro: 0, atora: 0, rueda: 0, ult: 0, junta: 0, nodo: -1, come: 0, tDano: 0, prot: now + SALIDA_MS + 8e3, vivo: !0, pos: 0, ks: 0, sal: 0, pres: 1, tm: 0, suc: !0, frio: !1, b: q.bot ? { mx: 0, mz: 0, tipo: "", pensar: now + SALIDA_MS + Math.random() * 900, rival: -1, visto: 0, dur: 0, px: 0, pz: 0, tr: 0, giro: 1, tg: 0, pelea: 0, paz: 0 } : null };
+      return { pid: q.pid, nombre: q.nombre, bot: q.bot, pil: p.id, asp: q.eq.aspecto ?? "", poder: p.poder, x: o.x, z: o.z, a: Math.atan2(-o.x, -o.z), hp: 100, calor: 100, panza: 75, inv: { lena: p.poder === "Rayo" ? 3 : 0, piedra: 0, fibra: 0, comida: 1 }, util: 0, arco: !1, act: 0, flechas: 0, trampas: p.poder === "Aceite" ? 1 : 0, abrigo: !1, fama: 0, tiro: 0, atora: 0, rueda: 0, ult: 0, junta: 0, nodo: -1, arb: -1, come: 0, tDano: 0, prot: now + SALIDA_MS + 8e3, vivo: !0, pos: 0, ks: 0, sal: 0, pres: 1, tm: 0, suc: !0, frio: !1, b: q.bot ? { mx: 0, mz: 0, tipo: "", pensar: now + SALIDA_MS + Math.random() * 900, rival: -1, visto: 0, dur: 0, px: 0, pz: 0, tr: 0, giro: 1, tg: 0, pelea: 0, paz: 0 } : null };
     });
-    return { fase: "salida", t0: now + SALIDA_MS, ult: now, seg: 0, c, j, nod: V.nodos.map(() => 0), ali: V.alijos.map(() => 0), nid: 0, fog: [], tra: [], fle: [], tiz: [], far: [], mon: [], apl: {}, jor: 0, noche: !1, fin: 0, acabo: !1 };
+    return { fase: "salida", t0: now + SALIDA_MS, ult: now, seg: 0, c, j, nod: V.nodos.map(() => 0), arb: V.arboles.map(() => TALA.vida), arbT: V.arboles.map(() => 0), ali: V.alijos.map(() => 0), nid: 0, fog: [], tra: [], fle: [], tiz: [], far: [], mon: [], apl: {}, jor: 0, noche: !1, fin: 0, acabo: !1 };
   },
   msg(c, pid, m, now) {
     let s = c.s, j = s.j.find((x) => x.pid === pid), num = (x) => typeof x == "number" && Number.isFinite(x);
@@ -26084,7 +26113,7 @@ var r12 = (x) => Math.round(x * 10) / 10, ang = (a) => Math.atan2(Math.sin(a), M
             usa(c, j, now);
             return;
           case "come":
-            come(j, now);
+            come(c, j, now);
             return;
           case "fab": {
             let e2 = fabrica(c, j, m.id, now);
@@ -26138,8 +26167,8 @@ var r12 = (x) => Math.round(x * 10) / 10, ang = (a) => Math.atan2(Math.sin(a), M
       if (!j.vivo || (j.b && mueveBot2(c, j, i, dt, now), !j.vivo)) return;
       if (j.junta && now >= j.junta) {
         j.junta = 0;
-        let q = V.nodos[j.nodo];
-        q && s.nod[j.nodo] < now && dist2(q, j) < 3 && (s.nod[j.nodo] = now + REBROTA, da(j, { [q.t]: q.t === "comida" ? 1 : 2 }), c.suma(j.pid, "jun"), c.todos({ k: "nod", n: j.nodo, i, ms: REBROTA }), manda2(c, j));
+        let t2 = V.arboles[j.arb], q = V.nodos[j.nodo];
+        t2 ? dist2(t2, j) < t2.r + TALA.alc + 0.7 && hachazo(c, j, j.arb, now) : q && s.nod[j.nodo] < now && dist2(q, j) < 3 && (s.nod[j.nodo] = now + REBROTA, da(j, { [q.t]: q.t === "comida" ? 1 : 2 }), c.suma(j.pid, "jun"), c.todos({ k: "nod", n: j.nodo, i, ms: REBROTA }), manda2(c, j));
       }
       if (j.come && now >= j.come && (j.come = 0, j.inv.comida)) {
         let k3 = j.poder === "Portal" ? 2 : 1;
@@ -26190,7 +26219,7 @@ var r12 = (x) => Math.round(x * 10) / 10, ang = (a) => Math.atan2(Math.sin(a), M
   },
   vista(c, pid, now) {
     let s = c.s, i = pid ? s.j.findIndex((x) => x.pid === pid) : -1, y = s.j[i];
-    return { fase: s.fase, t: reloj(s, now), c: s.c, yo: i, j: s.j.map((j) => ({ pid: j.pid, nombre: j.nombre, bot: j.bot, pil: j.pil, asp: j.asp, x: j.x, z: j.z, a: j.a, hp: j.hp, calor: j.calor, vivo: j.vivo, ks: j.ks, pos: j.pos, w: j.act && j.arco ? 3 : j.util })), nod: s.nod.map((q) => Math.max(0, q - now)), ali: s.ali, fog: s.fog.map((f) => ({ ...f, ms: f.fin - now })), tra: s.tra.filter((q) => q.q === i).map(({ id, x, z }) => ({ id, x, z })), far: s.far.map((f) => ({ ...f, ms: f.cae - now })), mon: s.mon, inv: y ? mochila2(y) : null };
+    return { fase: s.fase, t: reloj(s, now), c: s.c, yo: i, j: s.j.map((j) => ({ pid: j.pid, nombre: j.nombre, bot: j.bot, pil: j.pil, asp: j.asp, x: j.x, z: j.z, a: j.a, hp: j.hp, calor: j.calor, vivo: j.vivo, ks: j.ks, pos: j.pos, w: j.act && j.arco ? 3 : j.util })), nod: s.nod.map((q) => Math.max(0, q - now)), arb: s.arbT.flatMap((q, k2) => q > now ? [[k2, q - now]] : []), ali: s.ali, fog: s.fog.map((f) => ({ ...f, ms: f.fin - now })), tra: s.tra.filter((q) => q.q === i).map(({ id, x, z }) => ({ id, x, z })), far: s.far.map((f) => ({ ...f, ms: f.cae - now })), mon: s.mon, inv: y ? mochila2(y) : null };
   }
 };
 

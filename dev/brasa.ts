@@ -11,5 +11,5 @@ for (const nivel of [1, 2, 3]) for (let n = 0; n < 4; n++) {
   s.j[0].bot = nivel; s.j[1].b!.pensar = 0; const g = Object.defineProperty(s.j[0], 'bot', { get: () => corre ? nivel : 0 }); let corre = true; void g
   while (!fin && now - t0 < 400e3) { now += 50; corre = true; brasa.tick!(c, now) ; if (s.fin && s.j.filter(x => x.vivo).length > 1) s.fin = 0 }
   Date.now = real; for (const j of s.j) { const p = acomoda({ x: j.x, z: j.z }); if (Math.hypot(p.x - j.x, p.z - j.z) > .3) console.log('✗ atorado', j.x, j.z) }
-  console.log(`nivel ${nivel}: ${Math.round((now - t0) / 1000)} s`, fin ? '✓' : '✗ NO TERMINA', 'caen', caen.join(' '), JSON.stringify(w), 'fab', cu.fab, 'fog', cu.fog, 'far', cu.far, 'nod', cu.nod, 'tiz', cu.tx ?? 0, 'tra', cu['tra-'] ?? 0)
+  console.log(`nivel ${nivel}: ${Math.round((now - t0) / 1000)} s`, fin ? '✓' : '✗ NO TERMINA', 'caen', caen.join(' '), JSON.stringify(w), 'fab', cu.fab, 'fog', cu.fog, 'far', cu.far, 'nod', cu.nod, 'talas', cu.ar, 'tiz', cu.tx ?? 0, 'tra', cu['tra-'] ?? 0)
 }
