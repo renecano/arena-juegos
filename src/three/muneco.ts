@@ -1,11 +1,10 @@
 import * as T from 'three'
 import * as BGU from 'three/addons/utils/BufferGeometryUtils.js'
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js'
-import { clone } from 'three/addons/utils/SkeletonUtils.js'
 import { canvasTex, loadGlb } from './kit'
 import { vesti } from './isla'
 import { ARMAS, BANDERA as B, RAREZAS } from '../../shared/isla'
-import { modeloDe, vestir } from './aspectos'
+import { armarPersonaje } from './aspectos'
 import type { Piloto } from '../../shared/catalog'
 
 type G = T.BufferGeometry
@@ -32,18 +31,15 @@ export const crearArma = (w: number, r: number, mundo: (n: string) => T.Object3D
   g.traverse(o => { if ((o as T.Mesh).isMesh) o.castShadow = true }); return g
 }
 
-const ESCONDE = /Sword|Shield|Axe|Mug|Staff|Wand|book|Crossbow|Knife|Throw|Blade|Quiver|Arrow|Bow/i, ARRIBA = /^(chest|upperarm|lowerarm|wrist|hand|head|elbowIK)/
+const ARRIBA = /^(chest|upperarm|lowerarm|wrist|hand|head|elbowIK)/
 let partes: Map<string, T.AnimationClip> | null = null
 const clips = (l: T.AnimationClip[]) => { if (partes) return partes; partes = new Map(); for (const c of l) { partes.set(c.name, c); partes.set(c.name + '^', new T.AnimationClip(c.name + '^', c.duration, c.tracks.filter(t => ARRIBA.test(t.name)))); partes.set(c.name + '_', new T.AnimationClip(c.name + '_', c.duration, c.tracks.filter(t => !ARRIBA.test(t.name)))) } return partes }
-const contorno = new T.MeshBasicMaterial({ color: 0x1a1420, side: T.BackSide }); contorno.onBeforeCompile = s => { s.vertexShader = s.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\ntransformed+=normal*.028;') }
 
 export interface Muneco { g: T.Group, arma: T.Group | null, mano: T.Object3D | undefined, ruta: number, pon(w: number, r: number): void, gesto(n: string, vel?: number): void, todo(n: string, o?: { vel?: number, fija?: boolean }): void, suelta(): void, pinta(d: { dt: number, vx: number, vz: number, a: number, f: number, lejos: boolean }): void, transparente(o: number): void }
-export const crearMuneco = async (p: Piloto, mundo: (n: string) => T.Object3D | undefined, raya: boolean, aspecto?: string): Promise<Muneco> => {
-  const [src, an] = await Promise.all([loadGlb(modeloDe(p, aspecto)), loadGlb('ro_anim')]), C = clips(an.animations), g = new T.Group(), c = clone(src.scene), ropa = vestir(c, aspecto); g.add(c)
-  const mats: T.MeshStandardMaterial[] = [], ms = new Map<T.Material, T.MeshStandardMaterial>(), piel: T.SkinnedMesh[] = [], bordes: T.Object3D[] = [], luces: T.MeshBasicMaterial[] = []
-  c.traverse(o => { const m = o as T.Mesh; if (!m.isMesh) return; if (ESCONDE.test(o.name)) { o.visible = false; return } if (!(m.material as T.MeshStandardMaterial).isMeshStandardMaterial) { m.material = (m.material as T.Material).clone(); luces.push(m.material as T.MeshBasicMaterial); return } let k = ms.get(m.material as T.Material); if (!k) { k = vesti((m.material as T.MeshStandardMaterial).clone(), { hueco: false, borde: .5 }); ms.set(m.material as T.Material, k); mats.push(k) } m.material = k; m.castShadow = m.receiveShadow = true; m.frustumCulled = false; if ((m as T.SkinnedMesh).isSkinnedMesh) piel.push(m as T.SkinnedMesh) })
-  if (raya) for (const m of piel) { const b = new T.SkinnedMesh(m.geometry, contorno); b.bind(m.skeleton, m.bindMatrix); b.frustumCulled = false; b.position.copy(m.position); b.quaternion.copy(m.quaternion); b.scale.copy(m.scale); m.parent!.add(b); bordes.push(b) }
-  if (raya) for (const m of ropa.piezas) { const b = new T.Mesh(m.geometry, contorno); b.frustumCulled = false; m.add(b); bordes.push(b) }
+export const crearMuneco = async (p: Piloto, mundo: (n: string) => T.Object3D | undefined, _raya: boolean, aspecto?: string, o: { alta?: boolean } = {}): Promise<Muneco> => {
+  const [ropa, an] = await Promise.all([armarPersonaje(p, aspecto, o), loadGlb('ro_anim')]), C = clips(an.animations), g = new T.Group(), c = ropa.raiz; g.add(c)
+  const mats: T.MeshStandardMaterial[] = [], piel: T.SkinnedMesh[] = [], luces: T.MeshStandardMaterial[] = []
+  c.traverse(o => { const m = o as T.SkinnedMesh; if (!m.isSkinnedMesh) return; const k = m.material as T.MeshStandardMaterial; if (k.userData.acabado) { if (!mats.includes(k)) mats.push(k); piel.push(m) } else luces.push(k) })
   const mix = new T.AnimationMixer(c), mano = c.getObjectByName('handslotr') ?? c.getObjectByName('handslot.r')
   let arma: T.Group | null = null, aw = -1, ar = -1, op = 1
   const capa = () => { let act: T.AnimationAction | null = null, nom = ''; return { get n() { return nom }, a: () => act, pon(n: string, f = .14, vel = 1) { if (n === nom && act) { act.timeScale = vel; return } const k = C.get(n); if (!k) return; const x = mix.clipAction(k); x.reset().setLoop(T.LoopRepeat, Infinity); x.timeScale = vel; x.setEffectiveWeight(1).fadeIn(f).play(); act?.fadeOut(f); act = x; nom = n }, quita(f = .1) { act?.fadeOut(f); act = null; nom = '' } } }
@@ -64,7 +60,7 @@ export const crearMuneco = async (p: Piloto, mundo: (n: string) => T.Object3D | 
       }
       if (!d.lejos) { mix.update(d.dt); ropa.mueve(d.dt, v) } for (const m of mats) { const q = d.f & B.herido ? 1 : 0, e = (m.userData.h ?? 0) + (q - (m.userData.h ?? 0)) * Math.min(1, d.dt * (q ? 40 : 9)); m.userData.h = e; if (m.emissiveMap) m.emissiveMap = null; m.emissive.setRGB(e * .9, e * .18, e * .12) }
     },
-    transparente(o) { if (o === op) return; op = o; for (const m of mats) { m.transparent = o < 1; m.opacity = o; m.depthWrite = true; m.needsUpdate = true } for (const l of luces) l.opacity = o * (l.userData.o ??= l.opacity); for (const b of bordes) b.visible = o >= 1 },
+    transparente(o) { if (o === op) return; op = o; for (const m of mats) { m.transparent = o < 1; m.opacity = o; m.depthWrite = true; m.needsUpdate = true } for (const l of luces) l.opacity = o * (l.userData.o ??= l.opacity); },
   }
   M.pon(0, 0); return M
 }
