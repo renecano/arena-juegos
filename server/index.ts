@@ -192,7 +192,7 @@ const equipa = (p: Perfil, i: { id: string, tipo: string }) => { if (i.tipo === 
 const refresca = (c: Cli) => { const s = salas.get(c.sala), j = s?.jug.find(x => x.pid === c.pid); if (s && j && s.estado !== 'juega') { Object.assign(j, asiento(c.p!)); s.avisa() } }
 
 // ---------- Servidor
-const server = http.createServer((req, res) => { res.setHeader('content-type', 'application/json'); res.end(JSON.stringify({ ok: true, salas: salas.size, en: clis.size, base: !!redis, inst: INST, apuntes: donde() })) })
+const server = http.createServer((req, res) => { recuerdaContexto(); if (process.env.VERCEL_ENV === 'preview') { (async () => { const kv = await import('./kv'), antes = await kv.lee('diag'), t0 = Date.now(); await kv.pon('diag', { inst: INST, t: t0 }, 600); const ya = await kv.lee('diag'); setTimeout(async () => kv.pon('diag2', { inst: INST, t: Date.now(), ley: await kv.lee('diag') }, 600), 300); await new Promise(r => setTimeout(r, 0)); res.end(JSON.stringify({ inst: INST, donde: donde(), antes, ya, ms: Date.now() - t0, tarde: await kv.lee('diag2') })) })(); return } res.setHeader('content-type', 'application/json'); res.end(JSON.stringify({ ok: true, salas: salas.size, en: clis.size, base: !!redis, inst: INST, apuntes: donde() })) })
 const wss = new WebSocketServer({ server, maxPayload: 32 * 1024 })
 wss.on('connection', ws => {
   const c: Cli = { ws, pid: '', inst: INST, p: null, sala: '', lejana: '', lobby: false, ficha: 60, tChat: 0, tReac: 0, viva: true, am: nuevoAm(), manda: m => { if ((m as any).t === '_premio') premia(c, (m as any).d); else crudo(c, JSON.stringify(m)) } }
