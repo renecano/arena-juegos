@@ -25974,6 +25974,7 @@ var LOGICA = { ajedrez, carreras, cultura, abismo, bomba, royale, tropezon, golf
   }
   cod;
   juego;
+  nota = 0;
   jug = [];
   cons = /* @__PURE__ */ new Map();
   esp = /* @__PURE__ */ new Map();
@@ -26240,7 +26241,7 @@ var tPub = 0, publica = (forzar = !1) => {
     c.inst === INST ? premia(c, m.d) : c.manda(m);
   }
   s.sale(c.pid);
-}, entra = async (c, cod, ver) => {
+}, anota = (s) => (s.nota = Date.now(), Promise.all([pon("s:" + s.cod, { t: Date.now() }, 200), pon("salas", { t: Date.now() }, 200)])), noExiste = async (cod) => !await lee("s:" + cod) && !!await lee("salas"), entra = async (c, cod, ver, vuelta = 0) => {
   cod = cod.toUpperCase().replace(/[^A-Z]/g, "").slice(0, 4), c.sala && c.sala !== cod && fuera(c);
   let s = salas.get(cod);
   if (!s && redis) {
@@ -26252,7 +26253,7 @@ var tPub = 0, publica = (forzar = !1) => {
     d && (s = Sala.importa(d.d), salas.set(cod, s));
   }
   if (!s)
-    return c.sala = "", c.manda({ t: "nosala" });
+    return c.sala = "", c.manda({ t: "nosala", no: !vuelta && !redis && await noExiste(cod) });
   c.sala = cod, c.lejana = "", s.entra(c, asiento(c.p), ver), publica();
 }, enSala = (s, c, f, m) => {
   s.toca = Date.now();
@@ -26334,7 +26335,7 @@ var tPub = 0, publica = (forzar = !1) => {
     let otra = porPid.get(p2.id);
     otra && otra !== c && (otra.manda({ t: "otra" }), otra.p = null, setTimeout(() => otra.ws.close(4001), 100)), c.p = p2, c.pid = p2.id, porPid.set(p2.id, c);
     let bono = alDia(p2);
-    await guardaPerfil(p2), mandaPerfil(c, { bono, racha: p2.racha, fijo: !!redis }), m.sala && await entra(c, m.sala, !!m.ver), (!m.sala || c.sala) && amigos.paso(c, !0);
+    await guardaPerfil(p2), mandaPerfil(c, { bono, racha: p2.racha, fijo: !!redis }), m.sala && await entra(c, m.sala, !!m.ver, m.v | 0), (!m.sala || c.sala) && amigos.paso(c, !0);
     return;
   }
   let p = c.p;
@@ -26348,7 +26349,7 @@ var tPub = 0, publica = (forzar = !1) => {
         if (!(m.juego in JUEGOS)) return;
         fuera(c);
         let s = new Sala(codigo(), m.juego);
-        s.publica = !!m.publica && !m.solo, s.solo = !!m.solo, s.op = limpiaOp(m.op), salas.set(s.cod, s), c.sala = s.cod, s.host = c.pid, s.entra(c, asiento(p));
+        s.publica = !!m.publica && !m.solo, s.solo = !!m.solo, s.op = limpiaOp(m.op), salas.set(s.cod, s), anota(s), c.sala = s.cod, s.host = c.pid, s.entra(c, asiento(p));
         let nb = Math.max(0, Math.min(JUEGOS[s.juego].max - 1, m.bots | 0));
         for (let i = 0; i < nb; i++) s.bot(m.nivel);
         m.ya ? s.empieza() : s.avisa(), publica(!0);
@@ -26449,7 +26450,7 @@ var muda = (s) => {
     let now = Date.now();
     for (let c of clis) c.ficha = Math.min(90, c.ficha + 3);
     for (let s of salas.values())
-      s.tick(now), s.muerta && (salas.delete(s.cod), redis?.del("s:" + s.cod).catch(() => {
+      s.tick(now), !redis && s.cons.size && now - s.nota > 8e4 && anota(s), s.muerta && (salas.delete(s.cod), redis?.del("s:" + s.cod).catch(() => {
       }));
     if (n % 20 === 0) for (let c of clis) amigos.paso(c);
     if (n % 40 === 0) {
