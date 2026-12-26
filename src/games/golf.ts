@@ -15,7 +15,7 @@ interface Jug { pid: string, nombre: string, av: string, color: string, i: numbe
 const ESC = .5
 
 export const montar: Montar = async e => {
-  const E = crearEscena(e.el, { fov: 46, brillo: [.14, .5, 1], lejos: 800, trazo: { umbral: .06, lejos: 70, grosor: 1.6 } }), { s, cam } = E, juego = e.juega()
+  const E = crearEscena(e.el, { fov: 46, brillo: [.14, .5, 1], lejos: 800, trazo: { radio: .8, lejos: 70 } }), { s, cam } = E, juego = e.juega()
   let vivo = true, v: any = null, ini = 0, hasta = 0, fase = '', H: Hoyo = HOYOS[0], M: Mundo | null = null, A: Ambiente | null = null, extra = new T.Group(), listo = false, turno = 0, mira = e.yo
   const js: Jug[] = [], por = new Map<string, Jug>(), yo = () => por.get(e.yo), ahora = () => (performance.now() - ini) / 1000, tac = matchMedia('(pointer: coarse)').matches
   s.add(extra)

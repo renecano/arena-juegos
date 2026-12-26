@@ -14,7 +14,7 @@ interface Corre { pid: string, nombre: string, av: string, color: string, m: Mun
 const ESC = .78
 
 export const montar: Montar = async e => {
-  const E = crearEscena(e.el, { fov: 56, brillo: [.16, .5, 1], lejos: 900, trazo: { umbral: .13, lejos: 110, grosor: 1.7 } }), { s, cam } = E
+  const E = crearEscena(e.el, { fov: 56, brillo: [.16, .5, 1], lejos: 900, trazo: { radio: 1, lejos: 110 } }), { s, cam } = E
   let vivo = true, v: any = null, ini = 0, hasta = 0, P: Pista | null = null, M: Mundo | null = null, A: Ambiente | null = null, extra: T.Object3D[] = [], listo = false, turno = 0, fase = ''
   const js: Corre[] = [], por = new Map<string, Corre>(), juego = e.juega(), ahora = () => performance.now() - ini, yo = () => por.get(e.yo)
   let c: Cuerpo | null = null, ck = 0, sem = 0, mira = e.yo, pisadas: number[] = [], env = 0, sim = 0, pideFin = 0, empujo = false, tiembla = 0, ant = -1, orb = 0

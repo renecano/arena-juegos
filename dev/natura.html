@@ -1,0 +1,12 @@
+<body style="margin:0;background:#bfe4ff"><script type="module">
+import * as T from 'three';import {crearEscena} from '/src/three/escena.ts';import * as N from '/src/three/natura.ts';import {loadEnv} from '/src/three/kit.ts';import {acabado} from '/src/three/acabado.ts'
+const d=document.createElement('div');d.style='position:fixed;inset:0';document.body.append(d)
+const E=crearEscena(d,{fov:36,trazo:{radio:1,lejos:80}}),{s,cam}=E;s.background=new T.Color(0x9fd4f7);s.environment=await loadEnv('park');s.environmentIntensity=.45
+const sol=new T.DirectionalLight(0xffe2b0,3);sol.position.set(7,11,6);sol.castShadow=true;sol.shadow.mapSize.setScalar(2048);Object.assign(sol.shadow.camera,{left:-14,right:14,top:14,bottom:-14});sol.shadow.normalBias=.04;s.add(sol,new T.HemisphereLight(0xbfe4ff,0x7a9a3a,1))
+const p=N.pastoTupido(),sm=new T.MeshStandardMaterial({map:p.map,normalMap:p.normal,color:0x9ade3a,roughness:.95});const g=new T.PlaneGeometry(60,60).rotateX(-Math.PI/2);p.map.repeat.set(12,12);p.normal.repeat.set(12,12);const su=new T.Mesh(g,sm);su.receiveShadow=true;s.add(su)
+const m=new T.MeshStandardMaterial({vertexColors:true,roughness:.75}),pi=acabado('piedra',{vertexColors:true}),P=(g,x,z,e=1,mt=m,ry=0)=>{const o=new T.Mesh(g,mt);o.position.set(x,0,z);o.scale.setScalar(e);o.rotation.y=ry;o.castShadow=o.receiveShadow=true;s.add(o)}
+P(N.arbol({cara:true}),-5,-1);P(N.arbol({semilla:2,base:0x8a3a10,luz:0xffa52e}),-9.4,-4);P(N.pino({cara:true}),0,-3);P(N.pino({semilla:2,base:0x2a6a70,luz:0xe8f8ff}),4,-5)
+P(N.roca(),2.8,0,1,pi);P(N.roca({semilla:2}),5.6,.6,1.5,pi);P(N.roca({semilla:3,color:0xb07a4a,musgo:null}),8.6,-1.5,1.6,pi);P(N.hongo(),-.9,2,1.5);P(N.hongo({color:0xff8a1f,lunar:0xfff3d6,cara:false,semilla:3}),.3,2.6,.9);P(N.hongo({semilla:2}),-2.4,3,1,m,.5)
+const ma=N.mata(),me=new T.MeshStandardMaterial({vertexColors:true,side:T.DoubleSide,color:0x9be02f});for(let i=0;i<150;i++)P(ma,(Math.random()-.5)*22,(Math.random()-.4)*12,.8+Math.random(),me,Math.random()*6);const f=N.flor();for(let i=0;i<40;i++)P(f,(Math.random()-.5)*20,Math.random()*7-1,1.3)
+cam.position.set(0,6.5,17);cam.lookAt(0,1.6,0);window.tri={a:N.arbol().attributes.position.count/3,p:N.pino().attributes.position.count/3,r:N.roca().attributes.position.count/3,h:N.hongo().attributes.position.count/3};E.bucle(()=>{});setTimeout(()=>window.ok=1,2500)
+</script>

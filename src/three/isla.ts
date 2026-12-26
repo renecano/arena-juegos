@@ -3,6 +3,8 @@ import * as BGU from 'three/addons/utils/BufferGeometryUtils.js'
 import { canvasTex, loadEnv, loadGlb, makeNoise, Particles, rng } from './kit'
 import { cieloPintado } from './cielo'
 import { CAIDA_MS, LUGARES, aCamino, altura, biomaEn, borde, crearMapa, enMata, type Bioma } from '../../shared/isla'
+import { acabado } from './acabado'
+import { arbol, flor, hongo, mata, pastoTupido, pino, roca } from './natura'
 import type { Escena } from './escena'
 
 const suave = (a: number, b: number, x: number) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t) }
@@ -67,9 +69,12 @@ export const crearIsla = async (E: Escena) => {
   const seg = baja ? 130 : 230, tg = new T.PlaneGeometry(208, 208, seg, seg).rotateX(-Math.PI / 2), P = tg.attributes.position, co = new Float32Array(P.count * 3), K = new T.Color()
   for (let i = 0; i < P.count; i++) { const x = P.getX(i), z = P.getZ(i); P.setY(i, altura(x, z)); colorSuelo(x, z, K); co.set([K.r, K.g, K.b], i * 3) } tg.setAttribute('color', new T.BufferAttribute(co, 3)); tg.computeVertexNormals()
   const uv = tg.attributes.uv; for (let i = 0; i < P.count; i++) uv.setXY(i, P.getX(i) / 9, P.getZ(i) / 9)
-  const trazos = canvasTex(512, (g, z) => { g.fillStyle = '#efefef'; g.fillRect(0, 0, z, z); for (let i = 0; i < 520; i++) { const x = R() * z, y = R() * z, l = 8 + R() * 22, v = R() > .5; g.strokeStyle = v ? `rgba(255,255,255,${.12 + R() * .3})` : `rgba(120,130,120,${.05 + R() * .13})`; g.lineWidth = 2 + R() * 5; g.lineCap = 'round'; for (const [a, b] of [[0, 0], [z, 0], [0, z], [-z, 0], [0, -z]]) { g.beginPath(); g.moveTo(x + a, y + b); g.quadraticCurveTo(x + a + l * .5, y + b - l * .4, x + a + l, y + b); g.stroke() } } }); trazos.anisotropy = 8
-  const tm = new T.MeshStandardMaterial({ vertexColors: true, map: trazos, roughness: .95 })
-  tm.onBeforeCompile = x => { Object.assign(x.uniforms, { uZ: U.zona, uS: U.sig, uT: U.t }); x.vertexShader = x.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vW;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvW=(modelMatrix*vec4(position,1.)).xyz;'); x.fragmentShader = x.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vW;uniform vec3 uZ,uS;uniform float uT;').replace('#include <opaque_fragment>', `
+  const pt = pastoTupido()
+  const tm = new T.MeshStandardMaterial({ vertexColors: true, map: pt.map, normalMap: pt.normal, normalScale: new T.Vector2(.7, .7), roughness: .95 })
+  tm.onBeforeCompile = x => { Object.assign(x.uniforms, { uZ: U.zona, uS: U.sig, uT: U.t }); x.fragmentShader = x.fragmentShader.replace('#include <map_fragment>', `#ifdef USE_MAP
+    // El césped solo donde el suelo es verde; en arena, nieve y tierra queda apenas el grano
+    { vec3 q=texture2D(map,vMapUv).rgb; float ve=smoothstep(-.02,.16,vColor.g-vColor.r); float gr=dot(q,vec3(.33)); diffuseColor.rgb*=mix(vec3(.82+gr*.62),q*2.6+.05,ve); }
+    #endif`); x.vertexShader = x.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vW;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvW=(modelMatrix*vec4(position,1.)).xyz;'); x.fragmentShader = x.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vW;uniform vec3 uZ,uS;uniform float uT;').replace('#include <opaque_fragment>', `
     { float d=length(vW.xz-uZ.xy)-uZ.z; float k=smoothstep(-.1,.6,d); vec3 g=vec3(dot(outgoingLight,vec3(.3,.5,.2))); float o=.5+.5*sin(d*1.1-uT*2.2+sin(vW.x*.4+uT)*1.4); outgoingLight=mix(outgoingLight,g*vec3(.72,.42,1.15)+vec3(.05,.0,.12)*o,k*.78); outgoingLight+=vec3(.75,.3,1.5)*exp(-abs(d)*2.4)*.8;
       if(uS.z>.1){ float e=abs(length(vW.xz-uS.xy)-uS.z); float an=atan(vW.z-uS.y,vW.x-uS.x)*uS.z; outgoingLight=mix(outgoingLight,vec3(1.),(1.-smoothstep(.1,.24,e))*step(.35,fract(an*.35-uT*.3))*.85); } }
     #include <opaque_fragment>`) }
@@ -90,8 +95,17 @@ export const crearIsla = async (E: Escena) => {
   // --- Decorado: cada objeto es una malla propia, así lo que no se ve no se dibuja
   const mats = new Map<string, T.MeshStandardMaterial>(), mat = (m: T.MeshStandardMaterial, arbol: boolean) => { const k = m.name + arbol; let x = mats.get(k); if (!x) { x = viste(m.clone(), { viento: arbol ? .012 : 0 }); mats.set(k, x) } return x }
   const aspas: T.Object3D[] = [], AY = new T.Vector3(0, 1, 0)
+  // Árboles, rocas y montañas propios, del mismo tamaño que el estorbo que ya conoce el servidor
+  const hj = baja ? 90 : alta ? 180 : 130, mv = viste(new T.MeshStandardMaterial({ vertexColors: true }), { viento: .012, borde: .15 }), mr = viste(acabado('piedra', { vertexColors: true, escala: .5 }), { borde: .1 }), propias = new Map<string, T.BufferGeometry>()
+  const PROPIO: [RegExp, () => T.BufferGeometry, number][] = [[/^tree_single_A/, () => pino({ hojas: hj }), 1.15], [/^tree_single_B/, () => arbol({ hojas: hj }), 1.12], [/^tree_pine_orange/, () => pino({ hojas: hj, base: 0x8a2f0c, luz: 0xff9a2e, semilla: 2 }), 1], [/^tree_pine_yellow/, () => pino({ hojas: hj, base: 0x94600a, luz: 0xffd640, semilla: 3 }), 1], [/^rock|^mountain/, () => roca({ semilla: 1 + propias.size, detalle: 3 }), 1]]
+  const talla = (o: T.Object3D) => new T.Box3().setFromObject(o).getSize(new T.Vector3())
+  const natural = (n: string, src: T.Object3D, x: number, z: number, a: number, e: number, y: number) => {
+    const d = PROPIO.find(p => p[0].test(n)); if (!d) return null; let g = propias.get(n); if (!g) { g = d[1](); g.computeBoundingBox(); propias.set(n, g) }
+    const piedra = /^rock|^mountain/.test(n), t0 = talla(src), t1 = g.boundingBox!.getSize(new T.Vector3()), m = new T.Mesh(g, piedra ? mr : mv); m.position.set(x, y, z); m.rotation.y = a; if (piedra) m.scale.set(t0.x / t1.x * e * 1.05, t0.y / t1.y * e, t0.z / t1.z * e * 1.05); else m.scale.setScalar(t0.y / t1.y * e * d[2])
+    m.castShadow = true; m.receiveShadow = true; s.add(m); return m
+  }
   const planta = (n: string, x: number, z: number, a: number, e: number, y: number) => {
-    const src = modelo(n); if (!src) { console.warn('falta', n); return null } const o = src.clone(true); o.position.set(x, y, z); o.quaternion.setFromAxisAngle(AY, a); o.scale.setScalar(e); const arbol = /tree/.test(n)
+    const src = modelo(n); if (!src) { console.warn('falta', n); return null } const nt = natural(n, src, x, z, a, e, y); if (nt) return nt; const o = src.clone(true); o.position.set(x, y, z); o.quaternion.setFromAxisAngle(AY, a); o.scale.setScalar(e); const arbol = /tree/.test(n)
     o.traverse(c => { const m = c as T.Mesh; if (/fan/.test(c.name)) aspas.push(c); if (m.isMesh) { m.material = mat(m.material as T.MeshStandardMaterial, arbol); m.castShadow = true; m.receiveShadow = !arbol } }); s.add(o); return o
   }
   for (const c of M.cosas) planta(c.t, c.x, c.z, c.a, c.e, altura(c.x, c.z) - (/mountain/.test(c.t) ? .3 : .04) + (c.y ?? 0)); anima.push(dt => aspas.forEach(a => a.rotateZ(dt * .7)))
@@ -102,7 +116,7 @@ export const crearIsla = async (E: Escena) => {
   const nubes: T.Object3D[] = []; for (let i = 0; i < 14; i++) { const a = i / 14 * 6.283, d = 95 + R() * 60, n = modelo(i % 2 ? 'cloud_big' : 'cloud_small')!.clone(true); n.position.set(Math.cos(a) * d, 13 + R() * 16, Math.sin(a) * d); n.scale.setScalar(5 + R() * 6); n.rotation.y = R() * 6; n.traverse(o => { const m = o as T.Mesh; if (m.isMesh) m.material = new T.MeshLambertMaterial({ color: 0xffffff, emissive: 0x8fb8cc, emissiveIntensity: .5, fog: false }) }); s.add(n); nubes.push(n) } anima.push(dt => nubes.forEach((n, i) => { n.position.applyAxisAngle(AY, dt * (.004 + i % 3 * .002)) }))
 
   // --- Pasto, flores y piedritas por parcelas
-  const hoja = (() => { const l: T.BufferGeometry[] = []; for (let i = 0; i < 5; i++) { const w = .09, h = .42 + i % 3 * .13, g = new T.BufferGeometry(), a = i / 5 * 6.28, b = .12 + i % 2 * .08; g.setAttribute('position', new T.Float32BufferAttribute([-w, 0, 0, w, 0, 0, 0, h, .16], 3)); g.setAttribute('normal', new T.Float32BufferAttribute([0, 1, 0, 0, 1, 0, 0, 1, 0], 3)); g.setAttribute('color', new T.Float32BufferAttribute([.62, .7, .6, .62, .7, .6, 1.2, 1.25, 1.05], 3)); g.rotateY(a).translate(Math.sin(a) * b, 0, Math.cos(a) * b); const n = g.attributes.normal; for (let k = 0; k < 3; k++) n.setXYZ(k, 0, 1, 0); l.push(g) } return BGU.mergeGeometries(l) })()
+  const hoja = mata(5, .62)
   const mh = viste(new T.MeshStandardMaterial({ vertexColors: true, side: T.DoubleSide }), { viento: .14, hueco: false, borde: 0, plana: true }), MM = new T.Matrix4(), Q = new T.Quaternion(), V = new T.Vector3(), V2 = new T.Vector3(), PC = 24
   const porCelda = new Map<string, { x: number, z: number, e: number }[]>(), tot = baja ? 2600 : alta ? 15000 : 7000
   for (let i = 0; i < tot; i++) { const x = (R() * 2 - 1) * 84, z = (R() * 2 - 1) * 84, b = biomaEn(x, z)[0]; if (Math.hypot(x, z) > borde(x, z) - 8 || aCamino(x, z) < 2 || b === 'arena' || b === 'desierto' || (b === 'nieve' && R() < .88) || (b === 'piedra' && R() < .55) || ruido(x / 26 + 2, z / 26, 8, 2) < .42) continue; const k = Math.floor(x / PC) + ',' + Math.floor(z / PC); (porCelda.get(k) ?? porCelda.set(k, []).get(k)!).push({ x, z, e: .7 + R() * .8 }) }

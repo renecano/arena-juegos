@@ -20,7 +20,7 @@ interface Pieza { g: Guerrero, fig: T.Group, c: 0 | 1, t: Tipo, sq: string, mano
 export const montar: Montar = async e => {
   const s0 = e.sala(), ejer = s0.jug.map(j => EJERCITOS.find(x => x.id === j.eq.ejercito) ?? EJERCITOS[0]) as [Ejercito, Ejercito]
   ejer[1] ??= EJERCITOS[1]; if (ejer[0].id === ejer[1].id) ejer[1] = EJERCITOS[ejer[0].id === 'sombra' ? 0 : 1]
-  const mio = s0.jug.findIndex(j => j.pid === e.yo), E = crearEscena(e.el, { fov: 38, brillo: [.12, .5, 1.1], trazo: { umbral: .11 } }), { s, cam } = E
+  const mio = s0.jug.findIndex(j => j.pid === e.yo), E = crearEscena(e.el, { fov: 38, brillo: [.12, .5, 1.1], trazo: { radio: .8, lejos: 420 } }), { s, cam } = E
   const semilla = (window as any).__amb ?? [...s0.cod].reduce((a, c) => a * 31 + c.charCodeAt(0) | 0, 7) >>> 0
   let B: Awaited<ReturnType<typeof crearBatalla>>
   try { B = await crearBatalla(E, semilla, ejer) } catch (x) { E.destruye(); throw x }
