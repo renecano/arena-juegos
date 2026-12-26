@@ -87,7 +87,8 @@ vRep=position*vec3(length(modelMatrix[0].xyz),length(modelMatrix[1].xyz),length(
 #ifdef ACAB_VERTICE
 vMat=_mat; vCol=_col;
 #endif`)
-    s.fragmentShader = s.fragmentShader.replace('#include <common>', ANTES)
+    // Luz continua: el vinil no lleva la sombra en dos tonos de los demás materiales.
+    s.fragmentShader = s.fragmentShader.replace('#include <lights_physical_pars_fragment>', T.ShaderChunk.lights_physical_pars_fragment.replace(/float escalon\(float x\)\{[^}]*\}/, 'float escalon(float x){return x;}')).replace('#include <common>', ANTES)
       .replace('#include <color_fragment>', `#include <color_fragment>
 #ifdef ACAB_RELIEVE
 #ifdef ACAB_FINO
