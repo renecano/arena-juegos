@@ -10,7 +10,7 @@ import { red } from '../red'
 import type { Montar } from '../juego'
 import './royale.css'
 
-interface P { i: number, pid: string, nombre: string, bot: number, pil: Piloto, m: Muneco | null, pa: T.Group | null, x: number, z: number, a: number, vx: number, vz: number, y: number, f: number, hp: number, es: number, w: number, vivo: boolean, ks: number, pos: number, pin: boolean, red: { t: number, x: number, z: number, a: number }[], eti: HTMLElement, bv: HTMLElement, be: HTMLElement, muerte: number, daba: number }
+interface P { i: number, pid: string, nombre: string, bot: number, pil: Piloto, asp?: string, m: Muneco | null, pa: T.Group | null, x: number, z: number, a: number, vx: number, vz: number, y: number, f: number, hp: number, es: number, w: number, vivo: boolean, ks: number, pos: number, pin: boolean, red: { t: number, x: number, z: number, a: number }[], eti: HTMLElement, bv: HTMLElement, be: HTMLElement, muerte: number, daba: number }
 interface Item { id: number, x: number, z: number, w?: number, r?: number, m?: number, c?: CosaId }
 interface Bala { m: T.Object3D, x: number, z: number, vx: number, vz: number, d: number, d0: number, w: number, q: number, n: number, k: number, y: number }
 interface Inv { ar: ({ w: number, r: number, m: number } | null)[], act: number, vida: number, escudo: number, bomba: number, listo: number, rec: number, usa: CosaId | '', usaFin: number, sal: number }
@@ -134,7 +134,7 @@ export const montar: Montar = async e => {
   // ---------- Carga
   const carga = async () => {
     I = await crearIsla(E); if (!vivo) return
-    await Promise.all(js.map(async q => { const m = await crearMuneco(q.pil, I!.modelo, E.q !== 'baja'); if (!vivo) return; q.m = m; m.g.visible = false; s.add(m.g) })); if (!vivo) return
+    await Promise.all(js.map(async q => { const m = await crearMuneco(q.pil, I!.modelo, E.q !== 'baja', q.asp); if (!vivo) return; q.m = m; m.g.visible = false; s.add(m.g) })); if (!vivo) return
     try { hazIconos() } catch (x) { console.warn(x) } pintaInv(); aplica(); cargado = true; for (const q of js) q.m!.g.visible = true; await E.r.compileAsync(s, cam).catch(() => {})
   }
   /** Pone el mundo igual que la foto del servidor (al entrar o al reconectar). */
@@ -267,7 +267,7 @@ export const montar: Montar = async e => {
       const now = ahora(); v = n; yo = n.yo; dDif = n.now - now; fase = n.fase === 'caida' ? 'cae' : n.fase === 'fin' ? 'juega' : n.fase; tFase = now + n.falta; tDur = 2800; zona = n.zona; zT = now + n.zona.t0; n.bar.forEach((b: number, i: number) => rotos[i] = b)
       const nuevoMundo = !js.length
       n.j.forEach((d: any, i: number) => {
-        let q = js[i]; if (!q) { const pil = PILOTOS.find(p => p.id === d.pil) ?? PILOTOS[0], bv = h('i'), be = h('i', { class: 'e' }), eti = h('div', { class: 'ro-eti' + (i === yo ? ' yo' : ''), style: `--k:${pil.color};display:none` }, h('span', {}, d.nombre), h('u', {}, be), h('u', {}, bv)); etis.append(eti); q = js[i] = { i, pid: d.pid, nombre: d.nombre, bot: d.bot, pil, m: null, pa: null, x: d.x, z: d.z, a: d.a, vx: 0, vz: 0, y: 0, f: 0, hp: d.hp, es: d.es, w: d.w, vivo: d.vivo, ks: d.ks, pos: d.pos, pin: d.pin, red: [], eti, bv, be, muerte: 0, daba: 0 } }
+        let q = js[i]; if (!q) { const pil = PILOTOS.find(p => p.id === d.pil) ?? PILOTOS[0], bv = h('i'), be = h('i', { class: 'e' }), eti = h('div', { class: 'ro-eti' + (i === yo ? ' yo' : ''), style: `--k:${pil.color};display:none` }, h('span', {}, d.nombre), h('u', {}, be), h('u', {}, bv)); etis.append(eti); q = js[i] = { i, pid: d.pid, nombre: d.nombre, bot: d.bot, pil, asp: d.asp, m: null, pa: null, x: d.x, z: d.z, a: d.a, vx: 0, vz: 0, y: 0, f: 0, hp: d.hp, es: d.es, w: d.w, vivo: d.vivo, ks: d.ks, pos: d.pos, pin: d.pin, red: [], eti, bv, be, muerte: 0, daba: 0 } }
         else Object.assign(q, { x: d.x, z: d.z, hp: d.hp, es: d.es, w: d.w, vivo: d.vivo, ks: d.ks, pos: d.pos, red: [] }); if (fase === 'mapa' && (d.pin || i === yo)) pin(i, d.x, d.z)
       })
       mira = yo >= 0 && js[yo].vivo ? yo : js.find(q => q.vivo && !q.bot)?.i ?? js.find(q => q.vivo)?.i ?? 0; if (n.inv) tomaInv(n.inv)

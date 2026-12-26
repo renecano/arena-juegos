@@ -2,7 +2,7 @@ import type { JuegoId } from './catalog'
 
 export interface Perfil {
   id: string, nombre: string, avatar: string, marco: string, xp: number, monedas: number, trofeos: number, maxTrofeos: number
-  items: string[], equipo: { ejercito: string, piloto: string, kart: string }
+  items: string[], equipo: { ejercito: string, piloto: string, kart: string, aspecto?: string }
   stats: Partial<Record<JuegoId, { j: number, g: number, mejor: number }>>
   logros: string[], dia: string, racha: number, misiones: Record<string, number>, cobradas: string[], semana: string, ptsSemana: number, diaria: string, rev: number
   /** Hallazgos de Abismo que ya encontró. */

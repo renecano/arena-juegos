@@ -1,5 +1,5 @@
 import type { Perfil } from '../shared/progreso'
-export interface Asiento { pid: string, nombre: string, avatar: string, marco: string, nivel: number, trofeos: number, bot: number, ok: boolean, listo: boolean, eq: { ejercito: string, piloto: string, kart: string } }
+export interface Asiento { pid: string, nombre: string, avatar: string, marco: string, nivel: number, trofeos: number, bot: number, ok: boolean, listo: boolean, eq: { ejercito: string, piloto: string, kart: string, aspecto?: string } }
 export interface SalaPub { cod: string, juego: any, publica: boolean, solo: boolean, estado: 'espera' | 'juega' | 'fin', host: string, op: any, jug: Asiento[], esp: { pid: string, nombre: string, avatar: string }[], res: any }
 type M = Record<string, any>
 const INTENTOS = 12

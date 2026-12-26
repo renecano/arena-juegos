@@ -161,6 +161,7 @@ const maneja = async (c: Cli, m: any) => {
     case 'rank': { const k = m.k === 'dia' ? 'dia:' + hoy() : m.k === 'semana' ? 'sem:' + p.semana : m.k === 'liga' ? 'liga' : m.k in JUEGOS ? 'g:' + m.k : 'liga'; return c.manda({ t: 'rank', k: m.k, ...await top(k, p.id) }) }
     case 'comprar': {
       const i = CATALOGO.get(m.id); if (!i || tiene(p, i.id)) return
+      if (i.logro) return c.manda({ t: 'aviso', m: 'Ese se gana con un logro, no se compra' })
       if (nivelDe(p.xp).nivel < i.nivel) return c.manda({ t: 'aviso', m: `Se desbloquea en el nivel ${i.nivel}` })
       if (p.monedas < i.precio) return c.manda({ t: 'aviso', m: `Te faltan ${i.precio - p.monedas} monedas` })
       p.monedas -= i.precio; p.items.push(i.id); equipa(p, i); await guardaPerfil(p); return mandaPerfil(c, { compra: i.id })
@@ -176,7 +177,7 @@ const maneja = async (c: Cli, m: any) => {
   if (c.lejana) pubInst(c.lejana, { k: 'in', cod: c.sala, pid: c.pid, inst: INST, f: asiento(p), m })
   else { const s = salas.get(c.sala); if (s) enSala(s, c, asiento(p), m); else c.manda({ t: 'nosala' }) }
 }
-const equipa = (p: Perfil, i: { id: string, tipo: string }) => { if (i.tipo === 'avatar') p.avatar = i.id; else if (i.tipo === 'marco') p.marco = i.id; else if (i.tipo === 'ejercito' || i.tipo === 'piloto' || i.tipo === 'kart') p.equipo[i.tipo] = i.id }
+const equipa = (p: Perfil, i: { id: string, tipo: string }) => { if (i.tipo === 'avatar') p.avatar = i.id; else if (i.tipo === 'marco') p.marco = i.id; else if (i.tipo === 'ejercito' || i.tipo === 'piloto' || i.tipo === 'kart' || i.tipo === 'aspecto') p.equipo[i.tipo] = i.id }
 const refresca = (c: Cli) => { const s = salas.get(c.sala), j = s?.jug.find(x => x.pid === c.pid); if (s && j && s.estado !== 'juega') { Object.assign(j, asiento(c.p!)); s.avisa() } }
 
 // ---------- Servidor

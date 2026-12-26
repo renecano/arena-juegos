@@ -40,6 +40,32 @@ export const PILOTOS: Piloto[] = [
   { id: 'nigromante', nombre: 'Mortem', poder: 'Rayo', desc: 'Un rayo cae sobre el líder de la carrera.', modelo: 'kk_skeleton_mage', precio: 1600, nivel: 9, color: '#38e0d0', vel: 4, ace: 3, giro: 4, peso: 2, recarga: 20 },
   { id: 'vikingo', nombre: 'Hrafn', poder: 'Imán', desc: 'Te engancha al rival de delante y te lanza contra él.', modelo: 'kk_skeleton_warrior', precio: 2400, nivel: 13, color: '#d0364a', vel: 5, ace: 2, giro: 2, peso: 5, recarga: 16 },
 ]
+/** Aspectos: cambian cómo te ves en todos los juegos con personaje, sin tocar el poder del piloto. Los que llevan `logro` no se compran: se ganan. */
+export interface Aspecto { id: string, nombre: string, desc: string, rareza: 0 | 1 | 2 | 3, precio: number, nivel: number, color: string, logro?: string }
+export const RAREZA_ASPECTO = [{ n: 'Común', c: '#8fa3ad' }, { n: 'Raro', c: '#3aa0ff' }, { n: 'Épico', c: '#b45cff' }, { n: 'Legendario', c: '#ffb52e' }]
+export const PROPIO = 'propio'
+export const ASPECTOS: Aspecto[] = [
+  { id: 's_centella', nombre: 'Centella', desc: 'Luchador de máscara y capa, técnico hasta en el estacionamiento', rareza: 0, precio: 0, nivel: 1, color: '#2f6bff' },
+  { id: 's_nopal', nombre: 'Nopalito', desc: 'Espinas por fuera, sombrero por si pega el sol', rareza: 0, precio: 0, nivel: 1, color: '#4cb84a' },
+  { id: 's_copito', nombre: 'Copito', desc: 'Muñeco de nieve que no piensa derretirse', rareza: 0, precio: 200, nivel: 1, color: '#8fd4ff' },
+  { id: 's_pastora', nombre: 'Lana', desc: 'Pastora de altura con poncho a rayas y gorro de pompones', rareza: 0, precio: 0, nivel: 1, color: '#ff6a8a', logro: 'constante' },
+  { id: 's_elote', nombre: 'Don Elote', desc: 'Con todo, por favor', rareza: 0, precio: 300, nivel: 2, color: '#ffc928' },
+  { id: 's_ninja', nombre: 'Sigilo', desc: 'Nadie lo ha visto llegar tarde', rareza: 1, precio: 450, nivel: 3, color: '#e0334c' },
+  { id: 's_pirata', nombre: 'Barbasal', desc: 'Un ojo, un sombrero y cero brújula', rareza: 1, precio: 500, nivel: 3, color: '#c23a2e' },
+  { id: 's_dino', nombre: 'Rexito', desc: 'Pijama de dinosaurio, actitud de dinosaurio', rareza: 1, precio: 0, nivel: 1, color: '#6cc93a', logro: 'tropiezo' },
+  { id: 's_ajolote', nombre: 'Axo', desc: 'Ajolote de Xochimilco, siempre sonriendo', rareza: 1, precio: 650, nivel: 4, color: '#ff8fc0' },
+  { id: 's_fogon', nombre: 'Fogón', desc: 'Fogonero de casco de cobre y delantal de cuero', rareza: 1, precio: 700, nivel: 5, color: '#e07a34' },
+  { id: 's_robot', nombre: 'Tuerka 3000', desc: 'Armado con piezas de tres lavadoras', rareza: 1, precio: 800, nivel: 6, color: '#ff8a2a' },
+  { id: 's_zorro', nombre: 'Kitso', desc: 'Zorro de cola enorme y pañuelo al cuello', rareza: 2, precio: 1000, nivel: 7, color: '#ff7a2f' },
+  { id: 's_buzo', nombre: 'Escafandra', desc: 'Cobre, tornillos y luz de las profundidades', rareza: 2, precio: 0, nivel: 1, color: '#e0a04a', logro: 'fondo' },
+  { id: 's_faro', nombre: 'Farolero', desc: 'Abrigo largo, chistera y una linterna que no se apaga', rareza: 2, precio: 1200, nivel: 8, color: '#ffd05a' },
+  { id: 's_catrina', nombre: 'Doña Flor', desc: 'Calavera elegante con corona de cempasúchil', rareza: 2, precio: 1400, nivel: 9, color: '#ff8a1c' },
+  { id: 's_astro', nombre: 'Comandante Nube', desc: 'Traje espacial con tanques y casco de cristal', rareza: 2, precio: 1600, nivel: 10, color: '#6fd0ff' },
+  { id: 's_faraon', nombre: 'Tut', desc: 'Tres mil años y ni una arruga', rareza: 2, precio: 1800, nivel: 11, color: '#f2b632' },
+  { id: 's_samurai', nombre: 'Kabuto', desc: 'Armadura lacada y luna dorada en el casco', rareza: 3, precio: 2500, nivel: 13, color: '#d0243a' },
+  { id: 's_alebrije', nombre: 'Alebrije', desc: 'Cuernos, alas y todos los colores del mercado', rareza: 3, precio: 3200, nivel: 15, color: '#ff4fa0' },
+  { id: 's_dragon', nombre: 'Obsidiana', desc: 'Dragón de piedra negra con lava por dentro', rareza: 3, precio: 4500, nivel: 18, color: '#ff5a1c' },
+]
 export interface Cosmetico { id: string, nombre: string, precio: number, nivel: number, valor: string }
 export const KARTS: Cosmetico[] = [
   { id: 'k_rojo', nombre: 'Rojo carrera', precio: 0, nivel: 1, valor: '#e0322b' }, { id: 'k_azul', nombre: 'Azul cobalto', precio: 0, nivel: 1, valor: '#2563eb' },
@@ -54,6 +80,9 @@ export const MARCOS: Cosmetico[] = [
 ]
 export const REACCIONES: Cosmetico[] = ['😂:Risa:0:1', '😮:Asombro:0:1', '👏:Aplauso:0:1', '😭:Llanto:0:1', '🔥:Fuego:0:1', '😎:Tranqui:0:1', '💀:Calavera:100:2', '🤯:Explota:150:3', '🤡:Payaso:200:4', '🫡:Saludo:200:4', '🐢:Tortuga:250:5', '🧠:Cerebro:250:5', '🥶:Hielo:300:7', '🌶️:Picante:300:8', '🏆:Trofeo:600:10'].map(x => { const [v, nombre, p, n] = x.split(':'); return { id: 'r_' + nombre.toLowerCase(), nombre, precio: +p, nivel: +n, valor: v } })
 
-export const CATALOGO = new Map<string, { id: string, nombre: string, precio: number, nivel: number, tipo: string }>(
-  ([['ejercito', EJERCITOS], ['piloto', PILOTOS], ['kart', KARTS], ['avatar', AVATARES], ['marco', MARCOS], ['reaccion', REACCIONES]] as const).flatMap(([tipo, l]) => l.map(i => [i.id, { id: i.id, nombre: i.nombre, precio: i.precio, nivel: i.nivel, tipo }] as const)))
-export const GRATIS = [...CATALOGO.values()].filter(i => !i.precio).map(i => i.id)
+export interface Articulo { id: string, nombre: string, precio: number, nivel: number, tipo: string, logro?: string }
+export const CATALOGO = new Map<string, Articulo>(
+  ([['ejercito', EJERCITOS], ['piloto', PILOTOS], ['kart', KARTS], ['avatar', AVATARES], ['marco', MARCOS], ['reaccion', REACCIONES], ['aspecto', [{ id: PROPIO, nombre: 'Original', precio: 0, nivel: 1 }, ...ASPECTOS]]] as [string, (Omit<Articulo, 'tipo'>)[]][]).flatMap(([tipo, l]) => l.map(i => [i.id, { id: i.id, nombre: i.nombre, precio: i.precio, nivel: i.nivel, tipo, logro: i.logro }] as const)))
+export const GRATIS = [...CATALOGO.values()].filter(i => !i.precio && !i.logro).map(i => i.id)
+/** Si alguien ya tiene un artículo: gratis, comprado o ganado con un logro. */
+export const esSuyo = (p: { items: string[], logros: string[] }, id: string) => { const l = CATALOGO.get(id)?.logro; return GRATIS.includes(id) || p.items.includes(id) || !!l && p.logros.includes(l) }

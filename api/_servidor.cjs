@@ -17508,6 +17508,28 @@ var PILOTOS = [
   { id: "huesos", nombre: "Huesitos", poder: "Fantasma", desc: "Seis segundos sin choques ni ataques, y sin perder velocidad fuera de pista.", modelo: "kk_skeleton_minion", precio: 1e3, nivel: 6, color: "#cfd6de", vel: 3, ace: 5, giro: 4, peso: 1, recarga: 15 },
   { id: "nigromante", nombre: "Mortem", poder: "Rayo", desc: "Un rayo cae sobre el l\xEDder de la carrera.", modelo: "kk_skeleton_mage", precio: 1600, nivel: 9, color: "#38e0d0", vel: 4, ace: 3, giro: 4, peso: 2, recarga: 20 },
   { id: "vikingo", nombre: "Hrafn", poder: "Im\xE1n", desc: "Te engancha al rival de delante y te lanza contra \xE9l.", modelo: "kk_skeleton_warrior", precio: 2400, nivel: 13, color: "#d0364a", vel: 5, ace: 2, giro: 2, peso: 5, recarga: 16 }
+];
+var PROPIO = "propio", ASPECTOS = [
+  { id: "s_centella", nombre: "Centella", desc: "Luchador de m\xE1scara y capa, t\xE9cnico hasta en el estacionamiento", rareza: 0, precio: 0, nivel: 1, color: "#2f6bff" },
+  { id: "s_nopal", nombre: "Nopalito", desc: "Espinas por fuera, sombrero por si pega el sol", rareza: 0, precio: 0, nivel: 1, color: "#4cb84a" },
+  { id: "s_copito", nombre: "Copito", desc: "Mu\xF1eco de nieve que no piensa derretirse", rareza: 0, precio: 200, nivel: 1, color: "#8fd4ff" },
+  { id: "s_pastora", nombre: "Lana", desc: "Pastora de altura con poncho a rayas y gorro de pompones", rareza: 0, precio: 0, nivel: 1, color: "#ff6a8a", logro: "constante" },
+  { id: "s_elote", nombre: "Don Elote", desc: "Con todo, por favor", rareza: 0, precio: 300, nivel: 2, color: "#ffc928" },
+  { id: "s_ninja", nombre: "Sigilo", desc: "Nadie lo ha visto llegar tarde", rareza: 1, precio: 450, nivel: 3, color: "#e0334c" },
+  { id: "s_pirata", nombre: "Barbasal", desc: "Un ojo, un sombrero y cero br\xFAjula", rareza: 1, precio: 500, nivel: 3, color: "#c23a2e" },
+  { id: "s_dino", nombre: "Rexito", desc: "Pijama de dinosaurio, actitud de dinosaurio", rareza: 1, precio: 0, nivel: 1, color: "#6cc93a", logro: "tropiezo" },
+  { id: "s_ajolote", nombre: "Axo", desc: "Ajolote de Xochimilco, siempre sonriendo", rareza: 1, precio: 650, nivel: 4, color: "#ff8fc0" },
+  { id: "s_fogon", nombre: "Fog\xF3n", desc: "Fogonero de casco de cobre y delantal de cuero", rareza: 1, precio: 700, nivel: 5, color: "#e07a34" },
+  { id: "s_robot", nombre: "Tuerka 3000", desc: "Armado con piezas de tres lavadoras", rareza: 1, precio: 800, nivel: 6, color: "#ff8a2a" },
+  { id: "s_zorro", nombre: "Kitso", desc: "Zorro de cola enorme y pa\xF1uelo al cuello", rareza: 2, precio: 1e3, nivel: 7, color: "#ff7a2f" },
+  { id: "s_buzo", nombre: "Escafandra", desc: "Cobre, tornillos y luz de las profundidades", rareza: 2, precio: 0, nivel: 1, color: "#e0a04a", logro: "fondo" },
+  { id: "s_faro", nombre: "Farolero", desc: "Abrigo largo, chistera y una linterna que no se apaga", rareza: 2, precio: 1200, nivel: 8, color: "#ffd05a" },
+  { id: "s_catrina", nombre: "Do\xF1a Flor", desc: "Calavera elegante con corona de cempas\xFAchil", rareza: 2, precio: 1400, nivel: 9, color: "#ff8a1c" },
+  { id: "s_astro", nombre: "Comandante Nube", desc: "Traje espacial con tanques y casco de cristal", rareza: 2, precio: 1600, nivel: 10, color: "#6fd0ff" },
+  { id: "s_faraon", nombre: "Tut", desc: "Tres mil a\xF1os y ni una arruga", rareza: 2, precio: 1800, nivel: 11, color: "#f2b632" },
+  { id: "s_samurai", nombre: "Kabuto", desc: "Armadura lacada y luna dorada en el casco", rareza: 3, precio: 2500, nivel: 13, color: "#d0243a" },
+  { id: "s_alebrije", nombre: "Alebrije", desc: "Cuernos, alas y todos los colores del mercado", rareza: 3, precio: 3200, nivel: 15, color: "#ff4fa0" },
+  { id: "s_dragon", nombre: "Obsidiana", desc: "Drag\xF3n de piedra negra con lava por dentro", rareza: 3, precio: 4500, nivel: 18, color: "#ff5a1c" }
 ], KARTS = [
   { id: "k_rojo", nombre: "Rojo carrera", precio: 0, nivel: 1, valor: "#e0322b" },
   { id: "k_azul", nombre: "Azul cobalto", precio: 0, nivel: 1, valor: "#2563eb" },
@@ -17529,8 +17551,11 @@ var PILOTOS = [
   let [v, nombre, p, n2] = x.split(":");
   return { id: "r_" + nombre.toLowerCase(), nombre, precio: +p, nivel: +n2, valor: v };
 }), CATALOGO = new Map(
-  [["ejercito", EJERCITOS], ["piloto", PILOTOS], ["kart", KARTS], ["avatar", AVATARES], ["marco", MARCOS], ["reaccion", REACCIONES]].flatMap(([tipo, l2]) => l2.map((i) => [i.id, { id: i.id, nombre: i.nombre, precio: i.precio, nivel: i.nivel, tipo }]))
-), GRATIS = [...CATALOGO.values()].filter((i) => !i.precio).map((i) => i.id);
+  [["ejercito", EJERCITOS], ["piloto", PILOTOS], ["kart", KARTS], ["avatar", AVATARES], ["marco", MARCOS], ["reaccion", REACCIONES], ["aspecto", [{ id: PROPIO, nombre: "Original", precio: 0, nivel: 1 }, ...ASPECTOS]]].flatMap(([tipo, l2]) => l2.map((i) => [i.id, { id: i.id, nombre: i.nombre, precio: i.precio, nivel: i.nivel, tipo, logro: i.logro }]))
+), GRATIS = [...CATALOGO.values()].filter((i) => !i.precio && !i.logro).map((i) => i.id), esSuyo = (p, id) => {
+  let l2 = CATALOGO.get(id)?.logro;
+  return GRATIS.includes(id) || p.items.includes(id) || !!l2 && p.logros.includes(l2);
+};
 
 // shared/progreso.ts
 var xpDeNivel = (n2) => 100 + (n2 - 1) * 45, nivelDe = (xp) => {
@@ -17621,7 +17646,7 @@ var URL_R = process.env.REDIS_URL || process.env.KV_URL || process.env.UPSTASH_R
   } catch {
     return null;
   }
-}, limpiaNombre = (s) => String(s ?? "").replace(/[\p{C}<>]/gu, "").replace(/\s+/g, " ").trim().slice(0, 16), nuevoPerfil = (nombre) => ({ id: import_node_crypto.default.randomBytes(9).toString("base64url"), nombre: limpiaNombre(nombre) || "Invitado", avatar: "a_zorro", marco: "m_liso", xp: 0, monedas: 200, trofeos: 0, maxTrofeos: 0, items: [], equipo: { ejercito: "reino", piloto: "caballero", kart: "k_rojo" }, stats: {}, logros: [], dia: "", racha: 0, misiones: {}, cobradas: [], semana: "", ptsSemana: 0, diaria: "", rev: 0 }), tiene = (p, id) => GRATIS.includes(id) || p.items.includes(id), mem = { perfil: /* @__PURE__ */ new Map(), z: /* @__PURE__ */ new Map(), n: /* @__PURE__ */ new Map() }, leePerfil = async (id) => {
+}, limpiaNombre = (s) => String(s ?? "").replace(/[\p{C}<>]/gu, "").replace(/\s+/g, " ").trim().slice(0, 16), nuevoPerfil = (nombre) => ({ id: import_node_crypto.default.randomBytes(9).toString("base64url"), nombre: limpiaNombre(nombre) || "Invitado", avatar: "a_zorro", marco: "m_liso", xp: 0, monedas: 200, trofeos: 0, maxTrofeos: 0, items: [], equipo: { ejercito: "reino", piloto: "caballero", kart: "k_rojo" }, stats: {}, logros: [], dia: "", racha: 0, misiones: {}, cobradas: [], semana: "", ptsSemana: 0, diaria: "", rev: 0 }), tiene = (p, id) => esSuyo(p, id), mem = { perfil: /* @__PURE__ */ new Map(), z: /* @__PURE__ */ new Map(), n: /* @__PURE__ */ new Map() }, leePerfil = async (id) => {
   if (redis) try {
     let s = await redis.get("p:" + id);
     return s ? JSON.parse(s) : null;
@@ -19338,7 +19363,7 @@ var r1 = (x) => Math.round(x * 10) / 10, NIVEL = [null, { ve: 15, reac: 1e3, err
           break;
         }
       }
-      return { pid: q.pid, nombre: q.nombre, bot: q.bot, pil: p.id, poder: p.poder, x: sitio.x, z: sitio.z, a: 0, hp: 100, es: 0, ar: [null, null], act: 0, tiro: 0, rec: 0, usa: "", usaFin: 0, vida: 0, escudo: 0, bomba: 0, listo: 0, inv: 0, turbo: 0, lento: 0, fant: 0, visto: 0, sal: 0, pres: 1, tm: 0, roda: 0, vivo: !0, pos: 0, ks: 0, dano: 0, H: [], lag: 180, pin: !1, ult: 0, tDano: 0, sucio: !0, b: q.bot ? { ruta: [], meta: null, tipo: "", pensar: 0, repaso: 0, rival: -1, visto: 0, lado: 1, tLado: 0, err: 0, trabado: 0, px: 0, pz: 0, dur: 0 } : null };
+      return { pid: q.pid, nombre: q.nombre, bot: q.bot, pil: p.id, asp: q.eq.aspecto, poder: p.poder, x: sitio.x, z: sitio.z, a: 0, hp: 100, es: 0, ar: [null, null], act: 0, tiro: 0, rec: 0, usa: "", usaFin: 0, vida: 0, escudo: 0, bomba: 0, listo: 0, inv: 0, turbo: 0, lento: 0, fant: 0, visto: 0, sal: 0, pres: 1, tm: 0, roda: 0, vivo: !0, pos: 0, ks: 0, dano: 0, H: [], lag: 180, pin: !1, ult: 0, tDano: 0, sucio: !0, b: q.bot ? { ruta: [], meta: null, tipo: "", pensar: 0, repaso: 0, rival: -1, visto: 0, lado: 1, tLado: 0, err: 0, trabado: 0, px: 0, pz: 0, dur: 0 } : null };
     }), nit = 0, it = M2.sueltos.filter(() => Math.random() < 0.8).map((p) => ({ id: ++nit, x: r1(p.x), z: r1(p.z), ...Math.random() < 0.62 ? arma([0.6, 0.3, 0.09, 0.01]) : { c: cosa() } }));
     return { fase: "mapa", t: now + MAPA_MS, ini: 0, j, bal: [], cof: M2.cofres.map(() => 0), bar: M2.barriles.map(() => 0), it, nit, zona: { ...sigueZona(null, now), t0: now + MAPA_MS + CAIDA_MS }, char: [], bom: [], ray: [], cajas: [], ult: now, quema: 0, fin: 0, acabo: !1 };
   },
@@ -19499,7 +19524,7 @@ var r1 = (x) => Math.round(x * 10) / 10, NIVEL = [null, { ve: 15, reac: 1e3, err
   },
   vista(c, pid, now) {
     let s = c.s, i = pid ? idx(c, pid) : -1, y = s.j[i];
-    return { fase: s.fase, falta: s.fase === "juega" || s.fase === "fin" ? 0 : s.t - now, now, j: s.j.map((j) => ({ pid: j.pid, nombre: j.nombre, bot: j.bot, pil: j.pil, x: j.x, z: j.z, a: j.a, hp: j.hp, es: j.es, vivo: j.vivo, ks: j.ks, pin: j.pin, pos: j.pos, w: (actual(j)?.w ?? 0) * 4 + (actual(j)?.r ?? 0) })), it: s.it, cof: s.cof, bar: s.bar, zona: { ...s.zona, t0: s.zona.t0 - now }, cajas: s.cajas.map((q) => ({ ...q, cae: q.cae - now })), char: s.char.map((q) => ({ ...q, fin: q.fin - now })), yo: i, inv: y ? mochila(y) : null, dano: y?.dano ?? 0 };
+    return { fase: s.fase, falta: s.fase === "juega" || s.fase === "fin" ? 0 : s.t - now, now, j: s.j.map((j) => ({ pid: j.pid, nombre: j.nombre, bot: j.bot, pil: j.pil, asp: j.asp, x: j.x, z: j.z, a: j.a, hp: j.hp, es: j.es, vivo: j.vivo, ks: j.ks, pin: j.pin, pos: j.pos, w: (actual(j)?.w ?? 0) * 4 + (actual(j)?.r ?? 0) })), it: s.it, cof: s.cof, bar: s.bar, zona: { ...s.zona, t0: s.zona.t0 - now }, cajas: s.cajas.map((q) => ({ ...q, cae: q.cae - now })), char: s.char.map((q) => ({ ...q, fin: q.fin - now })), yo: i, inv: y ? mochila(y) : null, dano: y?.dano ?? 0 };
   }
 };
 
@@ -20927,8 +20952,8 @@ var LOGICA = { ajedrez, carreras, cultura, abismo, bomba, royale, tropezon, golf
   }
   bot(nivel) {
     if (this.estado === "juega" || this.jug.length >= this.info.max) return;
-    let usados = new Set(this.jug.map((j) => j.nombre)), nombre = azar(BOTS.filter((b) => !usados.has(b))), n2 = Math.max(1, Math.min(3, nivel | 0 || 2)), pil = PILS.filter((p) => !this.jug.some((j) => j.eq.piloto === p));
-    this.jug.push({ pid: "bot-" + Math.random().toString(36).slice(2, 9), nombre, avatar: azar(AVATARES).id, marco: "m_liso", nivel: n2 * 5, trofeos: n2 * 260, bot: n2, ok: !0, listo: !0, eq: { ejercito: azar(EJ), piloto: azar(pil.length ? pil : PILS), kart: azar(KS) } });
+    let usados = new Set(this.jug.map((j) => j.nombre)), nombre = azar(BOTS.filter((b) => !usados.has(b))), n2 = Math.max(1, Math.min(3, nivel | 0 || 2)), pil = PILS.filter((p) => !this.jug.some((j) => j.eq.piloto === p)), asp = ASPECTOS.filter((a) => !this.jug.some((j) => j.eq.aspecto === a.id));
+    this.jug.push({ pid: "bot-" + Math.random().toString(36).slice(2, 9), nombre, avatar: azar(AVATARES).id, marco: "m_liso", nivel: n2 * 5, trofeos: n2 * 260, bot: n2, ok: !0, listo: !0, eq: { ejercito: azar(EJ), piloto: azar(pil.length ? pil : PILS), kart: azar(KS), aspecto: Math.random() < 0.55 ? azar(asp.length ? asp : ASPECTOS).id : PROPIO } });
   }
   empieza() {
     if (this.estado === "juega") return "";
@@ -21239,7 +21264,7 @@ var tPub = 0, publica = (forzar = !1) => {
       }
       case "comprar": {
         let i = CATALOGO.get(m.id);
-        return !i || tiene(p, i.id) ? void 0 : nivelDe(p.xp).nivel < i.nivel ? c.manda({ t: "aviso", m: `Se desbloquea en el nivel ${i.nivel}` }) : p.monedas < i.precio ? c.manda({ t: "aviso", m: `Te faltan ${i.precio - p.monedas} monedas` }) : (p.monedas -= i.precio, p.items.push(i.id), equipa(p, i), await guardaPerfil(p), mandaPerfil(c, { compra: i.id }));
+        return !i || tiene(p, i.id) ? void 0 : i.logro ? c.manda({ t: "aviso", m: "Ese se gana con un logro, no se compra" }) : nivelDe(p.xp).nivel < i.nivel ? c.manda({ t: "aviso", m: `Se desbloquea en el nivel ${i.nivel}` }) : p.monedas < i.precio ? c.manda({ t: "aviso", m: `Te faltan ${i.precio - p.monedas} monedas` }) : (p.monedas -= i.precio, p.items.push(i.id), equipa(p, i), await guardaPerfil(p), mandaPerfil(c, { compra: i.id }));
       }
       case "equipar": {
         let i = CATALOGO.get(m.id);
@@ -21276,7 +21301,7 @@ var tPub = 0, publica = (forzar = !1) => {
     }
   }
 }, equipa = (p, i) => {
-  i.tipo === "avatar" ? p.avatar = i.id : i.tipo === "marco" ? p.marco = i.id : (i.tipo === "ejercito" || i.tipo === "piloto" || i.tipo === "kart") && (p.equipo[i.tipo] = i.id);
+  i.tipo === "avatar" ? p.avatar = i.id : i.tipo === "marco" ? p.marco = i.id : (i.tipo === "ejercito" || i.tipo === "piloto" || i.tipo === "kart" || i.tipo === "aspecto") && (p.equipo[i.tipo] = i.id);
 }, refresca = (c) => {
   let s = salas.get(c.sala), j = s?.jug.find((x) => x.pid === c.pid);
   s && j && s.estado !== "juega" && (Object.assign(j, asiento(c.p)), s.avisa());
