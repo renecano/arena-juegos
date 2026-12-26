@@ -45,7 +45,8 @@ class Red extends EventTarget {
         for (const x of this.cola.splice(0)) this.envia(x)
       }
       this.quiere = ''
-    } else if (m.t === 'sala') { this.sala = m.s; this.busca = ''; this.vueltas = 0 }
+    } else if (m.t === 'ficha') { this.p = m.p; localStorage.setItem('ficha', m.ficha); return }
+    else if (m.t === 'sala') { this.sala = m.s; this.busca = ''; this.vueltas = 0 }
     else if (m.t === 'nosala' || m.t === 'fuera') { this.sala = null; this.quiere = this.busca = '' }
     else if (m.t === 'otra') { this.estado = 'cae'; this.emite('estado') }
     this.emite(m.t, m)

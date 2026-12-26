@@ -4,6 +4,14 @@ var __defProp = Object.defineProperty;
 var __getOwnPropDesc = Object.getOwnPropertyDescriptor;
 var __getOwnPropNames = Object.getOwnPropertyNames;
 var __getProtoOf = Object.getPrototypeOf, __hasOwnProp = Object.prototype.hasOwnProperty;
+var __esm = (fn, res, err) => function() {
+  if (err) throw err[0];
+  try {
+    return fn && (res = (0, fn[__getOwnPropNames(fn)[0]])(fn = 0)), res;
+  } catch (e2) {
+    throw err = [e2], e2;
+  }
+};
 var __commonJS = (cb, mod) => function() {
   try {
     return mod || (0, cb[__getOwnPropNames(cb)[0]])((mod = { exports: {} }).exports, mod), mod.exports;
@@ -2761,6 +2769,25 @@ var require_websocket_server = __commonJS({
       } else
         abortHandshake(socket, code, message, headers);
     }
+  }
+});
+
+// node_modules/ws/wrapper.mjs
+var wrapper_exports = {};
+__export(wrapper_exports, {
+  PerMessageDeflate: () => import_permessage_deflate.default,
+  Receiver: () => import_receiver.default,
+  Sender: () => import_sender.default,
+  WebSocket: () => import_websocket.default,
+  WebSocketServer: () => import_websocket_server.default,
+  createWebSocketStream: () => import_stream.default,
+  default: () => wrapper_default,
+  extension: () => import_extension.default,
+  subprotocol: () => import_subprotocol.default
+});
+var import_stream, import_extension, import_permessage_deflate, import_receiver, import_sender, import_subprotocol, import_websocket, import_websocket_server, wrapper_default, init_wrapper = __esm({
+  "node_modules/ws/wrapper.mjs"() {
+    import_stream = __toESM(require_stream(), 1), import_extension = __toESM(require_extension(), 1), import_permessage_deflate = __toESM(require_permessage_deflate(), 1), import_receiver = __toESM(require_receiver(), 1), import_sender = __toESM(require_sender(), 1), import_subprotocol = __toESM(require_subprotocol(), 1), import_websocket = __toESM(require_websocket(), 1), import_websocket_server = __toESM(require_websocket_server(), 1), wrapper_default = import_websocket.default;
   }
 });
 
@@ -12762,8 +12789,8 @@ var require_decoder = __commonJS({
       #handleDecodedValue(cb, value) {
         return typeof value == "function" ? (this.#next = this.#continueDecodeValue.bind(this, cb, value), !0) : (cb(value), !1);
       }
-      #continueDecodeValue(cb, next, chunk) {
-        return this.#next = void 0, this.#handleDecodedValue(cb, next(chunk));
+      #continueDecodeValue(cb, next2, chunk) {
+        return this.#next = void 0, this.#handleDecodedValue(cb, next2(chunk));
       }
       #decodeNull() {
         return this.#cursor += 2, null;
@@ -15426,6 +15453,4890 @@ var require_built3 = __commonJS({
   }
 });
 
+// node_modules/@vercel/functions/headers.js
+var require_headers = __commonJS({
+  "node_modules/@vercel/functions/headers.js"(exports2, module2) {
+    "use strict";
+    var __defProp2 = Object.defineProperty, __getOwnPropDesc2 = Object.getOwnPropertyDescriptor, __getOwnPropNames2 = Object.getOwnPropertyNames, __hasOwnProp2 = Object.prototype.hasOwnProperty, __export2 = (target, all) => {
+      for (var name in all)
+        __defProp2(target, name, { get: all[name], enumerable: !0 });
+    }, __copyProps2 = (to, from, except, desc) => {
+      if (from && typeof from == "object" || typeof from == "function")
+        for (let key of __getOwnPropNames2(from))
+          !__hasOwnProp2.call(to, key) && key !== except && __defProp2(to, key, { get: () => from[key], enumerable: !(desc = __getOwnPropDesc2(from, key)) || desc.enumerable });
+      return to;
+    }, __toCommonJS2 = (mod) => __copyProps2(__defProp2({}, "__esModule", { value: !0 }), mod), headers_exports = {};
+    __export2(headers_exports, {
+      CITY_HEADER_NAME: () => CITY_HEADER_NAME,
+      COUNTRY_HEADER_NAME: () => COUNTRY_HEADER_NAME,
+      EMOJI_FLAG_UNICODE_STARTING_POSITION: () => EMOJI_FLAG_UNICODE_STARTING_POSITION,
+      IP_HEADER_NAME: () => IP_HEADER_NAME,
+      LATITUDE_HEADER_NAME: () => LATITUDE_HEADER_NAME,
+      LONGITUDE_HEADER_NAME: () => LONGITUDE_HEADER_NAME,
+      POSTAL_CODE_HEADER_NAME: () => POSTAL_CODE_HEADER_NAME,
+      REGION_HEADER_NAME: () => REGION_HEADER_NAME,
+      REQUEST_ID_HEADER_NAME: () => REQUEST_ID_HEADER_NAME,
+      geolocation: () => geolocation2,
+      ipAddress: () => ipAddress2
+    });
+    module2.exports = __toCommonJS2(headers_exports);
+    var CITY_HEADER_NAME = "x-vercel-ip-city", COUNTRY_HEADER_NAME = "x-vercel-ip-country", IP_HEADER_NAME = "x-real-ip", LATITUDE_HEADER_NAME = "x-vercel-ip-latitude", LONGITUDE_HEADER_NAME = "x-vercel-ip-longitude", REGION_HEADER_NAME = "x-vercel-ip-country-region", POSTAL_CODE_HEADER_NAME = "x-vercel-ip-postal-code", REQUEST_ID_HEADER_NAME = "x-vercel-id", EMOJI_FLAG_UNICODE_STARTING_POSITION = 127397;
+    function getHeader(headers, key) {
+      return headers.get(key) ?? void 0;
+    }
+    function hasRequestHeaders(input) {
+      return "headers" in input && typeof input.headers?.get == "function";
+    }
+    function getHeaderWithDecode(request, key) {
+      let header = getHeader(request.headers, key);
+      return header ? decodeURIComponent(header) : void 0;
+    }
+    function getFlag(countryCode) {
+      let regex = new RegExp("^[A-Z]{2}$").test(countryCode);
+      if (!(!countryCode || !regex))
+        return String.fromCodePoint(
+          ...countryCode.split("").map((char) => EMOJI_FLAG_UNICODE_STARTING_POSITION + char.charCodeAt(0))
+        );
+    }
+    function ipAddress2(input) {
+      let headers = hasRequestHeaders(input) ? input.headers : input;
+      return getHeader(headers, IP_HEADER_NAME);
+    }
+    function getRegionFromRequestId(requestId) {
+      return requestId ? requestId.split(":")[0] : "dev1";
+    }
+    function geolocation2(request) {
+      return {
+        // city name may be encoded to support multi-byte characters
+        city: getHeaderWithDecode(request, CITY_HEADER_NAME),
+        country: getHeader(request.headers, COUNTRY_HEADER_NAME),
+        flag: getFlag(getHeader(request.headers, COUNTRY_HEADER_NAME)),
+        countryRegion: getHeader(request.headers, REGION_HEADER_NAME),
+        region: getRegionFromRequestId(
+          getHeader(request.headers, REQUEST_ID_HEADER_NAME)
+        ),
+        latitude: getHeader(request.headers, LATITUDE_HEADER_NAME),
+        longitude: getHeader(request.headers, LONGITUDE_HEADER_NAME),
+        postalCode: getHeader(request.headers, POSTAL_CODE_HEADER_NAME)
+      };
+    }
+  }
+});
+
+// node_modules/@vercel/functions/get-env.js
+var require_get_env = __commonJS({
+  "node_modules/@vercel/functions/get-env.js"(exports2, module2) {
+    "use strict";
+    var __defProp2 = Object.defineProperty, __getOwnPropDesc2 = Object.getOwnPropertyDescriptor, __getOwnPropNames2 = Object.getOwnPropertyNames, __hasOwnProp2 = Object.prototype.hasOwnProperty, __export2 = (target, all) => {
+      for (var name in all)
+        __defProp2(target, name, { get: all[name], enumerable: !0 });
+    }, __copyProps2 = (to, from, except, desc) => {
+      if (from && typeof from == "object" || typeof from == "function")
+        for (let key of __getOwnPropNames2(from))
+          !__hasOwnProp2.call(to, key) && key !== except && __defProp2(to, key, { get: () => from[key], enumerable: !(desc = __getOwnPropDesc2(from, key)) || desc.enumerable });
+      return to;
+    }, __toCommonJS2 = (mod) => __copyProps2(__defProp2({}, "__esModule", { value: !0 }), mod), get_env_exports = {};
+    __export2(get_env_exports, {
+      getEnv: () => getEnv2
+    });
+    module2.exports = __toCommonJS2(get_env_exports);
+    var getEnv2 = (env = process.env) => ({
+      /**
+       * An indicator to show that System Environment Variables have been exposed to your project's Deployments.
+       * @example "1"
+       */
+      VERCEL: get(env, "VERCEL"),
+      /**
+       * An indicator that the code is running in a Continuous Integration environment.
+       * @example "1"
+       */
+      CI: get(env, "CI"),
+      /**
+       * The Environment that the app is deployed and running on.
+       * @example "production"
+       */
+      VERCEL_ENV: get(env, "VERCEL_ENV"),
+      /**
+       * The domain name of the generated deployment URL. The value does not include the protocol scheme https://.
+       * NOTE: This Variable cannot be used in conjunction with Standard Deployment Protection.
+       * @example "*.vercel.app"
+       */
+      VERCEL_URL: get(env, "VERCEL_URL"),
+      /**
+       * The domain name of the generated Git branch URL. The value does not include the protocol scheme https://.
+       * @example "*-git-*.vercel.app"
+       */
+      VERCEL_BRANCH_URL: get(env, "VERCEL_BRANCH_URL"),
+      /**
+       * A production domain name of the project. This is useful to reliably generate links that point to production such as OG-image URLs.
+       * The value does not include the protocol scheme https://.
+       * @example "myproject.vercel.app"
+       */
+      VERCEL_PROJECT_PRODUCTION_URL: get(env, "VERCEL_PROJECT_PRODUCTION_URL"),
+      /**
+       * The ID of the Region where the app is running.
+       *
+       * Possible values:
+       * - arn1 (Stockholm, Sweden)
+       * - bom1 (Mumbai, India)
+       * - cdg1 (Paris, France)
+       * - cle1 (Cleveland, USA)
+       * - cpt1 (Cape Town, South Africa)
+       * - dub1 (Dublin, Ireland)
+       * - fra1 (Frankfurt, Germany)
+       * - gru1 (São Paulo, Brazil)
+       * - hkg1 (Hong Kong)
+       * - hnd1 (Tokyo, Japan)
+       * - iad1 (Washington, D.C., USA)
+       * - icn1 (Seoul, South Korea)
+       * - kix1 (Osaka, Japan)
+       * - lhr1 (London, United Kingdom)
+       * - pdx1 (Portland, USA)
+       * - sfo1 (San Francisco, USA)
+       * - sin1 (Singapore)
+       * - syd1 (Sydney, Australia)
+       * - dev1 (Development Region)
+       *
+       * @example "iad1"
+       */
+      VERCEL_REGION: get(env, "VERCEL_REGION"),
+      /**
+       * The unique identifier for the deployment, which can be used to implement Skew Protection.
+       * @example "dpl_7Gw5ZMBpQA8h9GF832KGp7nwbuh3"
+       */
+      VERCEL_DEPLOYMENT_ID: get(env, "VERCEL_DEPLOYMENT_ID"),
+      /**
+       * When Skew Protection is enabled in Project Settings, this value is set to 1.
+       * @example "1"
+       */
+      VERCEL_SKEW_PROTECTION_ENABLED: get(env, "VERCEL_SKEW_PROTECTION_ENABLED"),
+      /**
+       * The Protection Bypass for Automation value, if the secret has been generated in the project's Deployment Protection settings.
+       */
+      VERCEL_AUTOMATION_BYPASS_SECRET: get(env, "VERCEL_AUTOMATION_BYPASS_SECRET"),
+      /**
+       * The Git Provider the deployment is triggered from.
+       * @example "github"
+       */
+      VERCEL_GIT_PROVIDER: get(env, "VERCEL_GIT_PROVIDER"),
+      /**
+       * The origin repository the deployment is triggered from.
+       * @example "my-site"
+       */
+      VERCEL_GIT_REPO_SLUG: get(env, "VERCEL_GIT_REPO_SLUG"),
+      /**
+       * The account that owns the repository the deployment is triggered from.
+       * @example "acme"
+       */
+      VERCEL_GIT_REPO_OWNER: get(env, "VERCEL_GIT_REPO_OWNER"),
+      /**
+       * The ID of the repository the deployment is triggered from.
+       * @example "117716146"
+       */
+      VERCEL_GIT_REPO_ID: get(env, "VERCEL_GIT_REPO_ID"),
+      /**
+       * The git branch of the commit the deployment was triggered by.
+       * @example "improve-about-page"
+       */
+      VERCEL_GIT_COMMIT_REF: get(env, "VERCEL_GIT_COMMIT_REF"),
+      /**
+       * The git SHA of the commit the deployment was triggered by.
+       * @example "fa1eade47b73733d6312d5abfad33ce9e4068081"
+       */
+      VERCEL_GIT_COMMIT_SHA: get(env, "VERCEL_GIT_COMMIT_SHA"),
+      /**
+       * The message attached to the commit the deployment was triggered by.
+       * @example "Update about page"
+       */
+      VERCEL_GIT_COMMIT_MESSAGE: get(env, "VERCEL_GIT_COMMIT_MESSAGE"),
+      /**
+       * The username attached to the author of the commit that the project was deployed by.
+       * @example "johndoe"
+       */
+      VERCEL_GIT_COMMIT_AUTHOR_LOGIN: get(env, "VERCEL_GIT_COMMIT_AUTHOR_LOGIN"),
+      /**
+       * The name attached to the author of the commit that the project was deployed by.
+       * @example "John Doe"
+       */
+      VERCEL_GIT_COMMIT_AUTHOR_NAME: get(env, "VERCEL_GIT_COMMIT_AUTHOR_NAME"),
+      /**
+       * The git SHA of the last successful deployment for the project and branch.
+       * NOTE: This Variable is only exposed when an Ignored Build Step is provided.
+       * @example "fa1eade47b73733d6312d5abfad33ce9e4068080"
+       */
+      VERCEL_GIT_PREVIOUS_SHA: get(env, "VERCEL_GIT_PREVIOUS_SHA"),
+      /**
+       * The pull request id the deployment was triggered by. If a deployment is created on a branch before a pull request is made, this value will be an empty string.
+       * @example "23"
+       */
+      VERCEL_GIT_PULL_REQUEST_ID: get(env, "VERCEL_GIT_PULL_REQUEST_ID")
+    }), get = (env, key) => {
+      let value = env[key];
+      return value === "" ? void 0 : value;
+    };
+  }
+});
+
+// node_modules/@vercel/functions/get-context.js
+var require_get_context = __commonJS({
+  "node_modules/@vercel/functions/get-context.js"(exports2, module2) {
+    "use strict";
+    var __defProp2 = Object.defineProperty, __getOwnPropDesc2 = Object.getOwnPropertyDescriptor, __getOwnPropNames2 = Object.getOwnPropertyNames, __hasOwnProp2 = Object.prototype.hasOwnProperty, __export2 = (target, all) => {
+      for (var name in all)
+        __defProp2(target, name, { get: all[name], enumerable: !0 });
+    }, __copyProps2 = (to, from, except, desc) => {
+      if (from && typeof from == "object" || typeof from == "function")
+        for (let key of __getOwnPropNames2(from))
+          !__hasOwnProp2.call(to, key) && key !== except && __defProp2(to, key, { get: () => from[key], enumerable: !(desc = __getOwnPropDesc2(from, key)) || desc.enumerable });
+      return to;
+    }, __toCommonJS2 = (mod) => __copyProps2(__defProp2({}, "__esModule", { value: !0 }), mod), get_context_exports = {};
+    __export2(get_context_exports, {
+      SYMBOL_FOR_REQ_CONTEXT: () => SYMBOL_FOR_REQ_CONTEXT,
+      getContext: () => getContext2
+    });
+    module2.exports = __toCommonJS2(get_context_exports);
+    var SYMBOL_FOR_REQ_CONTEXT = /* @__PURE__ */ Symbol.for("@vercel/request-context");
+    function getContext2() {
+      return globalThis[SYMBOL_FOR_REQ_CONTEXT]?.get?.() ?? {};
+    }
+  }
+});
+
+// node_modules/@vercel/functions/deadline.js
+var require_deadline = __commonJS({
+  "node_modules/@vercel/functions/deadline.js"(exports2, module2) {
+    "use strict";
+    var __defProp2 = Object.defineProperty, __getOwnPropDesc2 = Object.getOwnPropertyDescriptor, __getOwnPropNames2 = Object.getOwnPropertyNames, __hasOwnProp2 = Object.prototype.hasOwnProperty, __export2 = (target, all) => {
+      for (var name in all)
+        __defProp2(target, name, { get: all[name], enumerable: !0 });
+    }, __copyProps2 = (to, from, except, desc) => {
+      if (from && typeof from == "object" || typeof from == "function")
+        for (let key of __getOwnPropNames2(from))
+          !__hasOwnProp2.call(to, key) && key !== except && __defProp2(to, key, { get: () => from[key], enumerable: !(desc = __getOwnPropDesc2(from, key)) || desc.enumerable });
+      return to;
+    }, __toCommonJS2 = (mod) => __copyProps2(__defProp2({}, "__esModule", { value: !0 }), mod), deadline_exports = {};
+    __export2(deadline_exports, {
+      getDeadline: () => getDeadline2
+    });
+    module2.exports = __toCommonJS2(deadline_exports);
+    var import_get_context = require_get_context();
+    function getDeadline2() {
+      let deadline = (0, import_get_context.getContext)().deadline;
+      if (deadline === void 0)
+        return;
+      let date = new Date(deadline);
+      if (!isNaN(date.getTime()))
+        return date;
+    }
+  }
+});
+
+// node_modules/@vercel/functions/wait-until.js
+var require_wait_until = __commonJS({
+  "node_modules/@vercel/functions/wait-until.js"(exports2, module2) {
+    "use strict";
+    var __defProp2 = Object.defineProperty, __getOwnPropDesc2 = Object.getOwnPropertyDescriptor, __getOwnPropNames2 = Object.getOwnPropertyNames, __hasOwnProp2 = Object.prototype.hasOwnProperty, __export2 = (target, all) => {
+      for (var name in all)
+        __defProp2(target, name, { get: all[name], enumerable: !0 });
+    }, __copyProps2 = (to, from, except, desc) => {
+      if (from && typeof from == "object" || typeof from == "function")
+        for (let key of __getOwnPropNames2(from))
+          !__hasOwnProp2.call(to, key) && key !== except && __defProp2(to, key, { get: () => from[key], enumerable: !(desc = __getOwnPropDesc2(from, key)) || desc.enumerable });
+      return to;
+    }, __toCommonJS2 = (mod) => __copyProps2(__defProp2({}, "__esModule", { value: !0 }), mod), wait_until_exports = {};
+    __export2(wait_until_exports, {
+      waitUntil: () => waitUntil2
+    });
+    module2.exports = __toCommonJS2(wait_until_exports);
+    var import_get_context = require_get_context(), waitUntil2 = (promise) => {
+      if (promise === null || typeof promise != "object" || typeof promise.then != "function")
+        throw new TypeError(
+          `waitUntil can only be called with a Promise, got ${typeof promise}`
+        );
+      return (0, import_get_context.getContext)().waitUntil?.(promise);
+    };
+  }
+});
+
+// node_modules/@vercel/functions/metric.js
+var require_metric = __commonJS({
+  "node_modules/@vercel/functions/metric.js"(exports2, module2) {
+    "use strict";
+    var __defProp2 = Object.defineProperty, __getOwnPropDesc2 = Object.getOwnPropertyDescriptor, __getOwnPropNames2 = Object.getOwnPropertyNames, __hasOwnProp2 = Object.prototype.hasOwnProperty, __export2 = (target, all) => {
+      for (var name in all)
+        __defProp2(target, name, { get: all[name], enumerable: !0 });
+    }, __copyProps2 = (to, from, except, desc) => {
+      if (from && typeof from == "object" || typeof from == "function")
+        for (let key of __getOwnPropNames2(from))
+          !__hasOwnProp2.call(to, key) && key !== except && __defProp2(to, key, { get: () => from[key], enumerable: !(desc = __getOwnPropDesc2(from, key)) || desc.enumerable });
+      return to;
+    }, __toCommonJS2 = (mod) => __copyProps2(__defProp2({}, "__esModule", { value: !0 }), mod), metric_exports = {};
+    __export2(metric_exports, {
+      metric: () => metric2
+    });
+    module2.exports = __toCommonJS2(metric_exports);
+    var RUSTY_RUNTIME_IPC_SYMBOL = /* @__PURE__ */ Symbol.for("@vercel/rusty-runtime-ipc"), PIPE_BUF = 4096, DROP_METRIC_ERRORS = /* @__PURE__ */ new Set([
+      // The FIFO does not exist.
+      "ENOENT",
+      // The FIFO has no reader.
+      "ENXIO",
+      "EPIPE",
+      // The pipe is full.
+      "EAGAIN"
+    ]);
+    function metric2(name, value, tags) {
+      let ipc = globalThis[RUSTY_RUNTIME_IPC_SYMBOL];
+      if (ipc?.sendMetric) {
+        ipc.sendMetric(name, value, tags);
+        return;
+      }
+      writeToFifo(name, value, tags);
+    }
+    function writeToFifo(name, value, tags) {
+      let path3 = globalThis.process?.env?.VERCEL_CUSTOM_METRICS_PATH;
+      if (!path3)
+        return;
+      let line = new TextEncoder().encode(
+        `${JSON.stringify({ name, value, tags })}
+`
+      );
+      if (line.byteLength > PIPE_BUF)
+        throw new RangeError(
+          `metric(): "${name}" is ${line.byteLength} bytes as a JSON line. The limit in a daemon is ${PIPE_BUF} bytes.`
+        );
+      let fs3 = loadFs();
+      if (fs3)
+        try {
+          let fd = fs3.openSync(
+            path3,
+            fs3.constants.O_WRONLY | fs3.constants.O_NONBLOCK
+          );
+          try {
+            fs3.writeSync(fd, line);
+          } finally {
+            fs3.closeSync(fd);
+          }
+        } catch (err) {
+          if (!DROP_METRIC_ERRORS.has(err.code ?? ""))
+            throw err;
+        }
+    }
+    function loadFs() {
+      try {
+        return globalThis.process?.getBuiltinModule?.("node:fs");
+      } catch {
+        return;
+      }
+    }
+  }
+});
+
+// node_modules/@vercel/functions/middleware.js
+var require_middleware = __commonJS({
+  "node_modules/@vercel/functions/middleware.js"(exports2, module2) {
+    "use strict";
+    var __defProp2 = Object.defineProperty, __getOwnPropDesc2 = Object.getOwnPropertyDescriptor, __getOwnPropNames2 = Object.getOwnPropertyNames, __hasOwnProp2 = Object.prototype.hasOwnProperty, __export2 = (target, all) => {
+      for (var name in all)
+        __defProp2(target, name, { get: all[name], enumerable: !0 });
+    }, __copyProps2 = (to, from, except, desc) => {
+      if (from && typeof from == "object" || typeof from == "function")
+        for (let key of __getOwnPropNames2(from))
+          !__hasOwnProp2.call(to, key) && key !== except && __defProp2(to, key, { get: () => from[key], enumerable: !(desc = __getOwnPropDesc2(from, key)) || desc.enumerable });
+      return to;
+    }, __toCommonJS2 = (mod) => __copyProps2(__defProp2({}, "__esModule", { value: !0 }), mod), middleware_exports = {};
+    __export2(middleware_exports, {
+      next: () => next2,
+      rewrite: () => rewrite2
+    });
+    module2.exports = __toCommonJS2(middleware_exports);
+    function handleMiddlewareField(init, headers) {
+      if (init?.request?.headers) {
+        if (!(init.request.headers instanceof Headers))
+          throw new Error("request.headers must be an instance of Headers");
+        let keys = [];
+        for (let [key, value] of init.request.headers)
+          headers.set("x-middleware-request-" + key, value), keys.push(key);
+        headers.set("x-middleware-override-headers", keys.join(","));
+      }
+    }
+    function rewrite2(destination, init) {
+      let headers = new Headers(init?.headers ?? {});
+      return headers.set("x-middleware-rewrite", String(destination)), handleMiddlewareField(init, headers), new Response(null, {
+        ...init,
+        headers
+      });
+    }
+    function next2(init) {
+      let headers = new Headers(init?.headers ?? {});
+      return headers.set("x-middleware-next", "1"), handleMiddlewareField(init, headers), new Response(null, {
+        ...init,
+        headers
+      });
+    }
+  }
+});
+
+// node_modules/@vercel/functions/cache/in-memory-cache.js
+var require_in_memory_cache = __commonJS({
+  "node_modules/@vercel/functions/cache/in-memory-cache.js"(exports2, module2) {
+    "use strict";
+    var __defProp2 = Object.defineProperty, __getOwnPropDesc2 = Object.getOwnPropertyDescriptor, __getOwnPropNames2 = Object.getOwnPropertyNames, __hasOwnProp2 = Object.prototype.hasOwnProperty, __export2 = (target, all) => {
+      for (var name in all)
+        __defProp2(target, name, { get: all[name], enumerable: !0 });
+    }, __copyProps2 = (to, from, except, desc) => {
+      if (from && typeof from == "object" || typeof from == "function")
+        for (let key of __getOwnPropNames2(from))
+          !__hasOwnProp2.call(to, key) && key !== except && __defProp2(to, key, { get: () => from[key], enumerable: !(desc = __getOwnPropDesc2(from, key)) || desc.enumerable });
+      return to;
+    }, __toCommonJS2 = (mod) => __copyProps2(__defProp2({}, "__esModule", { value: !0 }), mod), in_memory_cache_exports = {};
+    __export2(in_memory_cache_exports, {
+      InMemoryCache: () => InMemoryCache
+    });
+    module2.exports = __toCommonJS2(in_memory_cache_exports);
+    var InMemoryCache = class {
+      constructor() {
+        this.cache = {};
+      }
+      async get(key) {
+        let entry = this.cache[key];
+        return entry ? entry.ttl && entry.lastModified + entry.ttl * 1e3 < Date.now() ? (await this.delete(key), null) : JSON.parse(entry.value) : null;
+      }
+      async set(key, value, options) {
+        let serialized = JSON.stringify(value ?? null);
+        this.cache[key] = {
+          value: serialized,
+          lastModified: Date.now(),
+          ttl: options?.ttl,
+          tags: new Set(options?.tags || [])
+        };
+      }
+      async delete(key) {
+        delete this.cache[key];
+      }
+      async expireTag(tag) {
+        let tags = Array.isArray(tag) ? tag : [tag];
+        for (let key in this.cache)
+          if (Object.prototype.hasOwnProperty.call(this.cache, key)) {
+            let entry = this.cache[key];
+            tags.some((t) => entry.tags.has(t)) && delete this.cache[key];
+          }
+      }
+    };
+  }
+});
+
+// node_modules/@vercel/functions/cache/build-client.js
+var require_build_client = __commonJS({
+  "node_modules/@vercel/functions/cache/build-client.js"(exports2, module2) {
+    "use strict";
+    var __defProp2 = Object.defineProperty, __getOwnPropDesc2 = Object.getOwnPropertyDescriptor, __getOwnPropNames2 = Object.getOwnPropertyNames, __hasOwnProp2 = Object.prototype.hasOwnProperty, __export2 = (target, all) => {
+      for (var name in all)
+        __defProp2(target, name, { get: all[name], enumerable: !0 });
+    }, __copyProps2 = (to, from, except, desc) => {
+      if (from && typeof from == "object" || typeof from == "function")
+        for (let key of __getOwnPropNames2(from))
+          !__hasOwnProp2.call(to, key) && key !== except && __defProp2(to, key, { get: () => from[key], enumerable: !(desc = __getOwnPropDesc2(from, key)) || desc.enumerable });
+      return to;
+    }, __toCommonJS2 = (mod) => __copyProps2(__defProp2({}, "__esModule", { value: !0 }), mod), build_client_exports = {};
+    __export2(build_client_exports, {
+      BuildCache: () => BuildCache
+    });
+    module2.exports = __toCommonJS2(build_client_exports);
+    var import_index = require_cache(), BuildCache = class {
+      constructor({
+        endpoint,
+        headers,
+        onError,
+        timeout = 500
+      }) {
+        this.get = async (key) => {
+          let controller = new AbortController(), timeoutId = setTimeout(() => controller.abort(), this.timeout);
+          try {
+            let res = await fetch(`${this.endpoint}${key}`, {
+              headers: this.headers,
+              method: "GET",
+              signal: controller.signal
+            });
+            if (res.status === 404)
+              return clearTimeout(timeoutId), null;
+            if (res.status === 200) {
+              if (res.headers.get(
+                import_index.HEADERS_VERCEL_CACHE_STATE
+              ) !== import_index.PkgCacheState.Fresh)
+                return res.body?.cancel?.(), clearTimeout(timeoutId), null;
+              let result = await res.json();
+              return clearTimeout(timeoutId), result;
+            } else
+              throw clearTimeout(timeoutId), new Error(`Failed to get cache: ${res.statusText}`);
+          } catch (error) {
+            if (clearTimeout(timeoutId), error.name === "AbortError") {
+              let timeoutError = new Error(
+                `Cache request timed out after ${this.timeout}ms`
+              );
+              timeoutError.stack = error.stack, this.onError?.(timeoutError);
+            } else
+              this.onError?.(error);
+            return null;
+          }
+        }, this.set = async (key, value, options) => {
+          let controller = new AbortController(), timeoutId = setTimeout(() => controller.abort(), this.timeout);
+          try {
+            let optionalHeaders = {};
+            options?.ttl && (optionalHeaders[import_index.HEADERS_VERCEL_REVALIDATE] = options.ttl.toString()), options?.tags && options.tags.length > 0 && (optionalHeaders[import_index.HEADERS_VERCEL_CACHE_TAGS] = options.tags.join(",")), options?.name && (optionalHeaders[import_index.HEADERS_VERCEL_CACHE_ITEM_NAME] = options.name);
+            let res = await fetch(`${this.endpoint}${key}`, {
+              method: "POST",
+              headers: {
+                ...this.headers,
+                ...optionalHeaders
+              },
+              body: JSON.stringify(value),
+              signal: controller.signal
+            });
+            if (clearTimeout(timeoutId), res.status !== 200)
+              throw new Error(`Failed to set cache: ${res.status} ${res.statusText}`);
+          } catch (error) {
+            if (clearTimeout(timeoutId), error.name === "AbortError") {
+              let timeoutError = new Error(
+                `Cache request timed out after ${this.timeout}ms`
+              );
+              timeoutError.stack = error.stack, this.onError?.(timeoutError);
+            } else
+              this.onError?.(error);
+          }
+        }, this.delete = async (key) => {
+          let controller = new AbortController(), timeoutId = setTimeout(() => controller.abort(), this.timeout);
+          try {
+            let res = await fetch(`${this.endpoint}${key}`, {
+              method: "DELETE",
+              headers: this.headers,
+              signal: controller.signal
+            });
+            if (clearTimeout(timeoutId), res.status !== 200)
+              throw new Error(`Failed to delete cache: ${res.statusText}`);
+          } catch (error) {
+            if (clearTimeout(timeoutId), error.name === "AbortError") {
+              let timeoutError = new Error(
+                `Cache request timed out after ${this.timeout}ms`
+              );
+              timeoutError.stack = error.stack, this.onError?.(timeoutError);
+            } else
+              this.onError?.(error);
+          }
+        }, this.expireTag = async (tag) => {
+          let controller = new AbortController(), timeoutId = setTimeout(() => controller.abort(), this.timeout);
+          try {
+            Array.isArray(tag) && (tag = tag.join(","));
+            let res = await fetch(`${this.endpoint}revalidate?tags=${tag}`, {
+              method: "POST",
+              headers: this.headers,
+              signal: controller.signal
+            });
+            if (clearTimeout(timeoutId), res.status !== 200)
+              throw new Error(`Failed to revalidate tag: ${res.statusText}`);
+          } catch (error) {
+            if (clearTimeout(timeoutId), error.name === "AbortError") {
+              let timeoutError = new Error(
+                `Cache request timed out after ${this.timeout}ms`
+              );
+              timeoutError.stack = error.stack, this.onError?.(timeoutError);
+            } else
+              this.onError?.(error);
+          }
+        }, this.endpoint = endpoint, this.headers = headers, this.onError = onError, this.timeout = timeout;
+      }
+    };
+  }
+});
+
+// node_modules/@vercel/functions/cache/key-hash.js
+var require_key_hash = __commonJS({
+  "node_modules/@vercel/functions/cache/key-hash.js"(exports2, module2) {
+    "use strict";
+    var __defProp2 = Object.defineProperty, __getOwnPropDesc2 = Object.getOwnPropertyDescriptor, __getOwnPropNames2 = Object.getOwnPropertyNames, __hasOwnProp2 = Object.prototype.hasOwnProperty, __export2 = (target, all) => {
+      for (var name in all)
+        __defProp2(target, name, { get: all[name], enumerable: !0 });
+    }, __copyProps2 = (to, from, except, desc) => {
+      if (from && typeof from == "object" || typeof from == "function")
+        for (let key of __getOwnPropNames2(from))
+          !__hasOwnProp2.call(to, key) && key !== except && __defProp2(to, key, { get: () => from[key], enumerable: !(desc = __getOwnPropDesc2(from, key)) || desc.enumerable });
+      return to;
+    }, __toCommonJS2 = (mod) => __copyProps2(__defProp2({}, "__esModule", { value: !0 }), mod), key_hash_exports = {};
+    __export2(key_hash_exports, {
+      sha256Hex: () => sha256Hex
+    });
+    module2.exports = __toCommonJS2(key_hash_exports);
+    var nodeCrypto = globalThis.process?.getBuiltinModule?.("node:crypto"), encoder = new TextEncoder();
+    function toHex(bytes) {
+      let hex = "";
+      for (let i = 0; i < bytes.length; i++)
+        hex += bytes[i].toString(16).padStart(2, "0");
+      return hex;
+    }
+    function sha256Hex(key) {
+      return nodeCrypto ? nodeCrypto.hash("sha256", key) : crypto.subtle.digest("SHA-256", encoder.encode(key)).then((digest) => toHex(new Uint8Array(digest)));
+    }
+  }
+});
+
+// node_modules/@vercel/functions/cache/index.js
+var require_cache = __commonJS({
+  "node_modules/@vercel/functions/cache/index.js"(exports2, module2) {
+    "use strict";
+    var __defProp2 = Object.defineProperty, __getOwnPropDesc2 = Object.getOwnPropertyDescriptor, __getOwnPropNames2 = Object.getOwnPropertyNames, __hasOwnProp2 = Object.prototype.hasOwnProperty, __export2 = (target, all) => {
+      for (var name in all)
+        __defProp2(target, name, { get: all[name], enumerable: !0 });
+    }, __copyProps2 = (to, from, except, desc) => {
+      if (from && typeof from == "object" || typeof from == "function")
+        for (let key of __getOwnPropNames2(from))
+          !__hasOwnProp2.call(to, key) && key !== except && __defProp2(to, key, { get: () => from[key], enumerable: !(desc = __getOwnPropDesc2(from, key)) || desc.enumerable });
+      return to;
+    }, __toCommonJS2 = (mod) => __copyProps2(__defProp2({}, "__esModule", { value: !0 }), mod), cache_exports = {};
+    __export2(cache_exports, {
+      HEADERS_VERCEL_CACHE_ITEM_NAME: () => HEADERS_VERCEL_CACHE_ITEM_NAME,
+      HEADERS_VERCEL_CACHE_STATE: () => HEADERS_VERCEL_CACHE_STATE,
+      HEADERS_VERCEL_CACHE_TAGS: () => HEADERS_VERCEL_CACHE_TAGS,
+      HEADERS_VERCEL_REVALIDATE: () => HEADERS_VERCEL_REVALIDATE,
+      PkgCacheState: () => PkgCacheState,
+      getCache: () => getCache3
+    });
+    module2.exports = __toCommonJS2(cache_exports);
+    var import_get_context = require_get_context(), import_in_memory_cache = require_in_memory_cache(), import_build_client = require_build_client(), import_key_hash = require_key_hash(), defaultKeyHashFunction = import_key_hash.sha256Hex, defaultNamespaceSeparator = "$", inMemoryCacheInstance = null, buildCacheInstance = null, getCache3 = (cacheOptions) => wrapWithKeyTransformation(
+      () => {
+        let cache3;
+        return (0, import_get_context.getContext)().cache ? cache3 = (0, import_get_context.getContext)().cache : cache3 = getCacheImplementation(
+          process.env.SUSPENSE_CACHE_DEBUG === "true"
+        ), cache3;
+      },
+      createKeyTransformer(cacheOptions)
+    );
+    function createKeyTransformer(cacheOptions) {
+      let hashFunction = cacheOptions?.keyHashFunction || defaultKeyHashFunction;
+      return async (key) => {
+        let hashed = await hashFunction(key);
+        if (!cacheOptions?.namespace)
+          return hashed;
+        let separator = cacheOptions.namespaceSeparator || defaultNamespaceSeparator;
+        return `${cacheOptions.namespace}${separator}${hashed}`;
+      };
+    }
+    function wrapWithKeyTransformation(resolveCache, makeKey) {
+      return {
+        get: async (key) => resolveCache().get(await makeKey(key)),
+        set: async (key, value, options) => resolveCache().set(await makeKey(key), value, {
+          ...options,
+          name: options?.name ?? key
+        }),
+        delete: async (key) => resolveCache().delete(await makeKey(key)),
+        expireTag: (tag) => resolveCache().expireTag(tag)
+      };
+    }
+    var warnedCacheUnavailable = !1;
+    function getCacheImplementation(debug) {
+      if (inMemoryCacheInstance || (inMemoryCacheInstance = new import_in_memory_cache.InMemoryCache()), process.env.RUNTIME_CACHE_DISABLE_BUILD_CACHE === "true")
+        return debug && console.log("Using InMemoryCache as build cache is disabled"), inMemoryCacheInstance;
+      let { RUNTIME_CACHE_ENDPOINT, RUNTIME_CACHE_HEADERS } = process.env;
+      if (debug && console.log("Runtime cache environment variables:", {
+        RUNTIME_CACHE_ENDPOINT,
+        RUNTIME_CACHE_HEADERS
+      }), !RUNTIME_CACHE_ENDPOINT || !RUNTIME_CACHE_HEADERS)
+        return warnedCacheUnavailable || (console.warn(
+          "Runtime Cache unavailable in this environment. Falling back to in-memory cache."
+        ), warnedCacheUnavailable = !0), inMemoryCacheInstance;
+      if (!buildCacheInstance) {
+        let parsedHeaders = {};
+        try {
+          parsedHeaders = JSON.parse(RUNTIME_CACHE_HEADERS);
+        } catch (e2) {
+          return console.error("Failed to parse RUNTIME_CACHE_HEADERS:", e2), inMemoryCacheInstance;
+        }
+        let timeout = 500;
+        if (process.env.RUNTIME_CACHE_TIMEOUT) {
+          let parsed = parseInt(process.env.RUNTIME_CACHE_TIMEOUT, 10);
+          !isNaN(parsed) && parsed > 0 ? timeout = parsed : console.warn(
+            `Invalid RUNTIME_CACHE_TIMEOUT value: "${process.env.RUNTIME_CACHE_TIMEOUT}". Using default: ${timeout}ms`
+          );
+        }
+        buildCacheInstance = new import_build_client.BuildCache({
+          endpoint: RUNTIME_CACHE_ENDPOINT,
+          headers: parsedHeaders,
+          onError: (error) => console.error(error),
+          timeout
+        });
+      }
+      return buildCacheInstance;
+    }
+    var PkgCacheState = /* @__PURE__ */ ((PkgCacheState2) => (PkgCacheState2.Fresh = "fresh", PkgCacheState2.Stale = "stale", PkgCacheState2.Expired = "expired", PkgCacheState2.NotFound = "notFound", PkgCacheState2.Error = "error", PkgCacheState2))(PkgCacheState || {}), HEADERS_VERCEL_CACHE_STATE = "x-vercel-cache-state", HEADERS_VERCEL_REVALIDATE = "x-vercel-revalidate", HEADERS_VERCEL_CACHE_TAGS = "x-vercel-cache-tags", HEADERS_VERCEL_CACHE_ITEM_NAME = "x-vercel-cache-item-name";
+  }
+});
+
+// node_modules/@vercel/functions/db-connections/index.js
+var require_db_connections = __commonJS({
+  "node_modules/@vercel/functions/db-connections/index.js"(exports2, module2) {
+    "use strict";
+    var __defProp2 = Object.defineProperty, __getOwnPropDesc2 = Object.getOwnPropertyDescriptor, __getOwnPropNames2 = Object.getOwnPropertyNames, __hasOwnProp2 = Object.prototype.hasOwnProperty, __export2 = (target, all) => {
+      for (var name in all)
+        __defProp2(target, name, { get: all[name], enumerable: !0 });
+    }, __copyProps2 = (to, from, except, desc) => {
+      if (from && typeof from == "object" || typeof from == "function")
+        for (let key of __getOwnPropNames2(from))
+          !__hasOwnProp2.call(to, key) && key !== except && __defProp2(to, key, { get: () => from[key], enumerable: !(desc = __getOwnPropDesc2(from, key)) || desc.enumerable });
+      return to;
+    }, __toCommonJS2 = (mod) => __copyProps2(__defProp2({}, "__esModule", { value: !0 }), mod), db_connections_exports = {};
+    __export2(db_connections_exports, {
+      attachDatabasePool: () => attachDatabasePool2,
+      experimental_attachDatabasePool: () => experimental_attachDatabasePool2
+    });
+    module2.exports = __toCommonJS2(db_connections_exports);
+    var import_get_context = require_get_context(), import_deadline = require_deadline(), DEBUG = !!process.env.DEBUG;
+    function isPostgresJsSql(dbPool) {
+      if (typeof dbPool != "function")
+        return !1;
+      let { options } = dbPool;
+      return typeof options == "object" && options !== null && "idle_timeout" in options;
+    }
+    function getIdleTimeout(dbPool) {
+      if (isPostgresJsSql(dbPool))
+        return (dbPool.options.idle_timeout || 0) * 1e3;
+      if ("options" in dbPool && dbPool.options) {
+        if ("idleTimeoutMillis" in dbPool.options)
+          return typeof dbPool.options.idleTimeoutMillis == "number" ? dbPool.options.idleTimeoutMillis : 1e4;
+        if ("maxIdleTimeMS" in dbPool.options)
+          return typeof dbPool.options.maxIdleTimeMS == "number" ? dbPool.options.maxIdleTimeMS : 0;
+        if ("status" in dbPool)
+          return 5e3;
+        if ("connect" in dbPool && "execute" in dbPool)
+          return 3e4;
+      }
+      if ("config" in dbPool && dbPool.config) {
+        if ("connectionConfig" in dbPool.config && dbPool.config.connectionConfig)
+          return dbPool.config.connectionConfig.idleTimeout || 6e4;
+        if ("idleTimeout" in dbPool.config)
+          return typeof dbPool.config.idleTimeout == "number" ? dbPool.config.idleTimeout : 6e4;
+      }
+      return "poolTimeout" in dbPool ? typeof dbPool.poolTimeout == "number" ? dbPool.poolTimeout : 6e4 : "idleTimeout" in dbPool ? typeof dbPool.idleTimeout == "number" ? dbPool.idleTimeout : 0 : 1e4;
+    }
+    var fallbackDuration = 900 * 1e3;
+    function captureRequest() {
+      let context = (0, import_get_context.getContext)();
+      return {
+        waitUntil: context.waitUntil?.bind(context),
+        deadline: (0, import_deadline.getDeadline)()?.getTime()
+      };
+    }
+    var idleTimeouts = /* @__PURE__ */ new WeakMap(), attachedPgPools = /* @__PURE__ */ new WeakSet();
+    function trackPgRequests(pgPool) {
+      if (typeof pgPool.connect != "function")
+        return;
+      let requests = /* @__PURE__ */ new WeakMap(), connect = pgPool.connect.bind(pgPool);
+      function connectWithContext(callback) {
+        let request = captureRequest();
+        return callback ? connect(function(...args) {
+          let [error, client] = args;
+          !error && client && requests.set(client, request), callback.apply(this, args);
+        }) : connect().then((client) => (requests.set(client, request), client));
+      }
+      return pgPool.connect = connectWithContext, requests;
+    }
+    function isVercelFunction() {
+      return !!process.env.VERCEL_URL && !!process.env.VERCEL_REGION;
+    }
+    function waitUntilIdleTimeout(dbPool, request = captureRequest()) {
+      if (!isVercelFunction())
+        return;
+      if (!request?.waitUntil) {
+        console.warn("Pool release event triggered outside of request scope.");
+        return;
+      }
+      let { waitUntil: waitUntil2 } = request, deadline = request.deadline ?? Date.now() + fallbackDuration, previous = idleTimeouts.get(dbPool);
+      previous && (previous.deadline > deadline && (waitUntil2 = previous.waitUntil, deadline = previous.deadline), clearTimeout(previous.timeout), previous.resolve());
+      let idleMargin = "options" in dbPool && dbPool.options && "maxIdleTimeMS" in dbPool.options ? 200 : 100, waitTime = Math.min(
+        getIdleTimeout(dbPool) + idleMargin,
+        Math.max(100, deadline - Date.now() - 1e3)
+      ), promise = new Promise((resolve) => {
+        let timeout = setTimeout(() => {
+          idleTimeouts.get(dbPool)?.timeout === timeout && idleTimeouts.delete(dbPool), resolve(), DEBUG && console.log(
+            "Database pool idle timeout reached. Releasing connections."
+          );
+        }, waitTime);
+        idleTimeouts.set(dbPool, { timeout, resolve, waitUntil: waitUntil2, deadline });
+      });
+      waitUntil2(promise);
+    }
+    var attachedPostgresJsPools = /* @__PURE__ */ new Set(), postgresJsQueryRequests = /* @__PURE__ */ new WeakMap(), postgresJsConnections = /* @__PURE__ */ new Map(), postgresJsSubscribed = !1, warnedAmbiguousPostgresJsPools = !1;
+    function getDiagnosticsChannel() {
+      let dc = globalThis.process?.getBuiltinModule?.("node:diagnostics_channel");
+      return typeof dc?.tracingChannel == "function" ? dc : void 0;
+    }
+    function matchPostgresJsPools(trace) {
+      let matches = [];
+      for (let ref of attachedPostgresJsPools) {
+        let sql = ref.deref();
+        if (!sql) {
+          attachedPostgresJsPools.delete(ref);
+          continue;
+        }
+        if (sql.stats?.connections === 0)
+          continue;
+        let { database, user, host, port } = sql.options;
+        database === trace.database && (trace.user != null && typeof user == "string" && user !== trace.user || trace.host != null && Array.isArray(host) && !host.some(
+          (h, i) => h === trace.host && (trace.port == null || !Array.isArray(port) || (port[i] || port[0]) === trace.port)
+        ) || matches.push(sql));
+      }
+      return matches;
+    }
+    function holdPostgresJsConnection(info) {
+      for (let pool of info.pools)
+        waitUntilIdleTimeout(pool, info.request);
+    }
+    function subscribePostgresJs(dc) {
+      postgresJsSubscribed || (postgresJsSubscribed = !0, dc.tracingChannel("postgres:query").subscribe({
+        // `start` runs in the request issuing the query, before the query has a
+        // connection. Capture the request against the trace object. This runs
+        // before any I/O, including in prerenders, so it must not read the clock.
+        start(trace) {
+          postgresJsQueryRequests.set(trace, captureRequest());
+        },
+        // `asyncEnd` runs in the socket's async context, which can belong to an
+        // earlier request, but the trace now carries the connection ID. Move the
+        // captured request onto that connection.
+        asyncEnd(trace) {
+          let request = postgresJsQueryRequests.get(trace);
+          postgresJsQueryRequests.delete(trace);
+          let { connection } = trace;
+          if (connection == null || !request)
+            return;
+          let info = postgresJsConnections.get(connection);
+          if (info)
+            info.request = request;
+          else {
+            let pools = matchPostgresJsPools(trace);
+            if (pools.length === 0)
+              return;
+            pools.length > 1 && !warnedAmbiguousPostgresJsPools && (warnedAmbiguousPostgresJsPools = !0, console.warn(
+              "Multiple attached postgres.js pools share the same database, user, host, and port. The function may stay alive longer than necessary."
+            )), info = { pools, database: trace.database, request }, postgresJsConnections.set(connection, info);
+          }
+          request.waitUntil && holdPostgresJsConnection(info);
+        }
+      }), dc.subscribe("postgres:pool", (message) => {
+        let { event, connection, database } = message ?? {};
+        if (connection == null)
+          return;
+        if (event === "close") {
+          postgresJsConnections.delete(connection);
+          return;
+        }
+        if (event !== "idle")
+          return;
+        let info = postgresJsConnections.get(connection);
+        !info || info.database !== database || (DEBUG && console.log("postgres.js connection idle"), holdPostgresJsConnection(info));
+      }));
+    }
+    function attachPostgresJsPool(sql) {
+      for (let ref of attachedPostgresJsPools)
+        if (ref.deref() === sql)
+          return;
+      if (sql.stats === void 0)
+        throw new Error(
+          "Unsupported postgres.js version. attachDatabasePool requires postgres.js v4 or later."
+        );
+      if (!sql.options.idle_timeout) {
+        console.warn(
+          "postgres.js pool has no idle_timeout set, so idle connections are never closed. Set idle_timeout to use attachDatabasePool."
+        );
+        return;
+      }
+      if (!isVercelFunction())
+        return;
+      let dc = getDiagnosticsChannel();
+      if (!dc) {
+        console.warn(
+          "attachDatabasePool could not load node:diagnostics_channel, which postgres.js support requires."
+        );
+        return;
+      }
+      attachedPostgresJsPools.add(new WeakRef(sql)), subscribePostgresJs(dc);
+    }
+    function attachDatabasePool2(dbPool) {
+      if (isPostgresJsSql(dbPool)) {
+        attachPostgresJsPool(dbPool);
+        return;
+      }
+      if ("on" in dbPool && dbPool.on && "options" in dbPool && "idleTimeoutMillis" in dbPool.options) {
+        let pgPool = dbPool;
+        if (attachedPgPools.has(pgPool))
+          return;
+        let requests = trackPgRequests(pgPool);
+        pgPool.on("release", (_error, client) => {
+          DEBUG && console.log("Client released from pool");
+          let request = requests ? (client && requests.get(client)) ?? null : captureRequest();
+          client && requests?.delete(client), waitUntilIdleTimeout(dbPool, request);
+        }), attachedPgPools.add(pgPool);
+        return;
+      } else if ("on" in dbPool && dbPool.on && "config" in dbPool && dbPool.config && "connectionConfig" in dbPool.config) {
+        dbPool.on("release", () => {
+          DEBUG && console.log("MySQL client released from pool"), waitUntilIdleTimeout(dbPool);
+        });
+        return;
+      } else if ("on" in dbPool && dbPool.on && "config" in dbPool && dbPool.config && "idleTimeout" in dbPool.config) {
+        dbPool.on("release", () => {
+          DEBUG && console.log("MySQL2/MariaDB client released from pool"), waitUntilIdleTimeout(dbPool);
+        });
+        return;
+      }
+      if ("on" in dbPool && dbPool.on && "options" in dbPool && dbPool.options && "maxIdleTimeMS" in dbPool.options) {
+        dbPool.on("connectionCheckedIn", () => {
+          DEBUG && console.log("MongoDB connection checked in"), waitUntilIdleTimeout(dbPool);
+        });
+        return;
+      }
+      if ("on" in dbPool && dbPool.on && "options" in dbPool && dbPool.options && "socket" in dbPool.options) {
+        dbPool.on("end", () => {
+          DEBUG && console.log("Redis connection ended"), waitUntilIdleTimeout(dbPool);
+        });
+        return;
+      }
+      throw new Error("Unsupported database pool type");
+    }
+    var experimental_attachDatabasePool2 = attachDatabasePool2;
+  }
+});
+
+// node_modules/@vercel/functions/purge/index.js
+var require_purge = __commonJS({
+  "node_modules/@vercel/functions/purge/index.js"(exports2, module2) {
+    "use strict";
+    var __defProp2 = Object.defineProperty, __getOwnPropDesc2 = Object.getOwnPropertyDescriptor, __getOwnPropNames2 = Object.getOwnPropertyNames, __hasOwnProp2 = Object.prototype.hasOwnProperty, __export2 = (target, all) => {
+      for (var name in all)
+        __defProp2(target, name, { get: all[name], enumerable: !0 });
+    }, __copyProps2 = (to, from, except, desc) => {
+      if (from && typeof from == "object" || typeof from == "function")
+        for (let key of __getOwnPropNames2(from))
+          !__hasOwnProp2.call(to, key) && key !== except && __defProp2(to, key, { get: () => from[key], enumerable: !(desc = __getOwnPropDesc2(from, key)) || desc.enumerable });
+      return to;
+    }, __toCommonJS2 = (mod) => __copyProps2(__defProp2({}, "__esModule", { value: !0 }), mod), purge_exports = {};
+    __export2(purge_exports, {
+      dangerouslyDeleteBySrcImage: () => dangerouslyDeleteBySrcImage2,
+      dangerouslyDeleteByTag: () => dangerouslyDeleteByTag2,
+      invalidateBySrcImage: () => invalidateBySrcImage2,
+      invalidateByTag: () => invalidateByTag2
+    });
+    module2.exports = __toCommonJS2(purge_exports);
+    var import_get_context = require_get_context(), invalidateByTag2 = (tag) => {
+      let api = (0, import_get_context.getContext)().purge;
+      return api ? api.invalidateByTag(tag) : Promise.resolve();
+    }, dangerouslyDeleteByTag2 = (tag, options) => {
+      let api = (0, import_get_context.getContext)().purge;
+      return api ? api.dangerouslyDeleteByTag(tag, options) : Promise.resolve();
+    }, invalidateBySrcImage2 = (src) => {
+      let api = (0, import_get_context.getContext)().purge;
+      return api ? api.invalidateBySrcImage(src) : Promise.resolve();
+    }, dangerouslyDeleteBySrcImage2 = (src, options) => {
+      let api = (0, import_get_context.getContext)().purge;
+      return api ? api.dangerouslyDeleteBySrcImage(src, options) : Promise.resolve();
+    };
+  }
+});
+
+// node_modules/@vercel/functions/addcachetag/index.js
+var require_addcachetag = __commonJS({
+  "node_modules/@vercel/functions/addcachetag/index.js"(exports2, module2) {
+    "use strict";
+    var __defProp2 = Object.defineProperty, __getOwnPropDesc2 = Object.getOwnPropertyDescriptor, __getOwnPropNames2 = Object.getOwnPropertyNames, __hasOwnProp2 = Object.prototype.hasOwnProperty, __export2 = (target, all) => {
+      for (var name in all)
+        __defProp2(target, name, { get: all[name], enumerable: !0 });
+    }, __copyProps2 = (to, from, except, desc) => {
+      if (from && typeof from == "object" || typeof from == "function")
+        for (let key of __getOwnPropNames2(from))
+          !__hasOwnProp2.call(to, key) && key !== except && __defProp2(to, key, { get: () => from[key], enumerable: !(desc = __getOwnPropDesc2(from, key)) || desc.enumerable });
+      return to;
+    }, __toCommonJS2 = (mod) => __copyProps2(__defProp2({}, "__esModule", { value: !0 }), mod), addcachetag_exports = {};
+    __export2(addcachetag_exports, {
+      addCacheTag: () => addCacheTag2
+    });
+    module2.exports = __toCommonJS2(addcachetag_exports);
+    var import_get_context = require_get_context(), addCacheTag2 = (tag) => {
+      let addCacheTag22 = (0, import_get_context.getContext)().addCacheTag;
+      return addCacheTag22 ? addCacheTag22(tag) : Promise.resolve();
+    };
+  }
+});
+
+// node_modules/@vercel/functions/websocket/index.js
+var require_websocket2 = __commonJS({
+  "node_modules/@vercel/functions/websocket/index.js"(exports2, module2) {
+    "use strict";
+    var __defProp2 = Object.defineProperty, __getOwnPropDesc2 = Object.getOwnPropertyDescriptor, __getOwnPropNames2 = Object.getOwnPropertyNames, __hasOwnProp2 = Object.prototype.hasOwnProperty, __export2 = (target, all) => {
+      for (var name in all)
+        __defProp2(target, name, { get: all[name], enumerable: !0 });
+    }, __copyProps2 = (to, from, except, desc) => {
+      if (from && typeof from == "object" || typeof from == "function")
+        for (let key of __getOwnPropNames2(from))
+          !__hasOwnProp2.call(to, key) && key !== except && __defProp2(to, key, { get: () => from[key], enumerable: !(desc = __getOwnPropDesc2(from, key)) || desc.enumerable });
+      return to;
+    }, __toCommonJS2 = (mod) => __copyProps2(__defProp2({}, "__esModule", { value: !0 }), mod), websocket_exports = {};
+    __export2(websocket_exports, {
+      experimental_upgradeWebSocket: () => experimental_upgradeWebSocket2,
+      upgradeWebSocket: () => upgradeWebSocket2
+    });
+    module2.exports = __toCommonJS2(websocket_exports);
+    var import_get_context = require_get_context(), DEFAULT_MAX_PAYLOAD = 256 * 1024;
+    async function loadWebSocketServer() {
+      try {
+        return (await Promise.resolve().then(() => (init_wrapper(), wrapper_exports))).WebSocketServer;
+      } catch {
+        throw new Error(
+          'The "ws" package is required for upgradeWebSocket(). Install it with: npm install ws'
+        );
+      }
+    }
+    async function upgradeWebSocket2(handler, options = {}) {
+      let ctx = (0, import_get_context.getContext)();
+      if (typeof ctx.upgradeWebSocket != "function")
+        throw new Error(
+          "upgradeWebSocket is not available in the current runtime environment. This feature requires a Vercel runtime that supports WebSocket upgrades."
+        );
+      let WebSocketServer2 = await loadWebSocketServer(), { req, socket, head } = ctx.upgradeWebSocket(), wss2 = new WebSocketServer2({
+        noServer: !0,
+        maxPayload: options.maxPayload ?? DEFAULT_MAX_PAYLOAD
+      }), ws = await new Promise((resolve, reject) => {
+        let cleanup = () => {
+          socket.removeListener("error", onError), socket.removeListener("close", onClose);
+        }, rejectUpgrade = (err) => {
+          if (cleanup(), err instanceof Error) {
+            reject(err);
+            return;
+          }
+          let error = new Error("WebSocket upgrade failed");
+          error.cause = err, reject(error);
+        }, resolveUpgrade = (ws2) => {
+          cleanup(), resolve(ws2);
+        }, onError = (err) => rejectUpgrade(err), onClose = () => rejectUpgrade(
+          new Error("socket closed before the WebSocket upgrade completed")
+        );
+        socket.once("error", onError), socket.once("close", onClose);
+        try {
+          wss2.handleUpgrade(req, socket, head, resolveUpgrade);
+        } catch (err) {
+          rejectUpgrade(err);
+        }
+      });
+      try {
+        await handler(ws);
+      } catch (err) {
+        throw ws.close(1011, "WebSocket handler failed"), err;
+      }
+      return new Response(null, { status: 204 });
+    }
+    var experimental_upgradeWebSocket2 = upgradeWebSocket2;
+  }
+});
+
+// node_modules/@vercel/oidc/dist/until-aborted.js
+var require_until_aborted = __commonJS({
+  "node_modules/@vercel/oidc/dist/until-aborted.js"(exports2, module2) {
+    "use strict";
+    var __defProp2 = Object.defineProperty, __getOwnPropDesc2 = Object.getOwnPropertyDescriptor, __getOwnPropNames2 = Object.getOwnPropertyNames, __hasOwnProp2 = Object.prototype.hasOwnProperty, __export2 = (target, all) => {
+      for (var name in all)
+        __defProp2(target, name, { get: all[name], enumerable: !0 });
+    }, __copyProps2 = (to, from, except, desc) => {
+      if (from && typeof from == "object" || typeof from == "function")
+        for (let key of __getOwnPropNames2(from))
+          !__hasOwnProp2.call(to, key) && key !== except && __defProp2(to, key, { get: () => from[key], enumerable: !(desc = __getOwnPropDesc2(from, key)) || desc.enumerable });
+      return to;
+    }, __toCommonJS2 = (mod) => __copyProps2(__defProp2({}, "__esModule", { value: !0 }), mod), until_aborted_exports = {};
+    __export2(until_aborted_exports, {
+      untilAborted: () => untilAborted
+    });
+    module2.exports = __toCommonJS2(until_aborted_exports);
+    function untilAborted(promise, signal) {
+      return new Promise((resolve, reject) => {
+        let onAbort = () => reject(signal.reason);
+        if (signal.aborted) {
+          onAbort();
+          return;
+        }
+        signal.addEventListener("abort", onAbort, { once: !0 }), promise.then(
+          (value) => {
+            signal.removeEventListener("abort", onAbort), resolve(value);
+          },
+          (error) => {
+            signal.removeEventListener("abort", onAbort), reject(error);
+          }
+        );
+      });
+    }
+  }
+});
+
+// node_modules/@vercel/oidc/dist/version.js
+var require_version2 = __commonJS({
+  "node_modules/@vercel/oidc/dist/version.js"(exports2, module2) {
+    "use strict";
+    var __defProp2 = Object.defineProperty, __getOwnPropDesc2 = Object.getOwnPropertyDescriptor, __getOwnPropNames2 = Object.getOwnPropertyNames, __hasOwnProp2 = Object.prototype.hasOwnProperty, __export2 = (target, all) => {
+      for (var name in all)
+        __defProp2(target, name, { get: all[name], enumerable: !0 });
+    }, __copyProps2 = (to, from, except, desc) => {
+      if (from && typeof from == "object" || typeof from == "function")
+        for (let key of __getOwnPropNames2(from))
+          !__hasOwnProp2.call(to, key) && key !== except && __defProp2(to, key, { get: () => from[key], enumerable: !(desc = __getOwnPropDesc2(from, key)) || desc.enumerable });
+      return to;
+    }, __toCommonJS2 = (mod) => __copyProps2(__defProp2({}, "__esModule", { value: !0 }), mod), version_exports = {};
+    __export2(version_exports, {
+      version: () => version
+    });
+    module2.exports = __toCommonJS2(version_exports);
+    var version = "6.0.8";
+  }
+});
+
+// node_modules/@vercel/oidc/dist/exchange-vercel-oidc-token.js
+var require_exchange_vercel_oidc_token = __commonJS({
+  "node_modules/@vercel/oidc/dist/exchange-vercel-oidc-token.js"(exports2, module2) {
+    "use strict";
+    var __defProp2 = Object.defineProperty, __getOwnPropDesc2 = Object.getOwnPropertyDescriptor, __getOwnPropNames2 = Object.getOwnPropertyNames, __hasOwnProp2 = Object.prototype.hasOwnProperty, __export2 = (target, all) => {
+      for (var name in all)
+        __defProp2(target, name, { get: all[name], enumerable: !0 });
+    }, __copyProps2 = (to, from, except, desc) => {
+      if (from && typeof from == "object" || typeof from == "function")
+        for (let key of __getOwnPropNames2(from))
+          !__hasOwnProp2.call(to, key) && key !== except && __defProp2(to, key, { get: () => from[key], enumerable: !(desc = __getOwnPropDesc2(from, key)) || desc.enumerable });
+      return to;
+    }, __toCommonJS2 = (mod) => __copyProps2(__defProp2({}, "__esModule", { value: !0 }), mod), exchange_vercel_oidc_token_exports = {};
+    __export2(exchange_vercel_oidc_token_exports, {
+      exchangePlatformVercelOidcToken: () => exchangePlatformVercelOidcToken,
+      exchangeVercelOidcToken: () => exchangeVercelOidcToken2
+    });
+    module2.exports = __toCommonJS2(exchange_vercel_oidc_token_exports);
+    var import_until_aborted = require_until_aborted(), import_version = require_version2(), TokenCache = class {
+      constructor(maxEntries) {
+        this.maxEntries = maxEntries, this.entries = /* @__PURE__ */ new Map();
+      }
+      /**
+       * Returns the entry for the key when present and unexpired, refreshing its
+       * recency for LRU eviction. Expired entries are removed on access.
+       */
+      get(key) {
+        let entry = this.entries.get(key);
+        if (entry !== void 0) {
+          if (entry.expiresAt <= Date.now()) {
+            this.entries.delete(key);
+            return;
+          }
+          return this.entries.delete(key), this.entries.set(key, entry), entry;
+        }
+      }
+      /**
+       * Stores an entry under the key and evicts the least-recently-used entries
+       * once the cache exceeds its size limit.
+       */
+      set(key, entry) {
+        for (this.entries.delete(key), this.entries.set(key, entry); this.entries.size > this.maxEntries; ) {
+          let oldest = this.entries.keys().next().value;
+          if (oldest === void 0)
+            break;
+          this.entries.delete(oldest);
+        }
+      }
+    }, MAX_CACHE_ENTRIES = 1e3, tokenCache = new TokenCache(MAX_CACHE_ENTRIES);
+    async function getCacheKey(source, options) {
+      let input = JSON.stringify([source, options.audience, options.jti]), digest = await crypto.subtle.digest(
+        "SHA-256",
+        new TextEncoder().encode(input)
+      );
+      return Array.from(new Uint8Array(digest)).map((byte) => byte.toString(16).padStart(2, "0")).join("");
+    }
+    var REFRESH_MARGIN_MS = 3600 * 1e3, REFRESH_JITTER_MS = 300 * 1e3, MIN_REMAINING_MS = 300 * 1e3, RATE_LIMIT_RETRIES = 3, RETRY_DELAY_MS = 3500, RETRY_JITTER_MS = 1500, REFRESH_RETRY_DELAY_MS = 5e3, MAX_REFRESH_RETRY_DELAY_MS = 3e4, inFlight = /* @__PURE__ */ new Map();
+    async function exchangeVercelOidcToken2(options) {
+      return exchange(options, void 0, 0);
+    }
+    async function exchangePlatformVercelOidcToken(options) {
+      return exchange(
+        options,
+        readPlatformToken(options.token),
+        Math.max(MIN_REMAINING_MS, options.expirationBufferMs ?? 0)
+      );
+    }
+    function readPlatformToken(token) {
+      try {
+        let payload = token.split(".")[1].replace(/-/g, "+").replace(/_/g, "/"), { iat, nbf, exp, ...claims } = JSON.parse(atob(payload));
+        if (typeof exp == "number")
+          return { claims: JSON.stringify(claims), expiresAt: exp * 1e3 };
+      } catch {
+      }
+    }
+    async function exchange(options, platform, minRemainingMs) {
+      if (options.signal?.aborted)
+        throw options.signal.reason;
+      let cacheKey = await getCacheKey(
+        platform === void 0 ? `token:${options.token}` : `claims:${platform.claims}`,
+        options
+      ), cached = options.skipCache ? void 0 : tokenCache.get(cacheKey);
+      if (cached !== void 0) {
+        if (platform === void 0 || cached.expiresAt >= platform.expiresAt)
+          return cached.token;
+        let now = Date.now();
+        if (cached.expiresAt - now >= minRemainingMs)
+          return now >= cached.refreshAt && exchangeShared(cacheKey, options), cached.token;
+      }
+      let request = exchangeShared(cacheKey, options);
+      return options.signal ? (0, import_until_aborted.untilAborted)(request, options.signal) : request;
+    }
+    function exchangeShared(cacheKey, options) {
+      let request = inFlight.get(cacheKey);
+      return request === void 0 && (request = requestExchange(options).then(
+        ({ token, expiry }) => {
+          let expiresAt = (expiry ?? 0) * 1e3;
+          if (expiresAt > Date.now()) {
+            let refreshAt = expiresAt - REFRESH_MARGIN_MS - Math.random() * REFRESH_JITTER_MS;
+            tokenCache.set(cacheKey, {
+              token,
+              expiresAt,
+              refreshAt,
+              failures: 0
+            });
+          }
+          return token;
+        },
+        (error) => {
+          let cached = tokenCache.get(cacheKey);
+          throw cached !== void 0 && (cached.failures += 1, cached.refreshAt = Date.now() + getRefreshRetryDelayMs(cached.failures)), error;
+        }
+      ).finally(() => {
+        inFlight.delete(cacheKey);
+      }), request.catch(() => {
+      }), inFlight.set(cacheKey, request)), request;
+    }
+    function getRefreshRetryDelayMs(failures) {
+      return Math.min(
+        REFRESH_RETRY_DELAY_MS * 2 ** (failures - 1),
+        MAX_REFRESH_RETRY_DELAY_MS
+      ) * (0.5 + Math.random());
+    }
+    async function requestExchange(options) {
+      for (let attempt = 0; ; attempt++) {
+        let response = await fetch("https://oidc.vercel.com/~token", {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+            Accept: "application/json",
+            "User-Agent": `@vercel/oidc@${import_version.version}`
+          },
+          body: JSON.stringify({
+            token: options.token,
+            aud: options.audience,
+            ...options.jti ? { jti: options.jti } : void 0
+          })
+        });
+        if (response.status === 429 && attempt < RATE_LIMIT_RETRIES) {
+          await response.body?.cancel().catch(() => {
+          });
+          let delay = RETRY_DELAY_MS + Math.random() * RETRY_JITTER_MS;
+          await new Promise((resolve) => setTimeout(resolve, delay));
+          continue;
+        }
+        if (!response.ok)
+          throw new Error(
+            `Failed to exchange token: ${await readErrorMessage(response)}`
+          );
+        let data;
+        try {
+          data = await response.json();
+        } catch {
+          throw new Error("Failed to exchange token: response was not valid JSON");
+        }
+        if (!data || typeof data != "object" || !("token" in data) || typeof data.token != "string")
+          throw new Error(
+            "Failed to exchange token: response did not contain a token"
+          );
+        let expiry = "expiry" in data && typeof data.expiry == "number" ? data.expiry : void 0;
+        return { token: data.token, expiry };
+      }
+    }
+    async function readErrorMessage(response) {
+      try {
+        let data = await response.json();
+        if (data && typeof data == "object" && "error" in data && typeof data.error == "string")
+          return data.error;
+      } catch {
+      }
+      return response.statusText || `HTTP ${response.status}`;
+    }
+  }
+});
+
+// node_modules/@vercel/oidc/dist/get-context.js
+var require_get_context2 = __commonJS({
+  "node_modules/@vercel/oidc/dist/get-context.js"(exports2, module2) {
+    "use strict";
+    var __defProp2 = Object.defineProperty, __getOwnPropDesc2 = Object.getOwnPropertyDescriptor, __getOwnPropNames2 = Object.getOwnPropertyNames, __hasOwnProp2 = Object.prototype.hasOwnProperty, __export2 = (target, all) => {
+      for (var name in all)
+        __defProp2(target, name, { get: all[name], enumerable: !0 });
+    }, __copyProps2 = (to, from, except, desc) => {
+      if (from && typeof from == "object" || typeof from == "function")
+        for (let key of __getOwnPropNames2(from))
+          !__hasOwnProp2.call(to, key) && key !== except && __defProp2(to, key, { get: () => from[key], enumerable: !(desc = __getOwnPropDesc2(from, key)) || desc.enumerable });
+      return to;
+    }, __toCommonJS2 = (mod) => __copyProps2(__defProp2({}, "__esModule", { value: !0 }), mod), get_context_exports = {};
+    __export2(get_context_exports, {
+      SYMBOL_FOR_REQ_CONTEXT: () => SYMBOL_FOR_REQ_CONTEXT,
+      getContext: () => getContext2
+    });
+    module2.exports = __toCommonJS2(get_context_exports);
+    var SYMBOL_FOR_REQ_CONTEXT = /* @__PURE__ */ Symbol.for("@vercel/request-context");
+    function getContext2() {
+      return globalThis[SYMBOL_FOR_REQ_CONTEXT]?.get?.() ?? {};
+    }
+  }
+});
+
+// node_modules/@vercel/oidc/dist/get-vercel-oidc-token-sync.js
+var require_get_vercel_oidc_token_sync = __commonJS({
+  "node_modules/@vercel/oidc/dist/get-vercel-oidc-token-sync.js"(exports2, module2) {
+    "use strict";
+    var __defProp2 = Object.defineProperty, __getOwnPropDesc2 = Object.getOwnPropertyDescriptor, __getOwnPropNames2 = Object.getOwnPropertyNames, __hasOwnProp2 = Object.prototype.hasOwnProperty, __export2 = (target, all) => {
+      for (var name in all)
+        __defProp2(target, name, { get: all[name], enumerable: !0 });
+    }, __copyProps2 = (to, from, except, desc) => {
+      if (from && typeof from == "object" || typeof from == "function")
+        for (let key of __getOwnPropNames2(from))
+          !__hasOwnProp2.call(to, key) && key !== except && __defProp2(to, key, { get: () => from[key], enumerable: !(desc = __getOwnPropDesc2(from, key)) || desc.enumerable });
+      return to;
+    }, __toCommonJS2 = (mod) => __copyProps2(__defProp2({}, "__esModule", { value: !0 }), mod), get_vercel_oidc_token_sync_exports = {};
+    __export2(get_vercel_oidc_token_sync_exports, {
+      getVercelOidcTokenSync: () => getVercelOidcTokenSync2
+    });
+    module2.exports = __toCommonJS2(get_vercel_oidc_token_sync_exports);
+    var import_get_context = require_get_context2();
+    function getVercelOidcTokenSync2() {
+      let token = (0, import_get_context.getContext)().headers?.["x-vercel-oidc-token"] ?? process.env.VERCEL_OIDC_TOKEN;
+      if (!token)
+        throw new Error(
+          "The 'x-vercel-oidc-token' header is missing from the request."
+        );
+      return token;
+    }
+  }
+});
+
+// node_modules/@vercel/oidc/dist/token-error.js
+var require_token_error = __commonJS({
+  "node_modules/@vercel/oidc/dist/token-error.js"(exports2, module2) {
+    "use strict";
+    var __defProp2 = Object.defineProperty, __getOwnPropDesc2 = Object.getOwnPropertyDescriptor, __getOwnPropNames2 = Object.getOwnPropertyNames, __hasOwnProp2 = Object.prototype.hasOwnProperty, __export2 = (target, all) => {
+      for (var name in all)
+        __defProp2(target, name, { get: all[name], enumerable: !0 });
+    }, __copyProps2 = (to, from, except, desc) => {
+      if (from && typeof from == "object" || typeof from == "function")
+        for (let key of __getOwnPropNames2(from))
+          !__hasOwnProp2.call(to, key) && key !== except && __defProp2(to, key, { get: () => from[key], enumerable: !(desc = __getOwnPropDesc2(from, key)) || desc.enumerable });
+      return to;
+    }, __toCommonJS2 = (mod) => __copyProps2(__defProp2({}, "__esModule", { value: !0 }), mod), token_error_exports = {};
+    __export2(token_error_exports, {
+      VercelOidcTokenError: () => VercelOidcTokenError
+    });
+    module2.exports = __toCommonJS2(token_error_exports);
+    var VercelOidcTokenError = class extends Error {
+      constructor(message, cause) {
+        super(message), this.name = "VercelOidcTokenError", this.cause = cause;
+      }
+      toString() {
+        return this.cause ? `${this.name}: ${this.message}: ${this.cause}` : `${this.name}: ${this.message}`;
+      }
+    };
+  }
+});
+
+// node_modules/@vercel/cli-exec/dist/errors.js
+var require_errors3 = __commonJS({
+  "node_modules/@vercel/cli-exec/dist/errors.js"(exports2, module2) {
+    "use strict";
+    var __defProp2 = Object.defineProperty, __getOwnPropDesc2 = Object.getOwnPropertyDescriptor, __getOwnPropNames2 = Object.getOwnPropertyNames, __hasOwnProp2 = Object.prototype.hasOwnProperty, __export2 = (target, all) => {
+      for (var name in all)
+        __defProp2(target, name, { get: all[name], enumerable: !0 });
+    }, __copyProps2 = (to, from, except, desc) => {
+      if (from && typeof from == "object" || typeof from == "function")
+        for (let key of __getOwnPropNames2(from))
+          !__hasOwnProp2.call(to, key) && key !== except && __defProp2(to, key, { get: () => from[key], enumerable: !(desc = __getOwnPropDesc2(from, key)) || desc.enumerable });
+      return to;
+    }, __toCommonJS2 = (mod) => __copyProps2(__defProp2({}, "__esModule", { value: !0 }), mod), errors_exports = {};
+    __export2(errors_exports, {
+      VercelCliError: () => VercelCliError2,
+      assertValidCwd: () => assertValidCwd,
+      getCliNotFoundMessage: () => getCliNotFoundMessage,
+      toVercelCliError: () => toVercelCliError
+    });
+    module2.exports = __toCommonJS2(errors_exports);
+    var import_promises = require("node:fs/promises"), VercelCliError2 = class extends Error {
+      constructor(options) {
+        super(options.message), this.name = "VercelCliError", this.code = options.code, this.invocation = options.invocation, this.stdout = options.stdout, this.stderr = options.stderr, this.exitCode = options.exitCode, options.cause !== void 0 && (this.cause = options.cause);
+      }
+    };
+    function getCliNotFoundMessage(diagnostics) {
+      let details = [], { localBinSearch } = diagnostics;
+      localBinSearch.stopReason === "project-root-marker" ? details.push(
+        `Local bin lookup stopped at ${JSON.stringify(localBinSearch.stoppedAt)} (${JSON.stringify(localBinSearch.markerPath)}).`
+      ) : localBinSearch.stopReason === "filesystem-root" && details.push(
+        `No project root marker was found from ${JSON.stringify(localBinSearch.searchRoot)}; local bin lookup reached the filesystem root.`
+      );
+      for (let skippedNodeModules of localBinSearch.skippedNodeModules)
+        details.push(
+          `Skipped ${JSON.stringify(skippedNodeModules.directory)}: ${skippedNodeModules.reason}.`
+        );
+      for (let skippedLocalBin of diagnostics.skippedLocalBins)
+        details.push(
+          `Skipped ${JSON.stringify(skippedLocalBin.candidate)}: ${skippedLocalBin.reason}.`
+        );
+      return details.length === 0 ? "Unable to find a usable Vercel CLI installation." : ["Unable to find a usable Vercel CLI installation.", ...details].join(
+        `
+`
+      );
+    }
+    async function assertValidCwd(cwd) {
+      try {
+        if (!(await (0, import_promises.stat)(cwd)).isDirectory())
+          throw new Error("not a directory");
+      } catch {
+        throw new VercelCliError2({
+          code: "VERCEL_CLI_INVALID_CWD",
+          message: `Working directory ${JSON.stringify(cwd)} does not exist or is not a directory.`
+        });
+      }
+    }
+    function toVercelCliError(invocation, error) {
+      if (typeof error == "object" && error !== null) {
+        let execaError = error;
+        if (execaError.code === "ENOENT")
+          return new VercelCliError2({
+            code: "VERCEL_CLI_NOT_FOUND",
+            message: `Unable to find Vercel CLI command ${JSON.stringify(invocation.command)}.`,
+            invocation,
+            cause: error
+          });
+        if (execaError.code === "EACCES" || execaError.code === "EPERM")
+          return new VercelCliError2({
+            code: "VERCEL_CLI_PERMISSION_DENIED",
+            message: `Permission denied while executing Vercel CLI command ${JSON.stringify(invocation.command)}.`,
+            invocation,
+            cause: error
+          });
+        if (execaError.timedOut)
+          return new VercelCliError2({
+            code: "VERCEL_CLI_TIMED_OUT",
+            message: `Timed out while executing Vercel CLI command ${JSON.stringify(invocation.command)}.`,
+            invocation,
+            stdout: execaError.stdout,
+            stderr: execaError.stderr,
+            cause: error
+          });
+        if (execaError.isCanceled)
+          return new VercelCliError2({
+            code: "VERCEL_CLI_CANCELED",
+            message: `Canceled while executing Vercel CLI command ${JSON.stringify(invocation.command)}.`,
+            invocation,
+            stdout: execaError.stdout,
+            stderr: execaError.stderr,
+            cause: error
+          });
+        if (execaError.signal)
+          return new VercelCliError2({
+            code: "VERCEL_CLI_SIGNALED",
+            message: `Vercel CLI command ${JSON.stringify(invocation.command)} exited due to signal ${execaError.signal}.`,
+            invocation,
+            stdout: execaError.stdout,
+            stderr: execaError.stderr,
+            cause: error
+          });
+        if (typeof execaError.exitCode == "number")
+          return new VercelCliError2({
+            code: "VERCEL_CLI_ERRORED",
+            message: execaError.shortMessage ?? execaError.message ?? `Vercel CLI command ${JSON.stringify(invocation.command)} exited with code ${execaError.exitCode}.`,
+            invocation,
+            stdout: execaError.stdout,
+            stderr: execaError.stderr,
+            exitCode: execaError.exitCode,
+            cause: error
+          });
+      }
+      return new VercelCliError2({
+        code: "VERCEL_CLI_EXEC_FAILED",
+        message: `Could not execute Vercel CLI command ${JSON.stringify(invocation.command)}.`,
+        invocation,
+        cause: error
+      });
+    }
+  }
+});
+
+// node_modules/isexe/windows.js
+var require_windows = __commonJS({
+  "node_modules/isexe/windows.js"(exports2, module2) {
+    module2.exports = isexe;
+    isexe.sync = sync;
+    var fs3 = require("fs");
+    function checkPathExt(path3, options) {
+      var pathext = options.pathExt !== void 0 ? options.pathExt : process.env.PATHEXT;
+      if (!pathext || (pathext = pathext.split(";"), pathext.indexOf("") !== -1))
+        return !0;
+      for (var i = 0; i < pathext.length; i++) {
+        var p = pathext[i].toLowerCase();
+        if (p && path3.substr(-p.length).toLowerCase() === p)
+          return !0;
+      }
+      return !1;
+    }
+    function checkStat(stat, path3, options) {
+      return !stat.isSymbolicLink() && !stat.isFile() ? !1 : checkPathExt(path3, options);
+    }
+    function isexe(path3, options, cb) {
+      fs3.stat(path3, function(er, stat) {
+        cb(er, er ? !1 : checkStat(stat, path3, options));
+      });
+    }
+    function sync(path3, options) {
+      return checkStat(fs3.statSync(path3), path3, options);
+    }
+  }
+});
+
+// node_modules/isexe/mode.js
+var require_mode = __commonJS({
+  "node_modules/isexe/mode.js"(exports2, module2) {
+    module2.exports = isexe;
+    isexe.sync = sync;
+    var fs3 = require("fs");
+    function isexe(path3, options, cb) {
+      fs3.stat(path3, function(er, stat) {
+        cb(er, er ? !1 : checkStat(stat, options));
+      });
+    }
+    function sync(path3, options) {
+      return checkStat(fs3.statSync(path3), options);
+    }
+    function checkStat(stat, options) {
+      return stat.isFile() && checkMode(stat, options);
+    }
+    function checkMode(stat, options) {
+      var mod = stat.mode, uid = stat.uid, gid = stat.gid, myUid = options.uid !== void 0 ? options.uid : process.getuid && process.getuid(), myGid = options.gid !== void 0 ? options.gid : process.getgid && process.getgid(), u = parseInt("100", 8), g2 = parseInt("010", 8), o = parseInt("001", 8), ug = u | g2, ret = mod & o || mod & g2 && gid === myGid || mod & u && uid === myUid || mod & ug && myUid === 0;
+      return ret;
+    }
+  }
+});
+
+// node_modules/isexe/index.js
+var require_isexe = __commonJS({
+  "node_modules/isexe/index.js"(exports2, module2) {
+    var fs3 = require("fs"), core;
+    process.platform === "win32" || global.TESTING_WINDOWS ? core = require_windows() : core = require_mode();
+    module2.exports = isexe;
+    isexe.sync = sync;
+    function isexe(path3, options, cb) {
+      if (typeof options == "function" && (cb = options, options = {}), !cb) {
+        if (typeof Promise != "function")
+          throw new TypeError("callback not provided");
+        return new Promise(function(resolve, reject) {
+          isexe(path3, options || {}, function(er, is) {
+            er ? reject(er) : resolve(is);
+          });
+        });
+      }
+      core(path3, options || {}, function(er, is) {
+        er && (er.code === "EACCES" || options && options.ignoreErrors) && (er = null, is = !1), cb(er, is);
+      });
+    }
+    function sync(path3, options) {
+      try {
+        return core.sync(path3, options || {});
+      } catch (er) {
+        if (options && options.ignoreErrors || er.code === "EACCES")
+          return !1;
+        throw er;
+      }
+    }
+  }
+});
+
+// node_modules/which/which.js
+var require_which = __commonJS({
+  "node_modules/which/which.js"(exports2, module2) {
+    var isWindows = process.platform === "win32" || process.env.OSTYPE === "cygwin" || process.env.OSTYPE === "msys", path3 = require("path"), COLON = isWindows ? ";" : ":", isexe = require_isexe(), getNotFoundError = (cmd) => Object.assign(new Error(`not found: ${cmd}`), { code: "ENOENT" }), getPathInfo = (cmd, opt) => {
+      let colon = opt.colon || COLON, pathEnv = cmd.match(/\//) || isWindows && cmd.match(/\\/) ? [""] : [
+        // windows always checks the cwd first
+        ...isWindows ? [process.cwd()] : [],
+        ...(opt.path || process.env.PATH || /* istanbul ignore next: very unusual */
+        "").split(colon)
+      ], pathExtExe = isWindows ? opt.pathExt || process.env.PATHEXT || ".EXE;.CMD;.BAT;.COM" : "", pathExt = isWindows ? pathExtExe.split(colon) : [""];
+      return isWindows && cmd.indexOf(".") !== -1 && pathExt[0] !== "" && pathExt.unshift(""), {
+        pathEnv,
+        pathExt,
+        pathExtExe
+      };
+    }, which = (cmd, opt, cb) => {
+      typeof opt == "function" && (cb = opt, opt = {}), opt || (opt = {});
+      let { pathEnv, pathExt, pathExtExe } = getPathInfo(cmd, opt), found = [], step = (i) => new Promise((resolve, reject) => {
+        if (i === pathEnv.length)
+          return opt.all && found.length ? resolve(found) : reject(getNotFoundError(cmd));
+        let ppRaw = pathEnv[i], pathPart = /^".*"$/.test(ppRaw) ? ppRaw.slice(1, -1) : ppRaw, pCmd = path3.join(pathPart, cmd), p = !pathPart && /^\.[\\\/]/.test(cmd) ? cmd.slice(0, 2) + pCmd : pCmd;
+        resolve(subStep(p, i, 0));
+      }), subStep = (p, i, ii) => new Promise((resolve, reject) => {
+        if (ii === pathExt.length)
+          return resolve(step(i + 1));
+        let ext = pathExt[ii];
+        isexe(p + ext, { pathExt: pathExtExe }, (er, is) => {
+          if (!er && is)
+            if (opt.all)
+              found.push(p + ext);
+            else
+              return resolve(p + ext);
+          return resolve(subStep(p, i, ii + 1));
+        });
+      });
+      return cb ? step(0).then((res) => cb(null, res), cb) : step(0);
+    }, whichSync = (cmd, opt) => {
+      opt = opt || {};
+      let { pathEnv, pathExt, pathExtExe } = getPathInfo(cmd, opt), found = [];
+      for (let i = 0; i < pathEnv.length; i++) {
+        let ppRaw = pathEnv[i], pathPart = /^".*"$/.test(ppRaw) ? ppRaw.slice(1, -1) : ppRaw, pCmd = path3.join(pathPart, cmd), p = !pathPart && /^\.[\\\/]/.test(cmd) ? cmd.slice(0, 2) + pCmd : pCmd;
+        for (let j = 0; j < pathExt.length; j++) {
+          let cur = p + pathExt[j];
+          try {
+            if (isexe.sync(cur, { pathExt: pathExtExe }))
+              if (opt.all)
+                found.push(cur);
+              else
+                return cur;
+          } catch {
+          }
+        }
+      }
+      if (opt.all && found.length)
+        return found;
+      if (opt.nothrow)
+        return null;
+      throw getNotFoundError(cmd);
+    };
+    module2.exports = which;
+    which.sync = whichSync;
+  }
+});
+
+// node_modules/path-key/index.js
+var require_path_key = __commonJS({
+  "node_modules/path-key/index.js"(exports2, module2) {
+    "use strict";
+    var pathKey = (options = {}) => {
+      let environment = options.env || process.env;
+      return (options.platform || process.platform) !== "win32" ? "PATH" : Object.keys(environment).reverse().find((key) => key.toUpperCase() === "PATH") || "Path";
+    };
+    module2.exports = pathKey;
+    module2.exports.default = pathKey;
+  }
+});
+
+// node_modules/cross-spawn/lib/util/resolveCommand.js
+var require_resolveCommand = __commonJS({
+  "node_modules/cross-spawn/lib/util/resolveCommand.js"(exports2, module2) {
+    "use strict";
+    var path3 = require("path"), which = require_which(), getPathKey = require_path_key();
+    function getPathExt(env) {
+      let key = Object.keys(env).find((name) => name.toUpperCase() === "PATHEXT");
+      return key ? env[key] : void 0;
+    }
+    function resolveCommandAttempt(parsed, withoutPathExt) {
+      let env = parsed.options.env || process.env, cwd = process.cwd(), hasCustomCwd = parsed.options.cwd != null, shouldSwitchCwd = hasCustomCwd && process.chdir !== void 0 && !process.chdir.disabled;
+      if (shouldSwitchCwd)
+        try {
+          process.chdir(parsed.options.cwd);
+        } catch {
+        }
+      let resolved;
+      try {
+        resolved = which.sync(parsed.command, {
+          path: env[getPathKey({ env })],
+          pathExt: withoutPathExt ? path3.delimiter : getPathExt(env)
+        });
+      } catch {
+      } finally {
+        shouldSwitchCwd && process.chdir(cwd);
+      }
+      return resolved && (resolved = path3.resolve(hasCustomCwd ? parsed.options.cwd : "", resolved)), resolved;
+    }
+    function resolveCommand(parsed) {
+      return resolveCommandAttempt(parsed) || resolveCommandAttempt(parsed, !0);
+    }
+    module2.exports = resolveCommand;
+  }
+});
+
+// node_modules/cross-spawn/lib/util/escape.js
+var require_escape = __commonJS({
+  "node_modules/cross-spawn/lib/util/escape.js"(exports2, module2) {
+    "use strict";
+    var metaCharsRegExp = /([()\][!^"`<>&|;, *?])/g, lineBreakRegExp = /[\r\n]/;
+    function assertNoLineBreaks(arg) {
+      if (lineBreakRegExp.test(arg))
+        throw new TypeError("The command and its arguments cannot contain line breaks when executed through cmd.exe");
+    }
+    function escapePercent(arg) {
+      return arg.replace(/%/g, "%%cd:~,%");
+    }
+    function quoteArgument(arg, escapedQuote) {
+      let quoted = '"', backslashes = 0;
+      for (let char of arg) {
+        if (char === "\\") {
+          backslashes += 1;
+          continue;
+        }
+        char === '"' ? quoted += "\\".repeat(backslashes * 2) + escapedQuote : quoted += "\\".repeat(backslashes) + char, backslashes = 0;
+      }
+      return `${quoted}${"\\".repeat(backslashes * 2)}"`;
+    }
+    function escapeCommand(arg) {
+      return assertNoLineBreaks(arg), `"${escapePercent(arg)}"`;
+    }
+    function escapeArgument(arg) {
+      return arg = `${arg}`, assertNoLineBreaks(arg), arg = quoteArgument(arg, '\\"'), arg = escapePercent(arg.replace(metaCharsRegExp, "^$1")), arg;
+    }
+    function escapeBatchCommand(arg) {
+      return assertNoLineBreaks(arg), `"${escapePercent(arg)}"`;
+    }
+    function escapeBatchArgument(arg) {
+      return arg = `${arg}`, assertNoLineBreaks(arg), escapePercent(quoteArgument(arg, '""'));
+    }
+    module2.exports.command = escapeCommand;
+    module2.exports.argument = escapeArgument;
+    module2.exports.batchCommand = escapeBatchCommand;
+    module2.exports.batchArgument = escapeBatchArgument;
+  }
+});
+
+// node_modules/shebang-regex/index.js
+var require_shebang_regex = __commonJS({
+  "node_modules/shebang-regex/index.js"(exports2, module2) {
+    "use strict";
+    module2.exports = /^#!(.*)/;
+  }
+});
+
+// node_modules/shebang-command/index.js
+var require_shebang_command = __commonJS({
+  "node_modules/shebang-command/index.js"(exports2, module2) {
+    "use strict";
+    var shebangRegex = require_shebang_regex();
+    module2.exports = (string = "") => {
+      let match = string.match(shebangRegex);
+      if (!match)
+        return null;
+      let [path3, argument] = match[0].replace(/#! ?/, "").split(" "), binary = path3.split("/").pop();
+      return binary === "env" ? argument : argument ? `${binary} ${argument}` : binary;
+    };
+  }
+});
+
+// node_modules/cross-spawn/lib/util/readShebang.js
+var require_readShebang = __commonJS({
+  "node_modules/cross-spawn/lib/util/readShebang.js"(exports2, module2) {
+    "use strict";
+    var fs3 = require("fs"), shebangCommand = require_shebang_command();
+    function readShebang(command) {
+      let buffer = Buffer.alloc(150), fd;
+      try {
+        fd = fs3.openSync(command, "r"), fs3.readSync(fd, buffer, 0, 150, 0);
+      } catch {
+      } finally {
+        if (fd !== void 0)
+          try {
+            fs3.closeSync(fd);
+          } catch {
+          }
+      }
+      return shebangCommand(buffer.toString());
+    }
+    module2.exports = readShebang;
+  }
+});
+
+// node_modules/cross-spawn/lib/parse.js
+var require_parse = __commonJS({
+  "node_modules/cross-spawn/lib/parse.js"(exports2, module2) {
+    "use strict";
+    var path3 = require("path"), resolveCommand = require_resolveCommand(), escape = require_escape(), readShebang = require_readShebang(), isWin = process.platform === "win32", isExecutableRegExp = /\.(?:com|exe)$/i, isBatchFileRegExp = /\.(?:bat|cmd)$/i, trailingDotsAndSpacesRegExp = /[.\s]+$/;
+    function detectShebang(parsed) {
+      parsed.file = resolveCommand(parsed);
+      let shebang = parsed.file && readShebang(parsed.file);
+      return shebang ? (parsed.args.unshift(parsed.file), parsed.command = shebang, resolveCommand(parsed)) : parsed.file;
+    }
+    function isBatchFile(parsed, commandFile) {
+      if (commandFile)
+        return isBatchFileRegExp.test(commandFile.replace(trailingDotsAndSpacesRegExp, ""));
+      let command = parsed.command.replace(trailingDotsAndSpacesRegExp, ""), file = command !== parsed.command ? resolveCommand(Object.assign({}, parsed, { command })) : null;
+      return isBatchFileRegExp.test(file || command);
+    }
+    function parseNonShell(parsed) {
+      if (!isWin)
+        return parsed;
+      parsed.command = parsed.command.replace(/"/g, "");
+      let commandFile = detectShebang(parsed), needsShell = !isExecutableRegExp.test(commandFile);
+      if (parsed.options.forceShell || needsShell) {
+        parsed.command = path3.normalize(parsed.command), isBatchFile(parsed, commandFile) ? (parsed.command = escape.batchCommand(commandFile ? path3.normalize(commandFile) : parsed.command), parsed.args = parsed.args.map((arg) => escape.batchArgument(arg))) : (parsed.command = escape.command(parsed.command), parsed.args = parsed.args.map((arg) => escape.argument(arg)));
+        let shellCommand = [parsed.command].concat(parsed.args).join(" ");
+        parsed.args = ["/d", "/e:on", "/v:off", "/s", "/c", `"${shellCommand}"`], parsed.command = process.env.comspec || "cmd.exe", parsed.options.windowsVerbatimArguments = !0;
+      }
+      return parsed;
+    }
+    function parse(command, args, options) {
+      args && !Array.isArray(args) && (options = args, args = null), args = args ? args.slice(0) : [], options = Object.assign({}, options);
+      let parsed = {
+        command,
+        args,
+        options,
+        file: void 0,
+        original: {
+          command,
+          args
+        }
+      };
+      return options.shell ? parsed : parseNonShell(parsed);
+    }
+    module2.exports = parse;
+  }
+});
+
+// node_modules/cross-spawn/lib/enoent.js
+var require_enoent = __commonJS({
+  "node_modules/cross-spawn/lib/enoent.js"(exports2, module2) {
+    "use strict";
+    var isWin = process.platform === "win32";
+    function notFoundError(original, syscall) {
+      return Object.assign(new Error(`${syscall} ${original.command} ENOENT`), {
+        code: "ENOENT",
+        errno: "ENOENT",
+        syscall: `${syscall} ${original.command}`,
+        path: original.command,
+        spawnargs: original.args
+      });
+    }
+    function hookChildProcess(cp, parsed) {
+      if (!isWin)
+        return;
+      let originalEmit = cp.emit;
+      cp.emit = function(name, arg1) {
+        if (name === "exit") {
+          let err = verifyENOENT(arg1, parsed);
+          if (err)
+            return originalEmit.call(cp, "error", err);
+        }
+        return originalEmit.apply(cp, arguments);
+      };
+    }
+    function verifyENOENT(status, parsed) {
+      return isWin && status === 1 && !parsed.file ? notFoundError(parsed.original, "spawn") : null;
+    }
+    function verifyENOENTSync(status, parsed) {
+      return isWin && status === 1 && !parsed.file ? notFoundError(parsed.original, "spawnSync") : null;
+    }
+    module2.exports = {
+      hookChildProcess,
+      verifyENOENT,
+      verifyENOENTSync,
+      notFoundError
+    };
+  }
+});
+
+// node_modules/cross-spawn/index.js
+var require_cross_spawn = __commonJS({
+  "node_modules/cross-spawn/index.js"(exports2, module2) {
+    "use strict";
+    var cp = require("child_process"), parse = require_parse(), enoent = require_enoent();
+    function spawn(command, args, options) {
+      let parsed = parse(command, args, options), spawned = cp.spawn(parsed.command, parsed.args, parsed.options);
+      return enoent.hookChildProcess(spawned, parsed), spawned;
+    }
+    function spawnSync(command, args, options) {
+      let parsed = parse(command, args, options), result = cp.spawnSync(parsed.command, parsed.args, parsed.options);
+      return result.error = result.error || enoent.verifyENOENTSync(result.status, parsed), result;
+    }
+    module2.exports = spawn;
+    module2.exports.spawn = spawn;
+    module2.exports.sync = spawnSync;
+    module2.exports._parse = parse;
+    module2.exports._enoent = enoent;
+  }
+});
+
+// node_modules/strip-final-newline/index.js
+var require_strip_final_newline = __commonJS({
+  "node_modules/strip-final-newline/index.js"(exports2, module2) {
+    "use strict";
+    module2.exports = (input) => {
+      let LF = typeof input == "string" ? `
+` : 10, CR = typeof input == "string" ? "\r" : 13;
+      return input[input.length - 1] === LF && (input = input.slice(0, input.length - 1)), input[input.length - 1] === CR && (input = input.slice(0, input.length - 1)), input;
+    };
+  }
+});
+
+// node_modules/npm-run-path/index.js
+var require_npm_run_path = __commonJS({
+  "node_modules/npm-run-path/index.js"(exports2, module2) {
+    "use strict";
+    var path3 = require("path"), pathKey = require_path_key(), npmRunPath = (options) => {
+      options = {
+        cwd: process.cwd(),
+        path: process.env[pathKey()],
+        execPath: process.execPath,
+        ...options
+      };
+      let previous, cwdPath = path3.resolve(options.cwd), result = [];
+      for (; previous !== cwdPath; )
+        result.push(path3.join(cwdPath, "node_modules/.bin")), previous = cwdPath, cwdPath = path3.resolve(cwdPath, "..");
+      let execPathDir = path3.resolve(options.cwd, options.execPath, "..");
+      return result.push(execPathDir), result.concat(options.path).join(path3.delimiter);
+    };
+    module2.exports = npmRunPath;
+    module2.exports.default = npmRunPath;
+    module2.exports.env = (options) => {
+      options = {
+        env: process.env,
+        ...options
+      };
+      let env = { ...options.env }, path4 = pathKey({ env });
+      return options.path = env[path4], env[path4] = module2.exports(options), env;
+    };
+  }
+});
+
+// node_modules/mimic-fn/index.js
+var require_mimic_fn = __commonJS({
+  "node_modules/mimic-fn/index.js"(exports2, module2) {
+    "use strict";
+    var mimicFn = (to, from) => {
+      for (let prop of Reflect.ownKeys(from))
+        Object.defineProperty(to, prop, Object.getOwnPropertyDescriptor(from, prop));
+      return to;
+    };
+    module2.exports = mimicFn;
+    module2.exports.default = mimicFn;
+  }
+});
+
+// node_modules/execa/node_modules/onetime/index.js
+var require_onetime = __commonJS({
+  "node_modules/execa/node_modules/onetime/index.js"(exports2, module2) {
+    "use strict";
+    var mimicFn = require_mimic_fn(), calledFunctions = /* @__PURE__ */ new WeakMap(), onetime = (function_, options = {}) => {
+      if (typeof function_ != "function")
+        throw new TypeError("Expected a function");
+      let returnValue, callCount = 0, functionName = function_.displayName || function_.name || "<anonymous>", onetime2 = function(...arguments_) {
+        if (calledFunctions.set(onetime2, ++callCount), callCount === 1)
+          returnValue = function_.apply(this, arguments_), function_ = null;
+        else if (options.throw === !0)
+          throw new Error(`Function \`${functionName}\` can only be called once`);
+        return returnValue;
+      };
+      return mimicFn(onetime2, function_), calledFunctions.set(onetime2, callCount), onetime2;
+    };
+    module2.exports = onetime;
+    module2.exports.default = onetime;
+    module2.exports.callCount = (function_) => {
+      if (!calledFunctions.has(function_))
+        throw new Error(`The given function \`${function_.name}\` is not wrapped by the \`onetime\` package`);
+      return calledFunctions.get(function_);
+    };
+  }
+});
+
+// node_modules/human-signals/build/src/core.js
+var require_core = __commonJS({
+  "node_modules/human-signals/build/src/core.js"(exports2) {
+    "use strict";
+    Object.defineProperty(exports2, "__esModule", { value: !0 });
+    exports2.SIGNALS = void 0;
+    var SIGNALS = [
+      {
+        name: "SIGHUP",
+        number: 1,
+        action: "terminate",
+        description: "Terminal closed",
+        standard: "posix"
+      },
+      {
+        name: "SIGINT",
+        number: 2,
+        action: "terminate",
+        description: "User interruption with CTRL-C",
+        standard: "ansi"
+      },
+      {
+        name: "SIGQUIT",
+        number: 3,
+        action: "core",
+        description: "User interruption with CTRL-\\",
+        standard: "posix"
+      },
+      {
+        name: "SIGILL",
+        number: 4,
+        action: "core",
+        description: "Invalid machine instruction",
+        standard: "ansi"
+      },
+      {
+        name: "SIGTRAP",
+        number: 5,
+        action: "core",
+        description: "Debugger breakpoint",
+        standard: "posix"
+      },
+      {
+        name: "SIGABRT",
+        number: 6,
+        action: "core",
+        description: "Aborted",
+        standard: "ansi"
+      },
+      {
+        name: "SIGIOT",
+        number: 6,
+        action: "core",
+        description: "Aborted",
+        standard: "bsd"
+      },
+      {
+        name: "SIGBUS",
+        number: 7,
+        action: "core",
+        description: "Bus error due to misaligned, non-existing address or paging error",
+        standard: "bsd"
+      },
+      {
+        name: "SIGEMT",
+        number: 7,
+        action: "terminate",
+        description: "Command should be emulated but is not implemented",
+        standard: "other"
+      },
+      {
+        name: "SIGFPE",
+        number: 8,
+        action: "core",
+        description: "Floating point arithmetic error",
+        standard: "ansi"
+      },
+      {
+        name: "SIGKILL",
+        number: 9,
+        action: "terminate",
+        description: "Forced termination",
+        standard: "posix",
+        forced: !0
+      },
+      {
+        name: "SIGUSR1",
+        number: 10,
+        action: "terminate",
+        description: "Application-specific signal",
+        standard: "posix"
+      },
+      {
+        name: "SIGSEGV",
+        number: 11,
+        action: "core",
+        description: "Segmentation fault",
+        standard: "ansi"
+      },
+      {
+        name: "SIGUSR2",
+        number: 12,
+        action: "terminate",
+        description: "Application-specific signal",
+        standard: "posix"
+      },
+      {
+        name: "SIGPIPE",
+        number: 13,
+        action: "terminate",
+        description: "Broken pipe or socket",
+        standard: "posix"
+      },
+      {
+        name: "SIGALRM",
+        number: 14,
+        action: "terminate",
+        description: "Timeout or timer",
+        standard: "posix"
+      },
+      {
+        name: "SIGTERM",
+        number: 15,
+        action: "terminate",
+        description: "Termination",
+        standard: "ansi"
+      },
+      {
+        name: "SIGSTKFLT",
+        number: 16,
+        action: "terminate",
+        description: "Stack is empty or overflowed",
+        standard: "other"
+      },
+      {
+        name: "SIGCHLD",
+        number: 17,
+        action: "ignore",
+        description: "Child process terminated, paused or unpaused",
+        standard: "posix"
+      },
+      {
+        name: "SIGCLD",
+        number: 17,
+        action: "ignore",
+        description: "Child process terminated, paused or unpaused",
+        standard: "other"
+      },
+      {
+        name: "SIGCONT",
+        number: 18,
+        action: "unpause",
+        description: "Unpaused",
+        standard: "posix",
+        forced: !0
+      },
+      {
+        name: "SIGSTOP",
+        number: 19,
+        action: "pause",
+        description: "Paused",
+        standard: "posix",
+        forced: !0
+      },
+      {
+        name: "SIGTSTP",
+        number: 20,
+        action: "pause",
+        description: 'Paused using CTRL-Z or "suspend"',
+        standard: "posix"
+      },
+      {
+        name: "SIGTTIN",
+        number: 21,
+        action: "pause",
+        description: "Background process cannot read terminal input",
+        standard: "posix"
+      },
+      {
+        name: "SIGBREAK",
+        number: 21,
+        action: "terminate",
+        description: "User interruption with CTRL-BREAK",
+        standard: "other"
+      },
+      {
+        name: "SIGTTOU",
+        number: 22,
+        action: "pause",
+        description: "Background process cannot write to terminal output",
+        standard: "posix"
+      },
+      {
+        name: "SIGURG",
+        number: 23,
+        action: "ignore",
+        description: "Socket received out-of-band data",
+        standard: "bsd"
+      },
+      {
+        name: "SIGXCPU",
+        number: 24,
+        action: "core",
+        description: "Process timed out",
+        standard: "bsd"
+      },
+      {
+        name: "SIGXFSZ",
+        number: 25,
+        action: "core",
+        description: "File too big",
+        standard: "bsd"
+      },
+      {
+        name: "SIGVTALRM",
+        number: 26,
+        action: "terminate",
+        description: "Timeout or timer",
+        standard: "bsd"
+      },
+      {
+        name: "SIGPROF",
+        number: 27,
+        action: "terminate",
+        description: "Timeout or timer",
+        standard: "bsd"
+      },
+      {
+        name: "SIGWINCH",
+        number: 28,
+        action: "ignore",
+        description: "Terminal window size changed",
+        standard: "bsd"
+      },
+      {
+        name: "SIGIO",
+        number: 29,
+        action: "terminate",
+        description: "I/O is available",
+        standard: "other"
+      },
+      {
+        name: "SIGPOLL",
+        number: 29,
+        action: "terminate",
+        description: "Watched event",
+        standard: "other"
+      },
+      {
+        name: "SIGINFO",
+        number: 29,
+        action: "ignore",
+        description: "Request for process information",
+        standard: "other"
+      },
+      {
+        name: "SIGPWR",
+        number: 30,
+        action: "terminate",
+        description: "Device running out of power",
+        standard: "systemv"
+      },
+      {
+        name: "SIGSYS",
+        number: 31,
+        action: "core",
+        description: "Invalid system call",
+        standard: "other"
+      },
+      {
+        name: "SIGUNUSED",
+        number: 31,
+        action: "terminate",
+        description: "Invalid system call",
+        standard: "other"
+      }
+    ];
+    exports2.SIGNALS = SIGNALS;
+  }
+});
+
+// node_modules/human-signals/build/src/realtime.js
+var require_realtime = __commonJS({
+  "node_modules/human-signals/build/src/realtime.js"(exports2) {
+    "use strict";
+    Object.defineProperty(exports2, "__esModule", { value: !0 });
+    exports2.SIGRTMAX = exports2.getRealtimeSignals = void 0;
+    var getRealtimeSignals = function() {
+      let length = SIGRTMAX - SIGRTMIN + 1;
+      return Array.from({ length }, getRealtimeSignal);
+    };
+    exports2.getRealtimeSignals = getRealtimeSignals;
+    var getRealtimeSignal = function(value, index) {
+      return {
+        name: `SIGRT${index + 1}`,
+        number: SIGRTMIN + index,
+        action: "terminate",
+        description: "Application-specific signal (realtime)",
+        standard: "posix"
+      };
+    }, SIGRTMIN = 34, SIGRTMAX = 64;
+    exports2.SIGRTMAX = SIGRTMAX;
+  }
+});
+
+// node_modules/human-signals/build/src/signals.js
+var require_signals = __commonJS({
+  "node_modules/human-signals/build/src/signals.js"(exports2) {
+    "use strict";
+    Object.defineProperty(exports2, "__esModule", { value: !0 });
+    exports2.getSignals = void 0;
+    var _os = require("os"), _core = require_core(), _realtime = require_realtime(), getSignals = function() {
+      let realtimeSignals = (0, _realtime.getRealtimeSignals)();
+      return [..._core.SIGNALS, ...realtimeSignals].map(normalizeSignal);
+    };
+    exports2.getSignals = getSignals;
+    var normalizeSignal = function({
+      name,
+      number: defaultNumber,
+      description,
+      action,
+      forced = !1,
+      standard
+    }) {
+      let {
+        signals: { [name]: constantSignal }
+      } = _os.constants, supported = constantSignal !== void 0;
+      return { name, number: supported ? constantSignal : defaultNumber, description, supported, action, forced, standard };
+    };
+  }
+});
+
+// node_modules/human-signals/build/src/main.js
+var require_main = __commonJS({
+  "node_modules/human-signals/build/src/main.js"(exports2) {
+    "use strict";
+    Object.defineProperty(exports2, "__esModule", { value: !0 });
+    exports2.signalsByNumber = exports2.signalsByName = void 0;
+    var _os = require("os"), _signals = require_signals(), _realtime = require_realtime(), getSignalsByName = function() {
+      return (0, _signals.getSignals)().reduce(getSignalByName, {});
+    }, getSignalByName = function(signalByNameMemo, { name, number, description, supported, action, forced, standard }) {
+      return {
+        ...signalByNameMemo,
+        [name]: { name, number, description, supported, action, forced, standard }
+      };
+    }, signalsByName = getSignalsByName();
+    exports2.signalsByName = signalsByName;
+    var getSignalsByNumber = function() {
+      let signals = (0, _signals.getSignals)(), length = _realtime.SIGRTMAX + 1, signalsA = Array.from({ length }, (value, number) => getSignalByNumber(number, signals));
+      return Object.assign({}, ...signalsA);
+    }, getSignalByNumber = function(number, signals) {
+      let signal = findSignalByNumber(number, signals);
+      if (signal === void 0)
+        return {};
+      let { name, description, supported, action, forced, standard } = signal;
+      return {
+        [number]: {
+          name,
+          number,
+          description,
+          supported,
+          action,
+          forced,
+          standard
+        }
+      };
+    }, findSignalByNumber = function(number, signals) {
+      let signal = signals.find(({ name }) => _os.constants.signals[name] === number);
+      return signal !== void 0 ? signal : signals.find((signalA) => signalA.number === number);
+    }, signalsByNumber = getSignalsByNumber();
+    exports2.signalsByNumber = signalsByNumber;
+  }
+});
+
+// node_modules/execa/lib/error.js
+var require_error = __commonJS({
+  "node_modules/execa/lib/error.js"(exports2, module2) {
+    "use strict";
+    var { signalsByName } = require_main(), getErrorPrefix = ({ timedOut, timeout, errorCode, signal, signalDescription, exitCode, isCanceled }) => timedOut ? `timed out after ${timeout} milliseconds` : isCanceled ? "was canceled" : errorCode !== void 0 ? `failed with ${errorCode}` : signal !== void 0 ? `was killed with ${signal} (${signalDescription})` : exitCode !== void 0 ? `failed with exit code ${exitCode}` : "failed", makeError = ({
+      stdout,
+      stderr,
+      all,
+      error,
+      signal,
+      exitCode,
+      command,
+      escapedCommand,
+      timedOut,
+      isCanceled,
+      killed,
+      parsed: { options: { timeout } }
+    }) => {
+      exitCode = exitCode === null ? void 0 : exitCode, signal = signal === null ? void 0 : signal;
+      let signalDescription = signal === void 0 ? void 0 : signalsByName[signal].description, errorCode = error && error.code, execaMessage = `Command ${getErrorPrefix({ timedOut, timeout, errorCode, signal, signalDescription, exitCode, isCanceled })}: ${command}`, isError = Object.prototype.toString.call(error) === "[object Error]", shortMessage = isError ? `${execaMessage}
+${error.message}` : execaMessage, message = [shortMessage, stderr, stdout].filter(Boolean).join(`
+`);
+      return isError ? (error.originalMessage = error.message, error.message = message) : error = new Error(message), error.shortMessage = shortMessage, error.command = command, error.escapedCommand = escapedCommand, error.exitCode = exitCode, error.signal = signal, error.signalDescription = signalDescription, error.stdout = stdout, error.stderr = stderr, all !== void 0 && (error.all = all), "bufferedData" in error && delete error.bufferedData, error.failed = !0, error.timedOut = !!timedOut, error.isCanceled = isCanceled, error.killed = killed && !timedOut, error;
+    };
+    module2.exports = makeError;
+  }
+});
+
+// node_modules/execa/lib/stdio.js
+var require_stdio = __commonJS({
+  "node_modules/execa/lib/stdio.js"(exports2, module2) {
+    "use strict";
+    var aliases = ["stdin", "stdout", "stderr"], hasAlias = (options) => aliases.some((alias) => options[alias] !== void 0), normalizeStdio = (options) => {
+      if (!options)
+        return;
+      let { stdio } = options;
+      if (stdio === void 0)
+        return aliases.map((alias) => options[alias]);
+      if (hasAlias(options))
+        throw new Error(`It's not possible to provide \`stdio\` in combination with one of ${aliases.map((alias) => `\`${alias}\``).join(", ")}`);
+      if (typeof stdio == "string")
+        return stdio;
+      if (!Array.isArray(stdio))
+        throw new TypeError(`Expected \`stdio\` to be of type \`string\` or \`Array\`, got \`${typeof stdio}\``);
+      let length = Math.max(stdio.length, aliases.length);
+      return Array.from({ length }, (value, index) => stdio[index]);
+    };
+    module2.exports = normalizeStdio;
+    module2.exports.node = (options) => {
+      let stdio = normalizeStdio(options);
+      return stdio === "ipc" ? "ipc" : stdio === void 0 || typeof stdio == "string" ? [stdio, stdio, stdio, "ipc"] : stdio.includes("ipc") ? stdio : [...stdio, "ipc"];
+    };
+  }
+});
+
+// node_modules/execa/node_modules/signal-exit/signals.js
+var require_signals2 = __commonJS({
+  "node_modules/execa/node_modules/signal-exit/signals.js"(exports2, module2) {
+    module2.exports = [
+      "SIGABRT",
+      "SIGALRM",
+      "SIGHUP",
+      "SIGINT",
+      "SIGTERM"
+    ];
+    process.platform !== "win32" && module2.exports.push(
+      "SIGVTALRM",
+      "SIGXCPU",
+      "SIGXFSZ",
+      "SIGUSR2",
+      "SIGTRAP",
+      "SIGSYS",
+      "SIGQUIT",
+      "SIGIOT"
+      // should detect profiler and enable/disable accordingly.
+      // see #21
+      // 'SIGPROF'
+    );
+    process.platform === "linux" && module2.exports.push(
+      "SIGIO",
+      "SIGPOLL",
+      "SIGPWR",
+      "SIGSTKFLT",
+      "SIGUNUSED"
+    );
+  }
+});
+
+// node_modules/execa/node_modules/signal-exit/index.js
+var require_signal_exit = __commonJS({
+  "node_modules/execa/node_modules/signal-exit/index.js"(exports2, module2) {
+    var process2 = global.process, processOk = function(process3) {
+      return process3 && typeof process3 == "object" && typeof process3.removeListener == "function" && typeof process3.emit == "function" && typeof process3.reallyExit == "function" && typeof process3.listeners == "function" && typeof process3.kill == "function" && typeof process3.pid == "number" && typeof process3.on == "function";
+    };
+    processOk(process2) ? (assert = require("assert"), signals = require_signals2(), isWin = /^win/i.test(process2.platform), EE = require("events"), typeof EE != "function" && (EE = EE.EventEmitter), process2.__signal_exit_emitter__ ? emitter = process2.__signal_exit_emitter__ : (emitter = process2.__signal_exit_emitter__ = new EE(), emitter.count = 0, emitter.emitted = {}), emitter.infinite || (emitter.setMaxListeners(1 / 0), emitter.infinite = !0), module2.exports = function(cb, opts) {
+      if (!processOk(global.process))
+        return function() {
+        };
+      assert.equal(typeof cb, "function", "a callback must be provided for exit handler"), loaded === !1 && load();
+      var ev = "exit";
+      opts && opts.alwaysLast && (ev = "afterexit");
+      var remove = function() {
+        emitter.removeListener(ev, cb), emitter.listeners("exit").length === 0 && emitter.listeners("afterexit").length === 0 && unload();
+      };
+      return emitter.on(ev, cb), remove;
+    }, unload = function() {
+      !loaded || !processOk(global.process) || (loaded = !1, signals.forEach(function(sig) {
+        try {
+          process2.removeListener(sig, sigListeners[sig]);
+        } catch {
+        }
+      }), process2.emit = originalProcessEmit, process2.reallyExit = originalProcessReallyExit, emitter.count -= 1);
+    }, module2.exports.unload = unload, emit = function(event, code, signal) {
+      emitter.emitted[event] || (emitter.emitted[event] = !0, emitter.emit(event, code, signal));
+    }, sigListeners = {}, signals.forEach(function(sig) {
+      sigListeners[sig] = function() {
+        if (processOk(global.process)) {
+          var listeners = process2.listeners(sig);
+          listeners.length === emitter.count && (unload(), emit("exit", null, sig), emit("afterexit", null, sig), isWin && sig === "SIGHUP" && (sig = "SIGINT"), process2.kill(process2.pid, sig));
+        }
+      };
+    }), module2.exports.signals = function() {
+      return signals;
+    }, loaded = !1, load = function() {
+      loaded || !processOk(global.process) || (loaded = !0, emitter.count += 1, signals = signals.filter(function(sig) {
+        try {
+          return process2.on(sig, sigListeners[sig]), !0;
+        } catch {
+          return !1;
+        }
+      }), process2.emit = processEmit, process2.reallyExit = processReallyExit);
+    }, module2.exports.load = load, originalProcessReallyExit = process2.reallyExit, processReallyExit = function(code) {
+      processOk(global.process) && (process2.exitCode = code || /* istanbul ignore next */
+      0, emit("exit", process2.exitCode, null), emit("afterexit", process2.exitCode, null), originalProcessReallyExit.call(process2, process2.exitCode));
+    }, originalProcessEmit = process2.emit, processEmit = function(ev, arg) {
+      if (ev === "exit" && processOk(global.process)) {
+        arg !== void 0 && (process2.exitCode = arg);
+        var ret = originalProcessEmit.apply(this, arguments);
+        return emit("exit", process2.exitCode, null), emit("afterexit", process2.exitCode, null), ret;
+      } else
+        return originalProcessEmit.apply(this, arguments);
+    }) : module2.exports = function() {
+      return function() {
+      };
+    };
+    var assert, signals, isWin, EE, emitter, unload, emit, sigListeners, loaded, load, originalProcessReallyExit, processReallyExit, originalProcessEmit, processEmit;
+  }
+});
+
+// node_modules/execa/lib/kill.js
+var require_kill = __commonJS({
+  "node_modules/execa/lib/kill.js"(exports2, module2) {
+    "use strict";
+    var os = require("os"), onExit = require_signal_exit(), DEFAULT_FORCE_KILL_TIMEOUT = 1e3 * 5, spawnedKill = (kill, signal = "SIGTERM", options = {}) => {
+      let killResult = kill(signal);
+      return setKillTimeout(kill, signal, options, killResult), killResult;
+    }, setKillTimeout = (kill, signal, options, killResult) => {
+      if (!shouldForceKill(signal, options, killResult))
+        return;
+      let timeout = getForceKillAfterTimeout(options), t = setTimeout(() => {
+        kill("SIGKILL");
+      }, timeout);
+      t.unref && t.unref();
+    }, shouldForceKill = (signal, { forceKillAfterTimeout }, killResult) => isSigterm(signal) && forceKillAfterTimeout !== !1 && killResult, isSigterm = (signal) => signal === os.constants.signals.SIGTERM || typeof signal == "string" && signal.toUpperCase() === "SIGTERM", getForceKillAfterTimeout = ({ forceKillAfterTimeout = !0 }) => {
+      if (forceKillAfterTimeout === !0)
+        return DEFAULT_FORCE_KILL_TIMEOUT;
+      if (!Number.isFinite(forceKillAfterTimeout) || forceKillAfterTimeout < 0)
+        throw new TypeError(`Expected the \`forceKillAfterTimeout\` option to be a non-negative integer, got \`${forceKillAfterTimeout}\` (${typeof forceKillAfterTimeout})`);
+      return forceKillAfterTimeout;
+    }, spawnedCancel = (spawned, context) => {
+      spawned.kill() && (context.isCanceled = !0);
+    }, timeoutKill = (spawned, signal, reject) => {
+      spawned.kill(signal), reject(Object.assign(new Error("Timed out"), { timedOut: !0, signal }));
+    }, setupTimeout = (spawned, { timeout, killSignal = "SIGTERM" }, spawnedPromise) => {
+      if (timeout === 0 || timeout === void 0)
+        return spawnedPromise;
+      let timeoutId, timeoutPromise = new Promise((resolve, reject) => {
+        timeoutId = setTimeout(() => {
+          timeoutKill(spawned, killSignal, reject);
+        }, timeout);
+      }), safeSpawnedPromise = spawnedPromise.finally(() => {
+        clearTimeout(timeoutId);
+      });
+      return Promise.race([timeoutPromise, safeSpawnedPromise]);
+    }, validateTimeout = ({ timeout }) => {
+      if (timeout !== void 0 && (!Number.isFinite(timeout) || timeout < 0))
+        throw new TypeError(`Expected the \`timeout\` option to be a non-negative integer, got \`${timeout}\` (${typeof timeout})`);
+    }, setExitHandler = async (spawned, { cleanup, detached }, timedPromise) => {
+      if (!cleanup || detached)
+        return timedPromise;
+      let removeExitHandler = onExit(() => {
+        spawned.kill();
+      });
+      return timedPromise.finally(() => {
+        removeExitHandler();
+      });
+    };
+    module2.exports = {
+      spawnedKill,
+      spawnedCancel,
+      setupTimeout,
+      validateTimeout,
+      setExitHandler
+    };
+  }
+});
+
+// node_modules/is-stream/index.js
+var require_is_stream = __commonJS({
+  "node_modules/is-stream/index.js"(exports2, module2) {
+    "use strict";
+    var isStream = (stream) => stream !== null && typeof stream == "object" && typeof stream.pipe == "function";
+    isStream.writable = (stream) => isStream(stream) && stream.writable !== !1 && typeof stream._write == "function" && typeof stream._writableState == "object";
+    isStream.readable = (stream) => isStream(stream) && stream.readable !== !1 && typeof stream._read == "function" && typeof stream._readableState == "object";
+    isStream.duplex = (stream) => isStream.writable(stream) && isStream.readable(stream);
+    isStream.transform = (stream) => isStream.duplex(stream) && typeof stream._transform == "function";
+    module2.exports = isStream;
+  }
+});
+
+// node_modules/get-stream/buffer-stream.js
+var require_buffer_stream = __commonJS({
+  "node_modules/get-stream/buffer-stream.js"(exports2, module2) {
+    "use strict";
+    var { PassThrough: PassThroughStream } = require("stream");
+    module2.exports = (options) => {
+      options = { ...options };
+      let { array } = options, { encoding } = options, isBuffer = encoding === "buffer", objectMode = !1;
+      array ? objectMode = !(encoding || isBuffer) : encoding = encoding || "utf8", isBuffer && (encoding = null);
+      let stream = new PassThroughStream({ objectMode });
+      encoding && stream.setEncoding(encoding);
+      let length = 0, chunks = [];
+      return stream.on("data", (chunk) => {
+        chunks.push(chunk), objectMode ? length = chunks.length : length += chunk.length;
+      }), stream.getBufferedValue = () => array ? chunks : isBuffer ? Buffer.concat(chunks, length) : chunks.join(""), stream.getBufferedLength = () => length, stream;
+    };
+  }
+});
+
+// node_modules/get-stream/index.js
+var require_get_stream = __commonJS({
+  "node_modules/get-stream/index.js"(exports2, module2) {
+    "use strict";
+    var { constants: BufferConstants } = require("buffer"), stream = require("stream"), { promisify } = require("util"), bufferStream = require_buffer_stream(), streamPipelinePromisified = promisify(stream.pipeline), MaxBufferError = class extends Error {
+      constructor() {
+        super("maxBuffer exceeded"), this.name = "MaxBufferError";
+      }
+    };
+    async function getStream(inputStream, options) {
+      if (!inputStream)
+        throw new Error("Expected a stream");
+      options = {
+        maxBuffer: 1 / 0,
+        ...options
+      };
+      let { maxBuffer } = options, stream2 = bufferStream(options);
+      return await new Promise((resolve, reject) => {
+        let rejectPromise = (error) => {
+          error && stream2.getBufferedLength() <= BufferConstants.MAX_LENGTH && (error.bufferedData = stream2.getBufferedValue()), reject(error);
+        };
+        (async () => {
+          try {
+            await streamPipelinePromisified(inputStream, stream2), resolve();
+          } catch (error) {
+            rejectPromise(error);
+          }
+        })(), stream2.on("data", () => {
+          stream2.getBufferedLength() > maxBuffer && rejectPromise(new MaxBufferError());
+        });
+      }), stream2.getBufferedValue();
+    }
+    module2.exports = getStream;
+    module2.exports.buffer = (stream2, options) => getStream(stream2, { ...options, encoding: "buffer" });
+    module2.exports.array = (stream2, options) => getStream(stream2, { ...options, array: !0 });
+    module2.exports.MaxBufferError = MaxBufferError;
+  }
+});
+
+// node_modules/merge-stream/index.js
+var require_merge_stream = __commonJS({
+  "node_modules/merge-stream/index.js"(exports2, module2) {
+    "use strict";
+    var { PassThrough } = require("stream");
+    module2.exports = function() {
+      var sources = [], output = new PassThrough({ objectMode: !0 });
+      return output.setMaxListeners(0), output.add = add, output.isEmpty = isEmpty, output.on("unpipe", remove), Array.prototype.slice.call(arguments).forEach(add), output;
+      function add(source) {
+        return Array.isArray(source) ? (source.forEach(add), this) : (sources.push(source), source.once("end", remove.bind(null, source)), source.once("error", output.emit.bind(output, "error")), source.pipe(output, { end: !1 }), this);
+      }
+      function isEmpty() {
+        return sources.length == 0;
+      }
+      function remove(source) {
+        sources = sources.filter(function(it) {
+          return it !== source;
+        }), !sources.length && output.readable && output.end();
+      }
+    };
+  }
+});
+
+// node_modules/execa/lib/stream.js
+var require_stream2 = __commonJS({
+  "node_modules/execa/lib/stream.js"(exports2, module2) {
+    "use strict";
+    var isStream = require_is_stream(), getStream = require_get_stream(), mergeStream = require_merge_stream(), handleInput = (spawned, input) => {
+      input === void 0 || spawned.stdin === void 0 || (isStream(input) ? input.pipe(spawned.stdin) : spawned.stdin.end(input));
+    }, makeAllStream = (spawned, { all }) => {
+      if (!all || !spawned.stdout && !spawned.stderr)
+        return;
+      let mixed = mergeStream();
+      return spawned.stdout && mixed.add(spawned.stdout), spawned.stderr && mixed.add(spawned.stderr), mixed;
+    }, getBufferedData = async (stream, streamPromise) => {
+      if (stream) {
+        stream.destroy();
+        try {
+          return await streamPromise;
+        } catch (error) {
+          return error.bufferedData;
+        }
+      }
+    }, getStreamPromise = (stream, { encoding, buffer, maxBuffer }) => {
+      if (!(!stream || !buffer))
+        return encoding ? getStream(stream, { encoding, maxBuffer }) : getStream.buffer(stream, { maxBuffer });
+    }, getSpawnedResult = async ({ stdout, stderr, all }, { encoding, buffer, maxBuffer }, processDone) => {
+      let stdoutPromise = getStreamPromise(stdout, { encoding, buffer, maxBuffer }), stderrPromise = getStreamPromise(stderr, { encoding, buffer, maxBuffer }), allPromise = getStreamPromise(all, { encoding, buffer, maxBuffer: maxBuffer * 2 });
+      try {
+        return await Promise.all([processDone, stdoutPromise, stderrPromise, allPromise]);
+      } catch (error) {
+        return Promise.all([
+          { error, signal: error.signal, timedOut: error.timedOut },
+          getBufferedData(stdout, stdoutPromise),
+          getBufferedData(stderr, stderrPromise),
+          getBufferedData(all, allPromise)
+        ]);
+      }
+    }, validateInputSync = ({ input }) => {
+      if (isStream(input))
+        throw new TypeError("The `input` option cannot be a stream in sync mode");
+    };
+    module2.exports = {
+      handleInput,
+      makeAllStream,
+      getSpawnedResult,
+      validateInputSync
+    };
+  }
+});
+
+// node_modules/execa/lib/promise.js
+var require_promise = __commonJS({
+  "node_modules/execa/lib/promise.js"(exports2, module2) {
+    "use strict";
+    var nativePromisePrototype = (async () => {
+    })().constructor.prototype, descriptors = ["then", "catch", "finally"].map((property) => [
+      property,
+      Reflect.getOwnPropertyDescriptor(nativePromisePrototype, property)
+    ]), mergePromise = (spawned, promise) => {
+      for (let [property, descriptor] of descriptors) {
+        let value = typeof promise == "function" ? (...args) => Reflect.apply(descriptor.value, promise(), args) : descriptor.value.bind(promise);
+        Reflect.defineProperty(spawned, property, { ...descriptor, value });
+      }
+      return spawned;
+    }, getSpawnedPromise = (spawned) => new Promise((resolve, reject) => {
+      spawned.on("exit", (exitCode, signal) => {
+        resolve({ exitCode, signal });
+      }), spawned.on("error", (error) => {
+        reject(error);
+      }), spawned.stdin && spawned.stdin.on("error", (error) => {
+        reject(error);
+      });
+    });
+    module2.exports = {
+      mergePromise,
+      getSpawnedPromise
+    };
+  }
+});
+
+// node_modules/execa/lib/command.js
+var require_command = __commonJS({
+  "node_modules/execa/lib/command.js"(exports2, module2) {
+    "use strict";
+    var normalizeArgs = (file, args = []) => Array.isArray(args) ? [file, ...args] : [file], NO_ESCAPE_REGEXP = /^[\w.-]+$/, DOUBLE_QUOTES_REGEXP = /"/g, escapeArg = (arg) => typeof arg != "string" || NO_ESCAPE_REGEXP.test(arg) ? arg : `"${arg.replace(DOUBLE_QUOTES_REGEXP, '\\"')}"`, joinCommand = (file, args) => normalizeArgs(file, args).join(" "), getEscapedCommand = (file, args) => normalizeArgs(file, args).map((arg) => escapeArg(arg)).join(" "), SPACES_REGEXP = / +/g, parseCommand = (command) => {
+      let tokens = [];
+      for (let token of command.trim().split(SPACES_REGEXP)) {
+        let previousToken = tokens[tokens.length - 1];
+        previousToken && previousToken.endsWith("\\") ? tokens[tokens.length - 1] = `${previousToken.slice(0, -1)} ${token}` : tokens.push(token);
+      }
+      return tokens;
+    };
+    module2.exports = {
+      joinCommand,
+      getEscapedCommand,
+      parseCommand
+    };
+  }
+});
+
+// node_modules/execa/index.js
+var require_execa = __commonJS({
+  "node_modules/execa/index.js"(exports2, module2) {
+    "use strict";
+    var path3 = require("path"), childProcess = require("child_process"), crossSpawn = require_cross_spawn(), stripFinalNewline = require_strip_final_newline(), npmRunPath = require_npm_run_path(), onetime = require_onetime(), makeError = require_error(), normalizeStdio = require_stdio(), { spawnedKill, spawnedCancel, setupTimeout, validateTimeout, setExitHandler } = require_kill(), { handleInput, getSpawnedResult, makeAllStream, validateInputSync } = require_stream2(), { mergePromise, getSpawnedPromise } = require_promise(), { joinCommand, parseCommand, getEscapedCommand } = require_command(), DEFAULT_MAX_BUFFER = 1e3 * 1e3 * 100, getEnv2 = ({ env: envOption, extendEnv, preferLocal, localDir, execPath }) => {
+      let env = extendEnv ? { ...process.env, ...envOption } : envOption;
+      return preferLocal ? npmRunPath.env({ env, cwd: localDir, execPath }) : env;
+    }, handleArguments = (file, args, options = {}) => {
+      let parsed = crossSpawn._parse(file, args, options);
+      return file = parsed.command, args = parsed.args, options = parsed.options, options = {
+        maxBuffer: DEFAULT_MAX_BUFFER,
+        buffer: !0,
+        stripFinalNewline: !0,
+        extendEnv: !0,
+        preferLocal: !1,
+        localDir: options.cwd || process.cwd(),
+        execPath: process.execPath,
+        encoding: "utf8",
+        reject: !0,
+        cleanup: !0,
+        all: !1,
+        windowsHide: !0,
+        ...options
+      }, options.env = getEnv2(options), options.stdio = normalizeStdio(options), process.platform === "win32" && path3.basename(file, ".exe") === "cmd" && args.unshift("/q"), { file, args, options, parsed };
+    }, handleOutput = (options, value, error) => typeof value != "string" && !Buffer.isBuffer(value) ? error === void 0 ? void 0 : "" : options.stripFinalNewline ? stripFinalNewline(value) : value, execa = (file, args, options) => {
+      let parsed = handleArguments(file, args, options), command = joinCommand(file, args), escapedCommand = getEscapedCommand(file, args);
+      validateTimeout(parsed.options);
+      let spawned;
+      try {
+        spawned = childProcess.spawn(parsed.file, parsed.args, parsed.options);
+      } catch (error) {
+        let dummySpawned = new childProcess.ChildProcess(), errorPromise = Promise.reject(makeError({
+          error,
+          stdout: "",
+          stderr: "",
+          all: "",
+          command,
+          escapedCommand,
+          parsed,
+          timedOut: !1,
+          isCanceled: !1,
+          killed: !1
+        }));
+        return mergePromise(dummySpawned, errorPromise);
+      }
+      let spawnedPromise = getSpawnedPromise(spawned), timedPromise = setupTimeout(spawned, parsed.options, spawnedPromise), processDone = setExitHandler(spawned, parsed.options, timedPromise), context = { isCanceled: !1 };
+      spawned.kill = spawnedKill.bind(null, spawned.kill.bind(spawned)), spawned.cancel = spawnedCancel.bind(null, spawned, context);
+      let handlePromiseOnce = onetime(async () => {
+        let [{ error, exitCode, signal, timedOut }, stdoutResult, stderrResult, allResult] = await getSpawnedResult(spawned, parsed.options, processDone), stdout = handleOutput(parsed.options, stdoutResult), stderr = handleOutput(parsed.options, stderrResult), all = handleOutput(parsed.options, allResult);
+        if (error || exitCode !== 0 || signal !== null) {
+          let returnedError = makeError({
+            error,
+            exitCode,
+            signal,
+            stdout,
+            stderr,
+            all,
+            command,
+            escapedCommand,
+            parsed,
+            timedOut,
+            isCanceled: context.isCanceled,
+            killed: spawned.killed
+          });
+          if (!parsed.options.reject)
+            return returnedError;
+          throw returnedError;
+        }
+        return {
+          command,
+          escapedCommand,
+          exitCode: 0,
+          stdout,
+          stderr,
+          all,
+          failed: !1,
+          timedOut: !1,
+          isCanceled: !1,
+          killed: !1
+        };
+      });
+      return handleInput(spawned, parsed.options.input), spawned.all = makeAllStream(spawned, parsed.options), mergePromise(spawned, handlePromiseOnce);
+    };
+    module2.exports = execa;
+    module2.exports.sync = (file, args, options) => {
+      let parsed = handleArguments(file, args, options), command = joinCommand(file, args), escapedCommand = getEscapedCommand(file, args);
+      validateInputSync(parsed.options);
+      let result;
+      try {
+        result = childProcess.spawnSync(parsed.file, parsed.args, parsed.options);
+      } catch (error) {
+        throw makeError({
+          error,
+          stdout: "",
+          stderr: "",
+          all: "",
+          command,
+          escapedCommand,
+          parsed,
+          timedOut: !1,
+          isCanceled: !1,
+          killed: !1
+        });
+      }
+      let stdout = handleOutput(parsed.options, result.stdout, result.error), stderr = handleOutput(parsed.options, result.stderr, result.error);
+      if (result.error || result.status !== 0 || result.signal !== null) {
+        let error = makeError({
+          stdout,
+          stderr,
+          error: result.error,
+          signal: result.signal,
+          exitCode: result.status,
+          command,
+          escapedCommand,
+          parsed,
+          timedOut: result.error && result.error.code === "ETIMEDOUT",
+          isCanceled: !1,
+          killed: result.signal !== null
+        });
+        if (!parsed.options.reject)
+          return error;
+        throw error;
+      }
+      return {
+        command,
+        escapedCommand,
+        exitCode: 0,
+        stdout,
+        stderr,
+        failed: !1,
+        timedOut: !1,
+        isCanceled: !1,
+        killed: !1
+      };
+    };
+    module2.exports.command = (command, options) => {
+      let [file, ...args] = parseCommand(command);
+      return execa(file, args, options);
+    };
+    module2.exports.commandSync = (command, options) => {
+      let [file, ...args] = parseCommand(command);
+      return execa.sync(file, args, options);
+    };
+    module2.exports.node = (scriptPath, args, options = {}) => {
+      args && !Array.isArray(args) && typeof args == "object" && (options = args, args = []);
+      let stdio = normalizeStdio.node(options), defaultExecArgv = process.execArgv.filter((arg) => !arg.startsWith("--inspect")), {
+        nodePath = process.execPath,
+        nodeOptions = defaultExecArgv
+      } = options;
+      return execa(
+        nodePath,
+        [
+          ...nodeOptions,
+          scriptPath,
+          ...Array.isArray(args) ? args : []
+        ],
+        {
+          ...options,
+          stdin: void 0,
+          stdout: void 0,
+          stderr: void 0,
+          stdio,
+          shell: !1
+        }
+      );
+    };
+  }
+});
+
+// node_modules/@vercel/cli-exec/dist/envpath.js
+var require_envpath = __commonJS({
+  "node_modules/@vercel/cli-exec/dist/envpath.js"(exports2, module2) {
+    "use strict";
+    var __create2 = Object.create, __defProp2 = Object.defineProperty, __getOwnPropDesc2 = Object.getOwnPropertyDescriptor, __getOwnPropNames2 = Object.getOwnPropertyNames, __getProtoOf2 = Object.getPrototypeOf, __hasOwnProp2 = Object.prototype.hasOwnProperty, __export2 = (target, all) => {
+      for (var name in all)
+        __defProp2(target, name, { get: all[name], enumerable: !0 });
+    }, __copyProps2 = (to, from, except, desc) => {
+      if (from && typeof from == "object" || typeof from == "function")
+        for (let key of __getOwnPropNames2(from))
+          !__hasOwnProp2.call(to, key) && key !== except && __defProp2(to, key, { get: () => from[key], enumerable: !(desc = __getOwnPropDesc2(from, key)) || desc.enumerable });
+      return to;
+    }, __toESM2 = (mod, isNodeMode, target) => (target = mod != null ? __create2(__getProtoOf2(mod)) : {}, __copyProps2(
+      // If the importer is in node compatibility mode or this is not an ESM
+      // file that has been converted to a CommonJS file using a Babel-
+      // compatible transform (i.e. "__esModule" has not been set), then set
+      // "default" to the CommonJS "module.exports" for node compatibility.
+      isNodeMode || !mod || !mod.__esModule ? __defProp2(target, "default", { value: mod, enumerable: !0 }) : target,
+      mod
+    )), __toCommonJS2 = (mod) => __copyProps2(__defProp2({}, "__esModule", { value: !0 }), mod), envpath_exports = {};
+    __export2(envpath_exports, {
+      getEnvPath: () => getEnvPath,
+      prependPathEntries: () => prependPathEntries,
+      setEnvPath: () => setEnvPath,
+      splitPath: () => splitPath
+    });
+    module2.exports = __toCommonJS2(envpath_exports);
+    var import_node_path3 = __toESM2(require("node:path"));
+    function prependPathEntries(pathValue, directories) {
+      let pathParts = pathValue.split(import_node_path3.default.delimiter).filter(Boolean), prepended = [];
+      for (let directory of directories)
+        !pathParts.includes(directory) && !prepended.includes(directory) && prepended.push(directory);
+      return prepended.length === 0 ? pathValue : pathValue === "" || pathValue === import_node_path3.default.delimiter ? `${prepended.join(import_node_path3.default.delimiter)}${pathValue}` : [...prepended, pathValue].join(import_node_path3.default.delimiter);
+    }
+    function splitPath(pathValue) {
+      return pathValue.split(import_node_path3.default.delimiter).filter(Boolean);
+    }
+    function getEnvPath(env = process.env) {
+      if (process.platform !== "win32")
+        return env.PATH ?? "";
+      let pathKeys = Object.keys(env).filter((key) => key.toLowerCase() === "path");
+      for (let index = pathKeys.length - 1; index >= 0; index--) {
+        let value = env[pathKeys[index]];
+        if (value !== void 0)
+          return value;
+      }
+      return "";
+    }
+    function setEnvPath(env = process.env, pathValue) {
+      if (process.platform !== "win32")
+        return {
+          ...env,
+          PATH: pathValue
+        };
+      let normalizedEnv = { ...env };
+      for (let key of Object.keys(normalizedEnv))
+        key !== "PATH" && key.toLowerCase() === "path" && delete normalizedEnv[key];
+      return normalizedEnv.PATH = pathValue, normalizedEnv;
+    }
+  }
+});
+
+// node_modules/@vercel/cli-exec/dist/errutils.js
+var require_errutils = __commonJS({
+  "node_modules/@vercel/cli-exec/dist/errutils.js"(exports2, module2) {
+    "use strict";
+    var __defProp2 = Object.defineProperty, __getOwnPropDesc2 = Object.getOwnPropertyDescriptor, __getOwnPropNames2 = Object.getOwnPropertyNames, __hasOwnProp2 = Object.prototype.hasOwnProperty, __export2 = (target, all) => {
+      for (var name in all)
+        __defProp2(target, name, { get: all[name], enumerable: !0 });
+    }, __copyProps2 = (to, from, except, desc) => {
+      if (from && typeof from == "object" || typeof from == "function")
+        for (let key of __getOwnPropNames2(from))
+          !__hasOwnProp2.call(to, key) && key !== except && __defProp2(to, key, { get: () => from[key], enumerable: !(desc = __getOwnPropDesc2(from, key)) || desc.enumerable });
+      return to;
+    }, __toCommonJS2 = (mod) => __copyProps2(__defProp2({}, "__esModule", { value: !0 }), mod), errutils_exports = {};
+    __export2(errutils_exports, {
+      getErrorMessage: () => getErrorMessage,
+      isMissingPathError: () => isMissingPathError
+    });
+    module2.exports = __toCommonJS2(errutils_exports);
+    function getErrorMessage(error) {
+      return error instanceof Error ? error.message : String(error);
+    }
+    function isMissingPathError(error) {
+      return typeof error == "object" && error !== null && "code" in error && (error.code === "ENOENT" || error.code === "ENOTDIR");
+    }
+  }
+});
+
+// node_modules/@vercel/cli-exec/dist/fsutils.js
+var require_fsutils = __commonJS({
+  "node_modules/@vercel/cli-exec/dist/fsutils.js"(exports2, module2) {
+    "use strict";
+    var __create2 = Object.create, __defProp2 = Object.defineProperty, __getOwnPropDesc2 = Object.getOwnPropertyDescriptor, __getOwnPropNames2 = Object.getOwnPropertyNames, __getProtoOf2 = Object.getPrototypeOf, __hasOwnProp2 = Object.prototype.hasOwnProperty, __export2 = (target, all) => {
+      for (var name in all)
+        __defProp2(target, name, { get: all[name], enumerable: !0 });
+    }, __copyProps2 = (to, from, except, desc) => {
+      if (from && typeof from == "object" || typeof from == "function")
+        for (let key of __getOwnPropNames2(from))
+          !__hasOwnProp2.call(to, key) && key !== except && __defProp2(to, key, { get: () => from[key], enumerable: !(desc = __getOwnPropDesc2(from, key)) || desc.enumerable });
+      return to;
+    }, __toESM2 = (mod, isNodeMode, target) => (target = mod != null ? __create2(__getProtoOf2(mod)) : {}, __copyProps2(
+      // If the importer is in node compatibility mode or this is not an ESM
+      // file that has been converted to a CommonJS file using a Babel-
+      // compatible transform (i.e. "__esModule" has not been set), then set
+      // "default" to the CommonJS "module.exports" for node compatibility.
+      isNodeMode || !mod || !mod.__esModule ? __defProp2(target, "default", { value: mod, enumerable: !0 }) : target,
+      mod
+    )), __toCommonJS2 = (mod) => __copyProps2(__defProp2({}, "__esModule", { value: !0 }), mod), fsutils_exports = {};
+    __export2(fsutils_exports, {
+      getCanonicalPath: () => getCanonicalPath,
+      getCommandBase: () => getCommandBase,
+      getDirectoriesBetween: () => getDirectoriesBetween,
+      isNodeScript: () => isNodeScript,
+      isSubpath: () => isSubpath,
+      statIfExists: () => statIfExists
+    });
+    module2.exports = __toCommonJS2(fsutils_exports);
+    var import_promises = require("node:fs/promises"), import_node_path3 = __toESM2(require("node:path")), import_errutils = require_errutils();
+    async function getCanonicalPath(filePath) {
+      try {
+        return await (0, import_promises.realpath)(filePath);
+      } catch {
+        return filePath;
+      }
+    }
+    function getDirectoriesBetween(parent, child) {
+      let directories = [], current = import_node_path3.default.resolve(child), resolvedParent = import_node_path3.default.resolve(parent);
+      for (; ; ) {
+        if (directories.push(current), current === resolvedParent)
+          return directories.reverse();
+        let next2 = import_node_path3.default.dirname(current);
+        if (next2 === current)
+          return [];
+        current = next2;
+      }
+    }
+    async function statIfExists(filePath) {
+      try {
+        return { stats: await (0, import_promises.stat)(filePath) };
+      } catch (error) {
+        return (0, import_errutils.isMissingPathError)(error) ? { missing: !0 } : { reason: `could not inspect: ${(0, import_errutils.getErrorMessage)(error)}` };
+      }
+    }
+    function isNodeScript(filePath) {
+      return [".js", ".cjs", ".mjs"].includes(import_node_path3.default.extname(filePath));
+    }
+    function isSubpath(parent, child) {
+      let relativePath = import_node_path3.default.relative(parent, child);
+      return relativePath === "" || relativePath !== "" && !relativePath.startsWith("..") && !import_node_path3.default.isAbsolute(relativePath);
+    }
+    function getCommandBase(command) {
+      let extension2 = import_node_path3.default.extname(command).toLowerCase();
+      return process.platform === "win32" && [".cmd", ".exe"].includes(extension2) ? import_node_path3.default.basename(command, extension2) : import_node_path3.default.basename(command);
+    }
+  }
+});
+
+// node_modules/@vercel/cli-exec/dist/safety.js
+var require_safety = __commonJS({
+  "node_modules/@vercel/cli-exec/dist/safety.js"(exports2, module2) {
+    "use strict";
+    var __create2 = Object.create, __defProp2 = Object.defineProperty, __getOwnPropDesc2 = Object.getOwnPropertyDescriptor, __getOwnPropNames2 = Object.getOwnPropertyNames, __getProtoOf2 = Object.getPrototypeOf, __hasOwnProp2 = Object.prototype.hasOwnProperty, __export2 = (target, all) => {
+      for (var name in all)
+        __defProp2(target, name, { get: all[name], enumerable: !0 });
+    }, __copyProps2 = (to, from, except, desc) => {
+      if (from && typeof from == "object" || typeof from == "function")
+        for (let key of __getOwnPropNames2(from))
+          !__hasOwnProp2.call(to, key) && key !== except && __defProp2(to, key, { get: () => from[key], enumerable: !(desc = __getOwnPropDesc2(from, key)) || desc.enumerable });
+      return to;
+    }, __toESM2 = (mod, isNodeMode, target) => (target = mod != null ? __create2(__getProtoOf2(mod)) : {}, __copyProps2(
+      // If the importer is in node compatibility mode or this is not an ESM
+      // file that has been converted to a CommonJS file using a Babel-
+      // compatible transform (i.e. "__esModule" has not been set), then set
+      // "default" to the CommonJS "module.exports" for node compatibility.
+      isNodeMode || !mod || !mod.__esModule ? __defProp2(target, "default", { value: mod, enumerable: !0 }) : target,
+      mod
+    )), __toCommonJS2 = (mod) => __copyProps2(__defProp2({}, "__esModule", { value: !0 }), mod), safety_exports = {};
+    __export2(safety_exports, {
+      getSkippedNodeModulesReason: () => getSkippedNodeModulesReason,
+      getUnsafeDirectoryReason: () => getUnsafeDirectoryReason,
+      getUnsafePackageBinReason: () => getUnsafePackageBinReason,
+      getUnsafePackageDirectoryReason: () => getUnsafePackageDirectoryReason,
+      getUnsafePackageFileReason: () => getUnsafePackageFileReason,
+      getUnsafeStatsReason: () => getUnsafeStatsReason
+    });
+    module2.exports = __toCommonJS2(safety_exports);
+    var import_promises = require("node:fs/promises"), import_node_path3 = __toESM2(require("node:path")), import_errutils = require_errutils(), import_fsutils = require_fsutils();
+    async function getSkippedNodeModulesReason(nodeModulesDirectory, parentDirectories) {
+      let parentDirectory = import_node_path3.default.dirname(nodeModulesDirectory);
+      parentDirectories ??= [parentDirectory];
+      for (let directory of parentDirectories) {
+        let unsafeParentReason;
+        try {
+          unsafeParentReason = await getUnsafeDirectoryReason(directory);
+        } catch (error) {
+          unsafeParentReason = `could not inspect: ${(0, import_errutils.getErrorMessage)(error)}`;
+        }
+        if (unsafeParentReason)
+          return `${directory} is ${unsafeParentReason}`;
+      }
+      let result = await (0, import_fsutils.statIfExists)(nodeModulesDirectory);
+      if ("missing" in result)
+        return null;
+      if ("reason" in result)
+        return result.reason;
+      if (!result.stats.isDirectory())
+        return "not a directory";
+      let unsafeNodeModulesReason = getUnsafeStatsReason(result.stats);
+      return unsafeNodeModulesReason || await getSkippedLocalBinDirectoryReason(
+        import_node_path3.default.join(nodeModulesDirectory, ".bin")
+      );
+    }
+    async function getSkippedLocalBinDirectoryReason(localBinDirectory) {
+      let result = await (0, import_fsutils.statIfExists)(localBinDirectory);
+      if ("missing" in result)
+        return null;
+      if ("reason" in result)
+        return `${localBinDirectory} ${result.reason}`;
+      if (!result.stats.isDirectory())
+        return `${localBinDirectory} is not a directory`;
+      let unsafeLocalBinReason = getUnsafeStatsReason(result.stats);
+      return unsafeLocalBinReason ? `${localBinDirectory} is ${unsafeLocalBinReason}` : null;
+    }
+    async function getUnsafePackageBinReason(nodeModulesDirectory, packageDirectory, binPath) {
+      let unsafePackageDirectoryReason = await getUnsafePackageDirectoryReason(
+        nodeModulesDirectory,
+        packageDirectory
+      );
+      return unsafePackageDirectoryReason || await getUnsafePackageFileReason(packageDirectory, binPath);
+    }
+    async function getUnsafePackageDirectoryReason(nodeModulesDirectory, packageDirectory) {
+      let directoriesToCheck = (0, import_fsutils.getDirectoriesBetween)(
+        nodeModulesDirectory,
+        packageDirectory
+      );
+      if (directoriesToCheck.length === 0)
+        return `${packageDirectory} resolves outside local node_modules`;
+      for (let directory of directoriesToCheck) {
+        let reason = await getUnsafeDirectoryReason(directory);
+        if (reason)
+          return `${directory} is ${reason}`;
+      }
+      return null;
+    }
+    async function getUnsafePackageFileReason(packageDirectory, filePath) {
+      let directoriesToCheck = (0, import_fsutils.getDirectoriesBetween)(
+        packageDirectory,
+        import_node_path3.default.dirname(filePath)
+      );
+      if (directoriesToCheck.length === 0)
+        return `${filePath} resolves outside package`;
+      for (let directory of directoriesToCheck) {
+        let reason2 = await getUnsafeDirectoryReason(directory);
+        if (reason2)
+          return `${directory} is ${reason2}`;
+      }
+      let reason = await getUnsafeFileReason(filePath);
+      return reason ? `${filePath} is ${reason}` : null;
+    }
+    async function getUnsafeDirectoryReason(directory) {
+      let stats = await (0, import_promises.stat)(directory);
+      return stats.isDirectory() ? getUnsafeStatsReason(stats) : "not a directory";
+    }
+    async function getUnsafeFileReason(filePath) {
+      let stats = await (0, import_promises.stat)(filePath);
+      return stats.isFile() ? getUnsafeStatsReason(stats) : "not a file";
+    }
+    function getUnsafeStatsReason(stats) {
+      let getuid = process.geteuid ?? process.getuid;
+      if (typeof getuid != "function")
+        return null;
+      let uid = getuid();
+      return (stats.mode & 18) !== 0 ? (stats.mode & 2) !== 0 ? "world-writable" : "group-writable" : stats.uid !== uid ? `owned by uid ${stats.uid}, current uid is ${uid}` : null;
+    }
+  }
+});
+
+// node_modules/@vercel/cli-exec/dist/lookup.js
+var require_lookup = __commonJS({
+  "node_modules/@vercel/cli-exec/dist/lookup.js"(exports2, module2) {
+    "use strict";
+    var __create2 = Object.create, __defProp2 = Object.defineProperty, __getOwnPropDesc2 = Object.getOwnPropertyDescriptor, __getOwnPropNames2 = Object.getOwnPropertyNames, __getProtoOf2 = Object.getPrototypeOf, __hasOwnProp2 = Object.prototype.hasOwnProperty, __export2 = (target, all) => {
+      for (var name in all)
+        __defProp2(target, name, { get: all[name], enumerable: !0 });
+    }, __copyProps2 = (to, from, except, desc) => {
+      if (from && typeof from == "object" || typeof from == "function")
+        for (let key of __getOwnPropNames2(from))
+          !__hasOwnProp2.call(to, key) && key !== except && __defProp2(to, key, { get: () => from[key], enumerable: !(desc = __getOwnPropDesc2(from, key)) || desc.enumerable });
+      return to;
+    }, __toESM2 = (mod, isNodeMode, target) => (target = mod != null ? __create2(__getProtoOf2(mod)) : {}, __copyProps2(
+      // If the importer is in node compatibility mode or this is not an ESM
+      // file that has been converted to a CommonJS file using a Babel-
+      // compatible transform (i.e. "__esModule" has not been set), then set
+      // "default" to the CommonJS "module.exports" for node compatibility.
+      isNodeMode || !mod || !mod.__esModule ? __defProp2(target, "default", { value: mod, enumerable: !0 }) : target,
+      mod
+    )), __toCommonJS2 = (mod) => __copyProps2(__defProp2({}, "__esModule", { value: !0 }), mod), lookup_exports = {};
+    __export2(lookup_exports, {
+      clearCachedCliInvocation: () => clearCachedCliInvocation,
+      clearVercelCliLookupCache: () => clearVercelCliLookupCache2,
+      findVercelCli: () => findVercelCli2,
+      getLocalBinSearch: () => getLocalBinSearch,
+      resolveCachedCliInvocation: () => resolveCachedCliInvocation,
+      stripCheckoutPathEntries: () => stripCheckoutPathEntries,
+      toVercelCliInvocation: () => toVercelCliInvocation
+    });
+    module2.exports = __toCommonJS2(lookup_exports);
+    var import_promises = require("node:fs/promises"), import_node_path3 = __toESM2(require("node:path")), import_envpath = require_envpath(), import_errutils = require_errutils(), import_fsutils = require_fsutils(), import_safety = require_safety(), cliInvocationCache = /* @__PURE__ */ new Map();
+    async function findVercelCli2(options = {}) {
+      let cwd = import_node_path3.default.resolve(options.cwd ?? process.cwd()), pathValue = options.path ?? (0, import_envpath.getEnvPath)(process.env), localBin = options.localBin !== !1, resolution = await resolveCachedCliInvocation(cwd, pathValue, localBin);
+      return resolution.found ? toVercelCliInvocation(resolution) : null;
+    }
+    function resolveCachedCliInvocation(cwd, pathValue, localBin = !0) {
+      let cacheKey = getCliInvocationCacheKey(cwd, pathValue, localBin);
+      if (cliInvocationCache.has(cacheKey))
+        return cliInvocationCache.get(cacheKey);
+      let resolution = resolveCliInvocation(cwd, pathValue, localBin).catch(
+        (error) => {
+          throw cliInvocationCache.delete(cacheKey), error;
+        }
+      );
+      return cliInvocationCache.set(cacheKey, resolution), resolution;
+    }
+    function toVercelCliInvocation(resolution) {
+      return {
+        command: resolution.command,
+        commandArgs: resolution.commandArgs,
+        source: resolution.source
+      };
+    }
+    function clearVercelCliLookupCache2() {
+      cliInvocationCache.clear();
+    }
+    function clearCachedCliInvocation(cwd, pathValue, localBin = !0) {
+      cliInvocationCache.delete(getCliInvocationCacheKey(cwd, pathValue, localBin));
+    }
+    async function resolveCliInvocation(cwd, pathValue, localBin) {
+      let localBinSearch = await getLocalBinSearch(cwd), trustedLocalBins = localBin ? localBinSearch : { directories: [], diagnostics: localBinSearch.diagnostics }, diagnostics = {
+        localBinSearch: localBinSearch.diagnostics,
+        skippedLocalBins: []
+      }, resolvedPath = (0, import_envpath.prependPathEntries)(
+        pathValue,
+        trustedLocalBins.directories
+      );
+      if (!localBin) {
+        let stripped = await stripCheckoutPathEntries(
+          cwd,
+          pathValue,
+          localBinSearch.diagnostics
+        );
+        resolvedPath = stripped.pathValue;
+        for (let skipped of stripped.skippedEntries)
+          recordSkippedLocalBin(diagnostics, skipped.directory, skipped.reason);
+      }
+      for (let command of getVercelCommandNames()) {
+        let resolvedCommand = await findCommandInPath(
+          command,
+          resolvedPath,
+          cwd,
+          trustedLocalBins,
+          diagnostics
+        );
+        if (resolvedCommand)
+          return (0, import_fsutils.isNodeScript)(resolvedCommand.realPath) ? {
+            found: !0,
+            command: process.execPath,
+            commandArgs: [resolvedCommand.realPath],
+            source: resolvedCommand.source,
+            diagnostics
+          } : {
+            found: !0,
+            command: resolvedCommand.realPath,
+            commandArgs: [],
+            source: resolvedCommand.source,
+            diagnostics
+          };
+      }
+      return { found: !1, diagnostics };
+    }
+    async function findCommandInPath(command, pathValue, cwd, localBinSearch, diagnostics) {
+      for (let directory of (0, import_envpath.splitPath)(pathValue)) {
+        let candidate = getPathCommandCandidate(directory, command, cwd);
+        try {
+          if (await canAccessCommandCandidate(
+            candidate,
+            localBinSearch,
+            diagnostics
+          )) {
+            let resolvedCommand = await resolveCommandCandidate(
+              command,
+              candidate,
+              localBinSearch,
+              diagnostics
+            );
+            if (resolvedCommand)
+              return resolvedCommand;
+          }
+        } catch {
+        }
+      }
+      return null;
+    }
+    function getPathCommandCandidate(directory, command, cwd) {
+      let candidateDirectory = import_node_path3.default.isAbsolute(directory) ? directory : import_node_path3.default.resolve(cwd, directory);
+      return import_node_path3.default.join(candidateDirectory, command);
+    }
+    async function canAccessCommandCandidate(candidate, localBinSearch, diagnostics) {
+      try {
+        return await (0, import_promises.access)(
+          candidate,
+          process.platform === "win32" ? import_promises.constants.F_OK : import_promises.constants.F_OK | import_promises.constants.X_OK
+        ), !0;
+      } catch (error) {
+        return (0, import_errutils.isMissingPathError)(error) || await recordInaccessibleLocalBinCandidate(
+          candidate,
+          error,
+          localBinSearch,
+          diagnostics
+        ), !1;
+      }
+    }
+    async function recordInaccessibleLocalBinCandidate(candidate, error, localBinSearch, diagnostics) {
+      let localBinCandidate = await classifyPathLocalBinCandidate(
+        candidate,
+        localBinSearch.directories
+      );
+      localBinCandidate && recordSkippedLocalBin(
+        diagnostics,
+        candidate,
+        "reason" in localBinCandidate ? localBinCandidate.reason : `local bin is not accessible: ${(0, import_errutils.getErrorMessage)(error)}`
+      );
+    }
+    async function resolveCommandCandidate(command, candidate, localBinSearch, diagnostics) {
+      if (!(await (0, import_promises.stat)(candidate)).isFile())
+        return null;
+      let realPath = await (0, import_promises.realpath)(candidate), localBinCandidate = await classifyPathLocalBinCandidate(
+        candidate,
+        localBinSearch.directories
+      );
+      if (!localBinCandidate)
+        return { realPath, source: "path" };
+      if ("reason" in localBinCandidate)
+        return recordSkippedLocalBin(diagnostics, candidate, localBinCandidate.reason), null;
+      let localPackageBinResult = await getLocalVercelPackageBin(
+        command,
+        localBinCandidate.directory
+      );
+      return "reason" in localPackageBinResult ? (recordSkippedLocalBin(diagnostics, candidate, localPackageBinResult.reason), null) : { realPath: localPackageBinResult.binPath, source: "local-bin" };
+    }
+    function recordSkippedLocalBin(diagnostics, candidate, reason) {
+      diagnostics.skippedLocalBins.push({ candidate, reason });
+    }
+    function getVercelCommandNames() {
+      let commandBases = ["vercel"];
+      if (process.platform !== "win32")
+        return commandBases;
+      let extensions = [".cmd", ".exe", ""];
+      return commandBases.flatMap(
+        (command) => extensions.map((extension2) => `${command}${extension2}`)
+      );
+    }
+    async function getLocalBinSearch(cwd) {
+      let searchRoot = await (0, import_fsutils.getCanonicalPath)(import_node_path3.default.resolve(cwd)), ancestorSearch = await getAncestorDirectorySearch(searchRoot), skippedNodeModules = [], directories = [];
+      for (let directory of ancestorSearch.directories) {
+        let nodeModulesDirectory = import_node_path3.default.join(directory, "node_modules"), parentDirectories = ancestorSearch.stopReason === "project-root-marker" ? (0, import_fsutils.getDirectoriesBetween)(ancestorSearch.stoppedAt, directory) : (0, import_fsutils.getDirectoriesBetween)(directory, searchRoot), skippedReason = await (0, import_safety.getSkippedNodeModulesReason)(
+          nodeModulesDirectory,
+          parentDirectories
+        );
+        if (skippedReason) {
+          skippedNodeModules.push({
+            directory: nodeModulesDirectory,
+            reason: skippedReason
+          });
+          continue;
+        }
+        directories.push(import_node_path3.default.join(nodeModulesDirectory, ".bin"));
+      }
+      return {
+        directories,
+        diagnostics: {
+          searchRoot,
+          stoppedAt: ancestorSearch.stoppedAt,
+          stopReason: ancestorSearch.stopReason,
+          markerPath: ancestorSearch.markerPath,
+          skippedNodeModules
+        }
+      };
+    }
+    async function stripCheckoutPathEntries(cwd, pathValue, diagnostics) {
+      let checkoutRoot = diagnostics.stopReason === "project-root-marker" ? diagnostics.stoppedAt : diagnostics.searchRoot, entries = [], skippedEntries = [];
+      for (let entry of (0, import_envpath.splitPath)(pathValue)) {
+        let directory = import_node_path3.default.resolve(cwd, entry), canonicalDirectory = await (0, import_fsutils.getCanonicalPath)(directory), reason = getSkippedPathEntryReason(
+          entry,
+          directory,
+          canonicalDirectory,
+          checkoutRoot
+        );
+        reason ? skippedEntries.push({ directory, reason }) : entries.push(entry);
+      }
+      return { pathValue: entries.join(import_node_path3.default.delimiter), skippedEntries };
+    }
+    function getSkippedPathEntryReason(entry, directory, canonicalDirectory, checkoutRoot) {
+      return (0, import_fsutils.isSubpath)(checkoutRoot, canonicalDirectory) ? "PATH entry is inside the project" : isNodeModulesBin(directory) || isNodeModulesBin(canonicalDirectory) ? "PATH entry is a node_modules/.bin directory" : import_node_path3.default.isAbsolute(entry) ? null : "PATH entry is relative";
+    }
+    function isNodeModulesBin(directory) {
+      return import_node_path3.default.basename(directory) === ".bin" && import_node_path3.default.basename(import_node_path3.default.dirname(directory)) === "node_modules";
+    }
+    async function getAncestorDirectorySearch(cwd) {
+      let directories = [], current = import_node_path3.default.resolve(cwd);
+      for (; ; ) {
+        directories.push(current);
+        let marker = await getProjectRootMarker(current);
+        if (marker)
+          return {
+            directories,
+            stoppedAt: current,
+            stopReason: "project-root-marker",
+            markerPath: marker.path
+          };
+        let parent = import_node_path3.default.dirname(current);
+        if (parent === current)
+          return {
+            directories,
+            stoppedAt: current,
+            stopReason: "filesystem-root"
+          };
+        current = parent;
+      }
+    }
+    async function getProjectRootMarker(directory) {
+      let gitPath = import_node_path3.default.join(directory, ".git");
+      try {
+        return await (0, import_promises.stat)(gitPath), { path: gitPath };
+      } catch {
+      }
+      return null;
+    }
+    async function getLocalBinDirectory(filePath, localBinDirectories) {
+      let resolvedFilePath = import_node_path3.default.resolve(filePath), canonicalFilePath = resolvedFilePath;
+      try {
+        canonicalFilePath = import_node_path3.default.join(
+          await (0, import_promises.realpath)(import_node_path3.default.dirname(resolvedFilePath)),
+          import_node_path3.default.basename(resolvedFilePath)
+        );
+      } catch {
+      }
+      for (let localBinDirectory of localBinDirectories) {
+        try {
+          localBinDirectory = await (0, import_promises.realpath)(localBinDirectory);
+        } catch {
+        }
+        if (canonicalFilePath.startsWith(`${localBinDirectory}${import_node_path3.default.sep}`))
+          return localBinDirectory;
+      }
+      return null;
+    }
+    async function getNodeModulesBinDirectory(filePath) {
+      let candidateDirectory = import_node_path3.default.resolve(import_node_path3.default.dirname(filePath)), directories = [candidateDirectory];
+      try {
+        let canonicalDirectory = await (0, import_promises.realpath)(candidateDirectory);
+        directories.includes(canonicalDirectory) || directories.push(canonicalDirectory);
+      } catch {
+      }
+      for (let directory of directories)
+        if (import_node_path3.default.basename(directory) === ".bin" && import_node_path3.default.basename(import_node_path3.default.dirname(directory)) === "node_modules")
+          return directory;
+      return null;
+    }
+    async function classifyPathLocalBinCandidate(filePath, localBinDirectories) {
+      let localBinDirectory = await getLocalBinDirectory(
+        filePath,
+        localBinDirectories
+      );
+      if (localBinDirectory)
+        return { directory: localBinDirectory };
+      let nodeModulesBinDirectory = await getNodeModulesBinDirectory(filePath);
+      if (!nodeModulesBinDirectory)
+        return null;
+      let nodeModulesDirectory = import_node_path3.default.dirname(nodeModulesBinDirectory), skippedReason = await (0, import_safety.getSkippedNodeModulesReason)(nodeModulesDirectory);
+      return skippedReason ? { reason: `local node_modules is ${skippedReason}` } : { reason: "local bin is outside project lookup boundary" };
+    }
+    async function getLocalVercelPackageBin(command, localBinDirectory) {
+      let commandBase = (0, import_fsutils.getCommandBase)(command), nodeModulesDirectory = import_node_path3.default.dirname(localBinDirectory);
+      if (commandBase !== "vercel" || import_node_path3.default.basename(nodeModulesDirectory) !== "node_modules")
+        return { reason: "not a local vercel bin" };
+      try {
+        let localPackage = await getLocalVercelPackage(nodeModulesDirectory);
+        if ("reason" in localPackage)
+          return localPackage;
+        let packageJsonResult = await readLocalVercelPackageJson(
+          localPackage.realPackageDirectory
+        );
+        return "reason" in packageJsonResult ? packageJsonResult : (localPackage.packageJson = packageJsonResult.packageJson, await getDeclaredLocalVercelPackageBin(localPackage, commandBase));
+      } catch (error) {
+        return {
+          reason: `could not validate local vercel package: ${(0, import_errutils.getErrorMessage)(error)}`
+        };
+      }
+    }
+    async function getLocalVercelPackage(nodeModulesDirectory) {
+      let packageDirectory = import_node_path3.default.join(nodeModulesDirectory, "vercel"), realNodeModulesDirectory = await (0, import_promises.realpath)(nodeModulesDirectory), realPackageDirectory = await (0, import_promises.realpath)(packageDirectory);
+      if (!(0, import_fsutils.isSubpath)(realNodeModulesDirectory, realPackageDirectory))
+        return {
+          reason: "local vercel package resolves outside local node_modules"
+        };
+      let unsafePackageDirectoryReason = await (0, import_safety.getUnsafePackageDirectoryReason)(
+        realNodeModulesDirectory,
+        realPackageDirectory
+      );
+      return unsafePackageDirectoryReason ? {
+        reason: `local vercel package is unsafe: ${unsafePackageDirectoryReason}`
+      } : {
+        realNodeModulesDirectory,
+        realPackageDirectory,
+        packageJson: {}
+      };
+    }
+    async function readLocalVercelPackageJson(realPackageDirectory) {
+      let packageJsonPath = import_node_path3.default.join(realPackageDirectory, "package.json"), realPackageJsonPath = await (0, import_promises.realpath)(packageJsonPath);
+      if (!(0, import_fsutils.isSubpath)(realPackageDirectory, realPackageJsonPath))
+        return { reason: "local vercel package.json resolves outside package" };
+      let unsafePackageJsonReason = await (0, import_safety.getUnsafePackageFileReason)(
+        realPackageDirectory,
+        realPackageJsonPath
+      );
+      if (unsafePackageJsonReason)
+        return {
+          reason: `local vercel package.json is unsafe: ${unsafePackageJsonReason}`
+        };
+      let packageJson = JSON.parse(
+        await (0, import_promises.readFile)(realPackageJsonPath, "utf8")
+      );
+      return packageJson.name !== "vercel" ? {
+        reason: 'local vercel package.json does not have name "vercel"'
+      } : { packageJson };
+    }
+    async function getDeclaredLocalVercelPackageBin(localPackage, commandBase) {
+      let { packageJson, realNodeModulesDirectory, realPackageDirectory } = localPackage, binTarget = getPackageBinTarget(packageJson, commandBase);
+      if (!binTarget)
+        return { reason: "local vercel package does not declare bin.vercel" };
+      let declaredBinPath = import_node_path3.default.resolve(realPackageDirectory, binTarget), realDeclaredBinPath = await (0, import_promises.realpath)(declaredBinPath);
+      if (!(0, import_fsutils.isSubpath)(realPackageDirectory, realDeclaredBinPath))
+        return { reason: "local vercel package bin resolves outside package" };
+      let unsafePackageBinReason = await (0, import_safety.getUnsafePackageBinReason)(
+        realNodeModulesDirectory,
+        realPackageDirectory,
+        realDeclaredBinPath
+      );
+      if (unsafePackageBinReason)
+        return {
+          reason: `local vercel package bin is unsafe: ${unsafePackageBinReason}`
+        };
+      if (process.platform !== "win32" && !(0, import_fsutils.isNodeScript)(realDeclaredBinPath))
+        try {
+          await (0, import_promises.access)(realDeclaredBinPath, import_promises.constants.F_OK | import_promises.constants.X_OK);
+        } catch (error) {
+          return {
+            reason: `local vercel package bin is not executable: ${(0, import_errutils.getErrorMessage)(error)}`
+          };
+        }
+      return { binPath: realDeclaredBinPath };
+    }
+    function getPackageBinTarget(packageJson, command) {
+      let bin = packageJson.bin;
+      if (typeof bin == "string")
+        return command === "vercel" ? bin : null;
+      if (bin && typeof bin == "object") {
+        let target = bin[command];
+        if (typeof target == "string")
+          return target;
+      }
+      return null;
+    }
+    function getCliInvocationCacheKey(cwd, pathValue, localBin) {
+      return `${cwd}\0${pathValue}\0${localBin ? "local-bin" : "path-only"}`;
+    }
+  }
+});
+
+// node_modules/@vercel/cli-exec/dist/exec.js
+var require_exec = __commonJS({
+  "node_modules/@vercel/cli-exec/dist/exec.js"(exports2, module2) {
+    "use strict";
+    var __create2 = Object.create, __defProp2 = Object.defineProperty, __getOwnPropDesc2 = Object.getOwnPropertyDescriptor, __getOwnPropNames2 = Object.getOwnPropertyNames, __getProtoOf2 = Object.getPrototypeOf, __hasOwnProp2 = Object.prototype.hasOwnProperty, __export2 = (target, all) => {
+      for (var name in all)
+        __defProp2(target, name, { get: all[name], enumerable: !0 });
+    }, __copyProps2 = (to, from, except, desc) => {
+      if (from && typeof from == "object" || typeof from == "function")
+        for (let key of __getOwnPropNames2(from))
+          !__hasOwnProp2.call(to, key) && key !== except && __defProp2(to, key, { get: () => from[key], enumerable: !(desc = __getOwnPropDesc2(from, key)) || desc.enumerable });
+      return to;
+    }, __toESM2 = (mod, isNodeMode, target) => (target = mod != null ? __create2(__getProtoOf2(mod)) : {}, __copyProps2(
+      // If the importer is in node compatibility mode or this is not an ESM
+      // file that has been converted to a CommonJS file using a Babel-
+      // compatible transform (i.e. "__esModule" has not been set), then set
+      // "default" to the CommonJS "module.exports" for node compatibility.
+      isNodeMode || !mod || !mod.__esModule ? __defProp2(target, "default", { value: mod, enumerable: !0 }) : target,
+      mod
+    )), __toCommonJS2 = (mod) => __copyProps2(__defProp2({}, "__esModule", { value: !0 }), mod), exec_exports = {};
+    __export2(exec_exports, {
+      execVercelCli: () => execVercelCli2
+    });
+    module2.exports = __toCommonJS2(exec_exports);
+    var import_node_path3 = __toESM2(require("node:path")), import_execa = __toESM2(require_execa()), import_envpath = require_envpath(), import_errors = require_errors3(), import_lookup = require_lookup();
+    async function execVercelCli2(args, options = {}) {
+      let cwd = import_node_path3.default.resolve(options.cwd ?? process.cwd());
+      await (0, import_errors.assertValidCwd)(cwd);
+      let env = mergeExecEnv(options.env), pathValue = (0, import_envpath.getEnvPath)(env), localBin = options.localBin !== !1;
+      try {
+        return await execResolvedVercelCli(
+          args,
+          options,
+          cwd,
+          env,
+          pathValue,
+          localBin
+        );
+      } catch (error) {
+        if (error instanceof import_errors.VercelCliError && error.code === "VERCEL_CLI_NOT_FOUND")
+          return (0, import_lookup.clearCachedCliInvocation)(cwd, pathValue, localBin), await execResolvedVercelCli(
+            args,
+            options,
+            cwd,
+            env,
+            pathValue,
+            localBin
+          );
+        throw error;
+      }
+    }
+    async function execResolvedVercelCli(args, options, cwd, env, pathValue, localBin) {
+      let invocation = await resolveInvocationOrThrow(cwd, pathValue, localBin);
+      try {
+        let execaOptions = {
+          input: options.input,
+          stdio: options.stdio,
+          stdin: options.stdin,
+          stdout: options.stdout,
+          stderr: options.stderr,
+          timeout: options.timeout,
+          cwd,
+          env: await buildChildEnvPath(cwd, env, localBin),
+          windowsHide: !0
+        };
+        options.signal && (execaOptions.signal = options.signal);
+        let { stdout, stderr } = await (0, import_execa.default)(
+          invocation.command,
+          [...invocation.commandArgs, ...args],
+          execaOptions
+        );
+        return { stdout, stderr, invocation };
+      } catch (error) {
+        throw (0, import_errors.toVercelCliError)(invocation, error);
+      }
+    }
+    async function resolveInvocationOrThrow(cwd, pathValue, localBin) {
+      let resolution = await (0, import_lookup.resolveCachedCliInvocation)(cwd, pathValue, localBin);
+      if (!resolution.found)
+        throw new import_errors.VercelCliError({
+          code: "VERCEL_CLI_NOT_FOUND",
+          message: (0, import_errors.getCliNotFoundMessage)(resolution.diagnostics)
+        });
+      return (0, import_lookup.toVercelCliInvocation)(resolution);
+    }
+    function mergeExecEnv(env) {
+      return env ? { ...process.env, ...env } : process.env;
+    }
+    async function buildChildEnvPath(cwd, env = process.env, localBin = !0) {
+      let localPath = await buildChildPathValue(cwd, (0, import_envpath.getEnvPath)(env), localBin);
+      return (0, import_envpath.setEnvPath)(
+        env,
+        (0, import_envpath.prependPathEntries)(localPath, [import_node_path3.default.dirname(process.execPath)])
+      );
+    }
+    async function buildChildPathValue(cwd, pathValue = "", localBin = !0) {
+      let localBinSearch = await (0, import_lookup.getLocalBinSearch)(cwd);
+      return localBin ? (0, import_envpath.prependPathEntries)(pathValue, localBinSearch.directories) : (await (0, import_lookup.stripCheckoutPathEntries)(
+        cwd,
+        pathValue,
+        localBinSearch.diagnostics
+      )).pathValue;
+    }
+  }
+});
+
+// node_modules/@vercel/cli-exec/dist/index.js
+var require_dist = __commonJS({
+  "node_modules/@vercel/cli-exec/dist/index.js"(exports2, module2) {
+    "use strict";
+    var __defProp2 = Object.defineProperty, __getOwnPropDesc2 = Object.getOwnPropertyDescriptor, __getOwnPropNames2 = Object.getOwnPropertyNames, __hasOwnProp2 = Object.prototype.hasOwnProperty, __export2 = (target, all) => {
+      for (var name in all)
+        __defProp2(target, name, { get: all[name], enumerable: !0 });
+    }, __copyProps2 = (to, from, except, desc) => {
+      if (from && typeof from == "object" || typeof from == "function")
+        for (let key of __getOwnPropNames2(from))
+          !__hasOwnProp2.call(to, key) && key !== except && __defProp2(to, key, { get: () => from[key], enumerable: !(desc = __getOwnPropDesc2(from, key)) || desc.enumerable });
+      return to;
+    }, __toCommonJS2 = (mod) => __copyProps2(__defProp2({}, "__esModule", { value: !0 }), mod), src_exports = {};
+    __export2(src_exports, {
+      VercelCliError: () => import_errors.VercelCliError,
+      clearVercelCliLookupCache: () => import_lookup.clearVercelCliLookupCache,
+      execVercelCli: () => import_exec.execVercelCli,
+      findVercelCli: () => import_lookup.findVercelCli
+    });
+    module2.exports = __toCommonJS2(src_exports);
+    var import_errors = require_errors3(), import_exec = require_exec(), import_lookup = require_lookup();
+  }
+});
+
+// node_modules/os-paths/src/lib/index.js
+var require_lib = __commonJS({
+  "node_modules/os-paths/src/lib/index.js"(exports2, module2) {
+    "use strict";
+    var os = require("os"), paths = require("path"), isWinOS = /^win/i.test(process.platform);
+    function normalize_path(path3) {
+      return paths.normalize(paths.join(path3, "."));
+    }
+    var base = () => {
+      let { env } = process, object = {};
+      return object.home = () => normalize_path(os.homedir ? os.homedir() : env.HOME), object.temp = () => normalize_path(os.tmpdir ? os.tmpdir() : env.TMPDIR || env.TEMP || env.TMP), object;
+    }, windows = () => {
+      let { env } = process, object = {};
+      return object.home = () => normalize_path(
+        os.homedir ? os.homedir() : env.USERPROFILE || paths.join(env.HOMEDRIVE, env.HOMEPATH) || env.HOME
+      ), object.temp = () => normalize_path(
+        os.tmpdir ? os.tmpdir() : env.TEMP || env.TMP || paths.join(env.LOCALAPPDATA || env.SystemRoot || env.windir, "Temp")
+      ), object;
+    }, _OSPaths = class __OSPaths {
+      constructor() {
+        let OSPaths = function() {
+          return new __OSPaths();
+        };
+        this._fn = OSPaths;
+        let extension2 = isWinOS ? windows() : base();
+        return Object.keys(extension2).forEach((key) => {
+          this._fn[key] = extension2[key];
+        }), this._fn;
+      }
+    };
+    module2.exports = new _OSPaths();
+  }
+});
+
+// node_modules/xdg-portable/src/lib/index.js
+var require_lib2 = __commonJS({
+  "node_modules/xdg-portable/src/lib/index.js"(exports2, module2) {
+    "use strict";
+    var path3 = require("path"), osPaths = require_lib(), linux = () => {
+      let object = {};
+      return object.cache = () => process.env.XDG_CACHE_HOME || path3.join(osPaths.home() || osPaths.temp(), ".cache"), object.config = () => process.env.XDG_CONFIG_HOME || path3.join(osPaths.home() || osPaths.temp(), ".config"), object.data = () => process.env.XDG_DATA_HOME || path3.join(osPaths.home() || osPaths.temp(), ".local", "share"), object.runtime = () => process.env.XDG_RUNTIME_DIR || void 0, object.state = () => process.env.XDG_STATE_HOME || path3.join(osPaths.home() || osPaths.temp(), ".local", "state"), object;
+    }, macos = () => {
+      let object = {};
+      return object.cache = () => process.env.XDG_CACHE_HOME || path3.join(path3.join(osPaths.home() || osPaths.temp(), "Library"), "Caches"), object.config = () => process.env.XDG_CONFIG_HOME || path3.join(path3.join(osPaths.home() || osPaths.temp(), "Library"), "Preferences"), object.data = () => process.env.XDG_DATA_HOME || path3.join(path3.join(osPaths.home() || osPaths.temp(), "Library"), "Application Support"), object.runtime = () => process.env.XDG_RUNTIME_DIR || void 0, object.state = () => process.env.XDG_STATE_HOME || path3.join(path3.join(osPaths.home() || osPaths.temp(), "Library"), "State"), object;
+    }, windows = () => {
+      let object = {};
+      return object.cache = () => {
+        let localAppData = process.env.LOCALAPPDATA || path3.join(osPaths.home() || osPaths.temp(), "AppData", "Local");
+        return process.env.XDG_CACHE_HOME || path3.join(localAppData, "xdg.cache");
+      }, object.config = () => {
+        let appData = process.env.APPDATA || path3.join(osPaths.home() || osPaths.temp(), "AppData", "Roaming");
+        return process.env.XDG_CONFIG_HOME || path3.join(appData, "xdg.config");
+      }, object.data = () => {
+        let appData = process.env.APPDATA || path3.join(osPaths.home() || osPaths.temp(), "AppData", "Roaming");
+        return process.env.XDG_DATA_HOME || path3.join(appData, "xdg.data");
+      }, object.runtime = () => process.env.XDG_RUNTIME_DIR || void 0, object.state = () => {
+        let localAppData = process.env.LOCALAPPDATA || path3.join(osPaths.home() || osPaths.temp(), "AppData", "Local");
+        return process.env.XDG_STATE_HOME || path3.join(localAppData, "xdg.state");
+      }, object;
+    }, _XDGPortable = () => {
+      let XDGPortable = function() {
+        return _XDGPortable();
+      }, extension2 = {};
+      return /^darwin$/i.test(process.platform) ? extension2 = macos() : /^win/i.test(process.platform) ? extension2 = windows() : extension2 = linux(), extension2.configDirs = () => {
+        let dirs = [];
+        return dirs.push(extension2.config()), process.env.XDG_CONFIG_DIRS && dirs.push(...process.env.XDG_CONFIG_DIRS.split(path3.delimiter)), dirs;
+      }, extension2.dataDirs = () => {
+        let dirs = [];
+        return dirs.push(extension2.data()), process.env.XDG_DATA_DIRS && dirs.push(...process.env.XDG_DATA_DIRS.split(path3.delimiter)), dirs;
+      }, Object.keys(extension2).forEach((key) => {
+        XDGPortable[key] = extension2[key];
+      }), XDGPortable;
+    };
+    module2.exports = _XDGPortable();
+  }
+});
+
+// node_modules/xdg-app-paths/index.js
+var require_xdg_app_paths = __commonJS({
+  "node_modules/xdg-app-paths/index.js"(exports2, module2) {
+    "use strict";
+    var path3 = require("path"), os = require("os"), xdg = require_lib2(), isWinOS = /^win/i.test(process.platform);
+    function _normalizeOptions(options, isolated) {
+      if (options = options || {}, typeof options != "object" && (options = { isolated: options }), options.isolated = options.isolated === void 0 || options.isolated === null ? isolated : options.isolated, typeof options.isolated != "boolean")
+        throw new TypeError(`Expected boolean for "isolated" argument, got ${typeof options.isolated}`);
+      return options;
+    }
+    var base = (name, isolated) => {
+      let object = {};
+      return object.cache = (options = { isolated: null }) => (options = _normalizeOptions(options, isolated), path3.join(xdg.cache(), options.isolated ? name : "")), object.config = (options = { isolated: null }) => (options = _normalizeOptions(options, isolated), path3.join(xdg.config(), options.isolated ? name : "")), object.data = (options = { isolated: null }) => (options = _normalizeOptions(options, isolated), path3.join(xdg.data(), options.isolated ? name : "")), object.runtime = (options = { isolated: null }) => (options = _normalizeOptions(options, isolated), xdg.runtime() ? path3.join(xdg.runtime(), options.isolated ? name : "") : void 0), object.state = (options = { isolated: null }) => (options = _normalizeOptions(options, isolated), path3.join(xdg.state(), options.isolated ? name : "")), object.configDirs = (options = { isolated: null }) => (options = _normalizeOptions(options, isolated), xdg.configDirs().map((s) => path3.join(s, options.isolated ? name : ""))), object.dataDirs = (options = { isolated: null }) => (options = _normalizeOptions(options, isolated), xdg.dataDirs().map((s) => path3.join(s, options.isolated ? name : ""))), object;
+    }, windows = (name, isolated) => {
+      let { env } = process, homedir = os.homedir(), tmpdir = os.tmpdir(), appData = env.APPDATA || path3.join(homedir || tmpdir, "AppData", "Roaming"), localAppData = env.LOCALAPPDATA || path3.join(homedir || tmpdir, "AppData", "Local"), object = {};
+      return object.cache = (options = { isolated: null }) => (options = _normalizeOptions(options, isolated), !options.isolated || env.XDG_CACHE_HOME ? path3.join(xdg.cache(), options.isolated ? name : "") : path3.join(localAppData, options.isolated ? name : "", "Cache")), object.config = (options = { isolated: null }) => (options = _normalizeOptions(options, isolated), !options.isolated || env.XDG_CONFIG_HOME ? path3.join(xdg.config(), options.isolated ? name : "") : path3.join(appData, options.isolated ? name : "", "Config")), object.data = (options = { isolated: null }) => (options = _normalizeOptions(options, isolated), !options.isolated || env.XDG_DATA_HOME ? path3.join(xdg.data(), options.isolated ? name : "") : path3.join(appData, options.isolated ? name : "", "Data")), object.runtime = (options = { isolated: null }) => (options = _normalizeOptions(options, isolated), xdg.runtime() ? path3.join(xdg.runtime(), options.isolated ? name : "") : void 0), object.state = (options = { isolated: null }) => (options = _normalizeOptions(options, isolated), !options.isolated || env.XDG_STATE_HOME ? path3.join(xdg.state(), options.isolated ? name : "") : path3.join(localAppData, options.isolated ? name : "", "State")), object.configDirs = (options = { isolated: null }) => {
+        options = _normalizeOptions(options, isolated);
+        let dirs = [object.config(options)];
+        return env.XDG_CONFIG_DIRS && dirs.push(...env.XDG_CONFIG_DIRS.split(path3.delimiter).map((s) => path3.join(s, options.isolated ? name : ""))), dirs;
+      }, object.dataDirs = (options = { isolated: null }) => {
+        options = _normalizeOptions(options, isolated);
+        let dirs = [object.data(options)];
+        return env.XDG_DATA_DIRS && dirs.push(...env.XDG_DATA_DIRS.split(path3.delimiter).map((s) => path3.join(s, options.isolated ? name : ""))), dirs;
+      }, object;
+    }, _XDGAppPaths = class __XDGAppPaths {
+      constructor(options = { name: null, suffix: null, isolated: !0 }) {
+        let XDGAppPaths = function(options2 = { name: null, suffix: null, isolated: !0 }) {
+          return new __XDGAppPaths(options2);
+        };
+        this._fn = XDGAppPaths, options = options || {}, typeof options != "object" && (options = { name: options });
+        let name = options.name || "";
+        if (typeof name != "string")
+          throw new TypeError(`Expected string for "name" argument, got ${typeof name}`);
+        let suffix = options.suffix || "";
+        if (typeof suffix != "string")
+          throw new TypeError(`Expected string for "suffix" argument, got ${typeof suffix}`);
+        let isolated = options.isolated === void 0 || options.isolated === null ? !0 : options.isolated;
+        if (typeof isolated != "boolean")
+          throw new TypeError(`Expected boolean for "isolated" argument, got ${typeof isolated}`);
+        name || (name = path3.parse(process.pkg ? process.execPath : require.main ? require.main.filename : process.argv[0]).name), suffix && (name += suffix), this._fn.$name = () => name, this._fn.$isolated = () => isolated;
+        let extension2 = isWinOS ? windows(name, isolated) : base(name, isolated);
+        return Object.keys(extension2).forEach((key) => {
+          this._fn[key] = extension2[key];
+        }), this._fn;
+      }
+    };
+    module2.exports = new _XDGAppPaths();
+  }
+});
+
+// node_modules/@vercel/cli-config/dist/paths.js
+var require_paths = __commonJS({
+  "node_modules/@vercel/cli-config/dist/paths.js"(exports2) {
+    "use strict";
+    var __importDefault = exports2 && exports2.__importDefault || function(mod) {
+      return mod && mod.__esModule ? mod : { default: mod };
+    };
+    Object.defineProperty(exports2, "__esModule", { value: !0 });
+    exports2.getDataPath = getDataPath;
+    exports2.getCachePath = getCachePath;
+    exports2.getGlobalPathConfig = getGlobalPathConfig;
+    exports2.getConfigFilePath = getConfigFilePath;
+    exports2.getAuthConfigFilePath = getAuthConfigFilePath;
+    exports2.getDpopAuthConfigFilePath = getDpopAuthConfigFilePath;
+    exports2.readGlobalConfigFlag = readGlobalConfigFlag;
+    var node_fs_1 = __importDefault(require("node:fs")), node_path_1 = __importDefault(require("node:path")), node_os_1 = require("node:os");
+    function isReadableDirectory(targetPath) {
+      try {
+        return node_fs_1.default.lstatSync(targetPath).isDirectory();
+      } catch {
+        return !1;
+      }
+    }
+    function getAppPaths(appName) {
+      return require_xdg_app_paths()(appName);
+    }
+    function getDataDirectories(appName) {
+      return getAppPaths(appName).dataDirs();
+    }
+    function getDataPath() {
+      return getDataDirectories("com.vercel.cli")[0];
+    }
+    function getCachePath() {
+      let xdgCacheHome = process.env.XDG_CACHE_HOME;
+      return xdgCacheHome ? node_path_1.default.join(xdgCacheHome, "com.vercel.cli") : getAppPaths("com.vercel.cli").cache();
+    }
+    function getLegacyWindowsDataDirectory() {
+      if (process.platform !== "win32" || process.env.XDG_DATA_HOME)
+        return;
+      let appData = process.env.APPDATA || node_path_1.default.join((0, node_os_1.homedir)(), "AppData", "Roaming");
+      return node_path_1.default.join(appData, "xdg.data", "com.vercel.cli");
+    }
+    function getGlobalPathConfig() {
+      let vercelDirectories = getDataDirectories("com.vercel.cli"), legacyWindowsDirectory = getLegacyWindowsDataDirectory();
+      return [
+        ...vercelDirectories,
+        // latest vercel directory
+        // config and auth written through xdg-app-paths 5.5 on Windows
+        ...legacyWindowsDirectory ? [legacyWindowsDirectory] : [],
+        node_path_1.default.join((0, node_os_1.homedir)(), ".now"),
+        // legacy config in user's home directory
+        ...getDataDirectories("now")
+        // legacy XDG directory
+      ].find((configPath) => isReadableDirectory(configPath)) || vercelDirectories[0];
+    }
+    function getConfigFilePath(configDir) {
+      return node_path_1.default.join(configDir, "config.json");
+    }
+    function getAuthConfigFilePath(configDir) {
+      return node_path_1.default.join(configDir, "auth.json");
+    }
+    function getDpopAuthConfigFilePath(configDir) {
+      return node_path_1.default.join(configDir, "credentials.json");
+    }
+    function readGlobalConfigFlag(configPath, key) {
+      try {
+        let content = node_fs_1.default.readFileSync(configPath, "utf8").replace(/^\uFEFF/, ""), parsed = JSON.parse(content);
+        if (parsed && typeof parsed == "object")
+          return parsed[key];
+      } catch {
+      }
+    }
+  }
+});
+
+// node_modules/@vercel/oidc/dist/cli-files.js
+var require_cli_files = __commonJS({
+  "node_modules/@vercel/oidc/dist/cli-files.js"(exports2, module2) {
+    "use strict";
+    var __create2 = Object.create, __defProp2 = Object.defineProperty, __getOwnPropDesc2 = Object.getOwnPropertyDescriptor, __getOwnPropNames2 = Object.getOwnPropertyNames, __getProtoOf2 = Object.getPrototypeOf, __hasOwnProp2 = Object.prototype.hasOwnProperty, __export2 = (target, all) => {
+      for (var name in all)
+        __defProp2(target, name, { get: all[name], enumerable: !0 });
+    }, __copyProps2 = (to, from, except, desc) => {
+      if (from && typeof from == "object" || typeof from == "function")
+        for (let key of __getOwnPropNames2(from))
+          !__hasOwnProp2.call(to, key) && key !== except && __defProp2(to, key, { get: () => from[key], enumerable: !(desc = __getOwnPropDesc2(from, key)) || desc.enumerable });
+      return to;
+    }, __toESM2 = (mod, isNodeMode, target) => (target = mod != null ? __create2(__getProtoOf2(mod)) : {}, __copyProps2(
+      // If the importer is in node compatibility mode or this is not an ESM
+      // file that has been converted to a CommonJS file using a Babel-
+      // compatible transform (i.e. "__esModule" has not been set), then set
+      // "default" to the CommonJS "module.exports" for node compatibility.
+      isNodeMode || !mod || !mod.__esModule ? __defProp2(target, "default", { value: mod, enumerable: !0 }) : target,
+      mod
+    )), __toCommonJS2 = (mod) => __copyProps2(__defProp2({}, "__esModule", { value: !0 }), mod), cli_files_exports = {};
+    __export2(cli_files_exports, {
+      CRED_STORAGE_VALUES: () => CRED_STORAGE_VALUES,
+      getConfigFilePath: () => getConfigFilePath,
+      getGlobalPathConfig: () => getGlobalPathConfig,
+      getLikelyEffectiveCredStorage: () => getLikelyEffectiveCredStorage,
+      readGlobalConfigFile: () => readGlobalConfigFile,
+      tryReadAuthConfig: () => tryReadAuthConfig,
+      writeAuthConfig: () => writeAuthConfig
+    });
+    module2.exports = __toCommonJS2(cli_files_exports);
+    var import_node_fs3 = __toESM2(require("node:fs")), import_node_path3 = __toESM2(require("node:path")), cliConfigPaths = require_paths(), CRED_STORAGE_VALUES = [
+      "auto",
+      "file",
+      "keyring"
+    ], DEFAULT_CRED_STORAGE = "file", TOKEN_STORAGE_ENV = "VERCEL_TOKEN_STORAGE";
+    function getGlobalPathConfig() {
+      return cliConfigPaths.getGlobalPathConfig();
+    }
+    function getConfigFilePath(configDir) {
+      return cliConfigPaths.getConfigFilePath(configDir);
+    }
+    var BYTE_ORDER_MARK = "\uFEFF";
+    function readJsonFile(filePath) {
+      let content = import_node_fs3.default.readFileSync(filePath, "utf8");
+      return JSON.parse(
+        content.startsWith(BYTE_ORDER_MARK) ? content.slice(1) : content
+      );
+    }
+    function isRecord(value) {
+      return typeof value == "object" && value !== null && !Array.isArray(value);
+    }
+    function isOptionalString(value) {
+      return typeof value > "u" || typeof value == "string";
+    }
+    function hasValidTokenFields(value) {
+      return isOptionalString(value.token) && isOptionalString(value.refreshToken) && (typeof value.expiresAt > "u" || // JSON can hold a number too large for a double, which reads as Infinity.
+      typeof value.expiresAt == "number" && Number.isFinite(value.expiresAt));
+    }
+    function isErrnoException(error) {
+      return typeof error == "object" && error !== null && "code" in error;
+    }
+    function tryReadAuthConfig(configDir) {
+      try {
+        let value = readJsonFile(cliConfigPaths.getAuthConfigFilePath(configDir));
+        return isRecord(value) && hasValidTokenFields(value) ? value : null;
+      } catch {
+        return null;
+      }
+    }
+    function writeAuthConfig(configDir, authConfig) {
+      if (!hasValidTokenFields({ ...authConfig }))
+        throw new TypeError("The login to save has a field of the wrong type.");
+      let content = {
+        token: authConfig.token,
+        refreshToken: authConfig.refreshToken,
+        expiresAt: authConfig.expiresAt
+      }, filePath = cliConfigPaths.getAuthConfigFilePath(configDir), tempFilePath = import_node_path3.default.join(
+        configDir,
+        `.${import_node_path3.default.basename(filePath)}.${process.pid}.${Date.now()}.tmp`
+      );
+      import_node_fs3.default.mkdirSync(configDir, { recursive: !0 });
+      try {
+        import_node_fs3.default.writeFileSync(tempFilePath, `${JSON.stringify(content, null, 2)}
+`, {
+          encoding: "utf8",
+          mode: 384
+        }), import_node_fs3.default.renameSync(tempFilePath, filePath);
+      } catch (error) {
+        try {
+          import_node_fs3.default.rmSync(tempFilePath, { force: !0 });
+        } catch {
+        }
+        throw error;
+      }
+    }
+    function readGlobalConfigFile(configPath) {
+      let value = readJsonFile(configPath);
+      if (!isRecord(value))
+        throw new TypeError("Expected the CLI config file to hold a JSON object.");
+      if (typeof value.dpopLogin < "u" && typeof value.dpopLogin != "boolean")
+        throw new TypeError(
+          `Invalid value for \`dpopLogin\`: ${JSON.stringify(value.dpopLogin)}. Expected a boolean.`
+        );
+      return value;
+    }
+    function parseCredStorage(value, source) {
+      if (!(typeof value > "u")) {
+        if (CRED_STORAGE_VALUES.includes(value))
+          return value;
+        throw new Error(
+          `Invalid value for \`${source}\`: ${JSON.stringify(value)}. Expected one of: ${CRED_STORAGE_VALUES.map((storage) => JSON.stringify(storage)).join(", ")}.`
+        );
+      }
+    }
+    function hasUsableTokenData(authConfig) {
+      return !!(authConfig?.token || authConfig?.refreshToken);
+    }
+    function getLikelyEffectiveCredStorage(configDir) {
+      let credStorage = parseCredStorage(
+        process.env[TOKEN_STORAGE_ENV],
+        TOKEN_STORAGE_ENV
+      );
+      if (typeof process.env[TOKEN_STORAGE_ENV] > "u")
+        try {
+          credStorage = parseCredStorage(
+            readGlobalConfigFile(getConfigFilePath(configDir)).credStorage,
+            "credStorage"
+          );
+        } catch (error) {
+          if (!(isErrnoException(error) && error.code === "ENOENT"))
+            throw error;
+        }
+      return credStorage === "keyring" ? "keyring" : credStorage !== "auto" ? DEFAULT_CRED_STORAGE : hasUsableTokenData(tryReadAuthConfig(configDir)) ? "file" : "keyring";
+    }
+  }
+});
+
+// node_modules/@vercel/oidc/dist/token-io.js
+var require_token_io = __commonJS({
+  "node_modules/@vercel/oidc/dist/token-io.js"(exports2, module2) {
+    "use strict";
+    var __create2 = Object.create, __defProp2 = Object.defineProperty, __getOwnPropDesc2 = Object.getOwnPropertyDescriptor, __getOwnPropNames2 = Object.getOwnPropertyNames, __getProtoOf2 = Object.getPrototypeOf, __hasOwnProp2 = Object.prototype.hasOwnProperty, __export2 = (target, all) => {
+      for (var name in all)
+        __defProp2(target, name, { get: all[name], enumerable: !0 });
+    }, __copyProps2 = (to, from, except, desc) => {
+      if (from && typeof from == "object" || typeof from == "function")
+        for (let key of __getOwnPropNames2(from))
+          !__hasOwnProp2.call(to, key) && key !== except && __defProp2(to, key, { get: () => from[key], enumerable: !(desc = __getOwnPropDesc2(from, key)) || desc.enumerable });
+      return to;
+    }, __toESM2 = (mod, isNodeMode, target) => (target = mod != null ? __create2(__getProtoOf2(mod)) : {}, __copyProps2(
+      // If the importer is in node compatibility mode or this is not an ESM
+      // file that has been converted to a CommonJS file using a Babel-
+      // compatible transform (i.e. "__esModule" has not been set), then set
+      // "default" to the CommonJS "module.exports" for node compatibility.
+      isNodeMode || !mod || !mod.__esModule ? __defProp2(target, "default", { value: mod, enumerable: !0 }) : target,
+      mod
+    )), __toCommonJS2 = (mod) => __copyProps2(__defProp2({}, "__esModule", { value: !0 }), mod), token_io_exports = {};
+    __export2(token_io_exports, {
+      findRootDir: () => findRootDir,
+      getUserDataDir: () => getUserDataDir
+    });
+    module2.exports = __toCommonJS2(token_io_exports);
+    var import_path = __toESM2(require("path")), import_fs = __toESM2(require("fs")), import_os = __toESM2(require("os")), import_token_error = require_token_error();
+    function findRootDir() {
+      try {
+        let dir = process.cwd();
+        for (; dir !== import_path.default.dirname(dir); ) {
+          let pkgPath = import_path.default.join(dir, ".vercel");
+          if (import_fs.default.existsSync(pkgPath))
+            return dir;
+          dir = import_path.default.dirname(dir);
+        }
+      } catch {
+        throw new import_token_error.VercelOidcTokenError(
+          "Token refresh only supported in node server environments"
+        );
+      }
+      return null;
+    }
+    function getUserDataDir() {
+      if (process.env.XDG_DATA_HOME)
+        return process.env.XDG_DATA_HOME;
+      switch (import_os.default.platform()) {
+        case "darwin":
+          return import_path.default.join(import_os.default.homedir(), "Library/Application Support");
+        case "linux":
+          return import_path.default.join(import_os.default.homedir(), ".local/share");
+        case "win32":
+          return process.env.LOCALAPPDATA ? process.env.LOCALAPPDATA : null;
+        default:
+          return null;
+      }
+    }
+  }
+});
+
+// node_modules/@vercel/oidc/dist/oauth.js
+var require_oauth = __commonJS({
+  "node_modules/@vercel/oidc/dist/oauth.js"(exports2, module2) {
+    "use strict";
+    var __defProp2 = Object.defineProperty, __getOwnPropDesc2 = Object.getOwnPropertyDescriptor, __getOwnPropNames2 = Object.getOwnPropertyNames, __hasOwnProp2 = Object.prototype.hasOwnProperty, __export2 = (target, all) => {
+      for (var name in all)
+        __defProp2(target, name, { get: all[name], enumerable: !0 });
+    }, __copyProps2 = (to, from, except, desc) => {
+      if (from && typeof from == "object" || typeof from == "function")
+        for (let key of __getOwnPropNames2(from))
+          !__hasOwnProp2.call(to, key) && key !== except && __defProp2(to, key, { get: () => from[key], enumerable: !(desc = __getOwnPropDesc2(from, key)) || desc.enumerable });
+      return to;
+    }, __toCommonJS2 = (mod) => __copyProps2(__defProp2({}, "__esModule", { value: !0 }), mod), oauth_exports = {};
+    __export2(oauth_exports, {
+      processTokenResponse: () => processTokenResponse,
+      refreshTokenRequest: () => refreshTokenRequest
+    });
+    module2.exports = __toCommonJS2(oauth_exports);
+    var import_os = require("os"), VERCEL_ISSUER = "https://vercel.com", VERCEL_CLI_CLIENT_ID = "cl_HYyOPBNtFMfHhaUn9L4QPfTZz6TP47bp", userAgent = `@vercel/oidc node-${process.version} ${(0, import_os.platform)()} (${(0, import_os.arch)()}) ${(0, import_os.hostname)()}`, _tokenEndpoint = null;
+    async function getTokenEndpoint() {
+      if (_tokenEndpoint)
+        return _tokenEndpoint;
+      let discoveryUrl = `${VERCEL_ISSUER}/.well-known/openid-configuration`, response = await fetch(discoveryUrl, {
+        headers: { "user-agent": userAgent }
+      });
+      if (!response.ok)
+        throw new Error("Failed to discover OAuth endpoints");
+      let metadata = await response.json();
+      if (!metadata || typeof metadata.token_endpoint != "string")
+        throw new Error("Invalid OAuth discovery response");
+      let endpoint = metadata.token_endpoint;
+      return _tokenEndpoint = endpoint, endpoint;
+    }
+    async function refreshTokenRequest(options) {
+      let tokenEndpoint = await getTokenEndpoint();
+      return await fetch(tokenEndpoint, {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/x-www-form-urlencoded",
+          "user-agent": userAgent
+        },
+        body: new URLSearchParams({
+          client_id: VERCEL_CLI_CLIENT_ID,
+          grant_type: "refresh_token",
+          ...options
+        })
+      });
+    }
+    async function processTokenResponse(response) {
+      let json = await response.json();
+      if (!response.ok) {
+        let errorMsg = typeof json == "object" && json && "error" in json ? String(json.error) : "Token refresh failed";
+        return [new Error(errorMsg)];
+      }
+      return typeof json != "object" || json === null ? [new Error("Invalid token response")] : typeof json.access_token != "string" ? [new Error("Missing access_token in response")] : json.token_type !== "Bearer" ? [new Error("Invalid token_type in response")] : typeof json.expires_in != "number" ? [new Error("Missing expires_in in response")] : [null, json];
+    }
+  }
+});
+
+// node_modules/@vercel/oidc/dist/auth-errors.js
+var require_auth_errors = __commonJS({
+  "node_modules/@vercel/oidc/dist/auth-errors.js"(exports2, module2) {
+    "use strict";
+    var __defProp2 = Object.defineProperty, __getOwnPropDesc2 = Object.getOwnPropertyDescriptor, __getOwnPropNames2 = Object.getOwnPropertyNames, __hasOwnProp2 = Object.prototype.hasOwnProperty, __export2 = (target, all) => {
+      for (var name in all)
+        __defProp2(target, name, { get: all[name], enumerable: !0 });
+    }, __copyProps2 = (to, from, except, desc) => {
+      if (from && typeof from == "object" || typeof from == "function")
+        for (let key of __getOwnPropNames2(from))
+          !__hasOwnProp2.call(to, key) && key !== except && __defProp2(to, key, { get: () => from[key], enumerable: !(desc = __getOwnPropDesc2(from, key)) || desc.enumerable });
+      return to;
+    }, __toCommonJS2 = (mod) => __copyProps2(__defProp2({}, "__esModule", { value: !0 }), mod), auth_errors_exports = {};
+    __export2(auth_errors_exports, {
+      AccessTokenMissingError: () => AccessTokenMissingError2,
+      RefreshAccessTokenFailedError: () => RefreshAccessTokenFailedError2,
+      VercelAppTokenError: () => VercelAppTokenError2
+    });
+    module2.exports = __toCommonJS2(auth_errors_exports);
+    var AccessTokenMissingError2 = class extends Error {
+      constructor() {
+        super(
+          "No authentication found. Please log in with the Vercel CLI (vercel login)."
+        ), this.name = "AccessTokenMissingError";
+      }
+    }, RefreshAccessTokenFailedError2 = class extends Error {
+      constructor(cause) {
+        super("Failed to refresh authentication token."), this.name = "RefreshAccessTokenFailedError", cause !== void 0 && (this.cause = cause);
+      }
+    }, VercelAppTokenError2 = class extends Error {
+      constructor(message, options = {}) {
+        super(message), this.name = "VercelAppTokenError", this.code = options.code, this.status = options.status, this.retryAfterMs = options.retryAfterMs;
+      }
+    };
+  }
+});
+
+// node_modules/@vercel/oidc/dist/token-util.js
+var require_token_util = __commonJS({
+  "node_modules/@vercel/oidc/dist/token-util.js"(exports2, module2) {
+    "use strict";
+    var __create2 = Object.create, __defProp2 = Object.defineProperty, __getOwnPropDesc2 = Object.getOwnPropertyDescriptor, __getOwnPropNames2 = Object.getOwnPropertyNames, __getProtoOf2 = Object.getPrototypeOf, __hasOwnProp2 = Object.prototype.hasOwnProperty, __export2 = (target, all) => {
+      for (var name in all)
+        __defProp2(target, name, { get: all[name], enumerable: !0 });
+    }, __copyProps2 = (to, from, except, desc) => {
+      if (from && typeof from == "object" || typeof from == "function")
+        for (let key of __getOwnPropNames2(from))
+          !__hasOwnProp2.call(to, key) && key !== except && __defProp2(to, key, { get: () => from[key], enumerable: !(desc = __getOwnPropDesc2(from, key)) || desc.enumerable });
+      return to;
+    }, __toESM2 = (mod, isNodeMode, target) => (target = mod != null ? __create2(__getProtoOf2(mod)) : {}, __copyProps2(
+      // If the importer is in node compatibility mode or this is not an ESM
+      // file that has been converted to a CommonJS file using a Babel-
+      // compatible transform (i.e. "__esModule" has not been set), then set
+      // "default" to the CommonJS "module.exports" for node compatibility.
+      isNodeMode || !mod || !mod.__esModule ? __defProp2(target, "default", { value: mod, enumerable: !0 }) : target,
+      mod
+    )), __toCommonJS2 = (mod) => __copyProps2(__defProp2({}, "__esModule", { value: !0 }), mod), token_util_exports = {};
+    __export2(token_util_exports, {
+      assertVercelOidcTokenResponse: () => assertVercelOidcTokenResponse,
+      findProjectInfo: () => findProjectInfo,
+      getTokenPayload: () => getTokenPayload,
+      getVercelOidcToken: () => getVercelOidcToken2,
+      getVercelOidcTokenFromCli: () => getVercelOidcTokenFromCli,
+      getVercelToken: () => getVercelToken2,
+      isExpired: () => isExpired,
+      loadToken: () => loadToken,
+      saveToken: () => saveToken
+    });
+    module2.exports = __toCommonJS2(token_util_exports);
+    var path3 = __toESM2(require("path")), fs3 = __toESM2(require("fs")), import_cli_exec = require_dist(), import_cli_files = require_cli_files(), import_token_error = require_token_error(), import_token_io = require_token_io(), import_oauth = require_oauth(), import_auth_errors = require_auth_errors();
+    async function getVercelToken2(options) {
+      let configDir = (0, import_cli_files.getGlobalPathConfig)(), authConfig = (0, import_cli_files.tryReadAuthConfig)(configDir);
+      if (!authConfig || !authConfig.token && !authConfig.refreshToken)
+        throw new import_auth_errors.AccessTokenMissingError();
+      if (isValidAccessToken(authConfig, options?.expirationBufferMs))
+        return authConfig.token;
+      if (!authConfig.refreshToken)
+        throw (0, import_cli_files.writeAuthConfig)(configDir, {}), new import_auth_errors.RefreshAccessTokenFailedError("No refresh token available");
+      try {
+        let tokenResponse = await (0, import_oauth.refreshTokenRequest)({
+          refresh_token: authConfig.refreshToken
+        }), [tokensError, tokens] = await (0, import_oauth.processTokenResponse)(tokenResponse);
+        if (tokensError || !tokens)
+          throw (0, import_cli_files.writeAuthConfig)(configDir, {}), new import_auth_errors.RefreshAccessTokenFailedError(tokensError);
+        let updatedConfig = {
+          token: tokens.access_token,
+          expiresAt: Math.floor(Date.now() / 1e3) + tokens.expires_in,
+          refreshToken: tokens.refresh_token || authConfig.refreshToken
+        };
+        return (0, import_cli_files.writeAuthConfig)(configDir, updatedConfig), updatedConfig.token;
+      } catch (error) {
+        throw (0, import_cli_files.writeAuthConfig)(configDir, {}), error instanceof import_auth_errors.AccessTokenMissingError || error instanceof import_auth_errors.RefreshAccessTokenFailedError ? error : new import_auth_errors.RefreshAccessTokenFailedError(error);
+      }
+    }
+    function isValidAccessToken(authConfig, expirationBufferMs = 0) {
+      if (!authConfig.token)
+        return !1;
+      if (typeof authConfig.expiresAt != "number")
+        return !0;
+      let nowInSeconds = Math.floor(Date.now() / 1e3), bufferInSeconds = expirationBufferMs / 1e3;
+      return authConfig.expiresAt >= nowInSeconds + bufferInSeconds;
+    }
+    var CLI_ID_PATTERN = /^[A-Za-z0-9][A-Za-z0-9._-]*$/;
+    function assertCliId(value, kind) {
+      if (!CLI_ID_PATTERN.test(value))
+        throw new import_token_error.VercelOidcTokenError(
+          `Failed to refresh OIDC token: ${JSON.stringify(value)} is not a valid ${kind} ID or name. Try re-linking your project with \`vc link\``
+        );
+    }
+    async function getVercelOidcTokenFromCli(projectId, teamId) {
+      assertCliId(projectId, "project"), teamId && assertCliId(teamId, "team");
+      let args = ["project", "token", projectId, "--format=json"];
+      teamId && args.push("--scope", teamId);
+      try {
+        let { stdout } = await (0, import_cli_exec.execVercelCli)(args, { localBin: !1 }), parsedOutput;
+        if (typeof stdout != "string")
+          throw new import_token_error.VercelOidcTokenError(
+            "Failed to refresh OIDC token: `vercel project token` did not return stdout"
+          );
+        try {
+          parsedOutput = JSON.parse(stdout);
+        } catch {
+          throw new import_token_error.VercelOidcTokenError(
+            "Failed to refresh OIDC token: `vercel project token` returned invalid JSON: " + stdout
+          );
+        }
+        return assertVercelOidcTokenResponse(parsedOutput), parsedOutput;
+      } catch (error) {
+        if (error instanceof import_token_error.VercelOidcTokenError)
+          throw error;
+        let message = error instanceof Error ? error.message : "", stderr = error instanceof import_cli_exec.VercelCliError ? error.stderr?.trim() : void 0;
+        throw stderr && !message.includes(stderr) && (message = `${message}
+${stderr}`.trim()), new import_token_error.VercelOidcTokenError(
+          message ? `Failed to refresh OIDC token with the Vercel CLI: ${message}` : "Failed to refresh OIDC token with the Vercel CLI",
+          error
+        );
+      }
+    }
+    async function getVercelOidcToken2(authToken, projectId, teamId) {
+      let url = `https://api.vercel.com/v1/projects/${projectId}/token?source=vercel-oidc-refresh${teamId ? `&teamId=${teamId}` : ""}`, res = await fetch(url, {
+        method: "POST",
+        headers: {
+          Authorization: `Bearer ${authToken}`
+        }
+      });
+      if (!res.ok)
+        throw new import_token_error.VercelOidcTokenError(
+          `Failed to refresh OIDC token: ${res.statusText}`
+        );
+      let tokenRes = await res.json();
+      return assertVercelOidcTokenResponse(tokenRes), tokenRes;
+    }
+    function assertVercelOidcTokenResponse(res) {
+      if (!res || typeof res != "object")
+        throw new TypeError("Vercel OIDC token is malformed. Expected an object.");
+      if (!("token" in res) || typeof res.token != "string")
+        throw new TypeError(
+          "Vercel OIDC token is malformed. Expected a string-valued token property."
+        );
+    }
+    function findProjectInfo() {
+      let dir = (0, import_token_io.findRootDir)();
+      if (!dir)
+        throw new import_token_error.VercelOidcTokenError(
+          "Unable to find project root directory. Have you linked your project with `vc link?`"
+        );
+      let prjPath = path3.join(dir, ".vercel", "project.json");
+      if (!fs3.existsSync(prjPath))
+        throw new import_token_error.VercelOidcTokenError(
+          "project.json not found, have you linked your project with `vc link?`"
+        );
+      let prj = JSON.parse(fs3.readFileSync(prjPath, "utf8"));
+      if (typeof prj.projectId != "string" && typeof prj.orgId != "string")
+        throw new TypeError(
+          "Expected a string-valued projectId property. Try running `vc link` to re-link your project."
+        );
+      return { projectId: prj.projectId, teamId: prj.orgId };
+    }
+    function getTokenCachePath(dir, projectId) {
+      return assertCliId(projectId, "project"), path3.join(dir, "com.vercel.token", `${projectId}.json`);
+    }
+    function saveToken(token, projectId) {
+      let dir = (0, import_token_io.getUserDataDir)();
+      if (!dir)
+        throw new import_token_error.VercelOidcTokenError(
+          "Unable to find user data directory. Please reach out to Vercel support."
+        );
+      let tokenPath = getTokenCachePath(dir, projectId), tokenJson = JSON.stringify(token);
+      fs3.mkdirSync(path3.dirname(tokenPath), { mode: 504, recursive: !0 }), fs3.writeFileSync(tokenPath, tokenJson), fs3.chmodSync(tokenPath, 432);
+    }
+    function loadToken(projectId) {
+      let dir = (0, import_token_io.getUserDataDir)();
+      if (!dir)
+        throw new import_token_error.VercelOidcTokenError(
+          "Unable to find user data directory. Please reach out to Vercel support."
+        );
+      let tokenPath = getTokenCachePath(dir, projectId);
+      if (!fs3.existsSync(tokenPath))
+        return null;
+      let token = JSON.parse(fs3.readFileSync(tokenPath, "utf8"));
+      return assertVercelOidcTokenResponse(token), token;
+    }
+    function getTokenPayload(token) {
+      let tokenParts = token.split(".");
+      if (tokenParts.length !== 3)
+        throw new import_token_error.VercelOidcTokenError("Invalid token.");
+      let base64 = tokenParts[1].replace(/-/g, "+").replace(/_/g, "/"), padded = base64.padEnd(
+        base64.length + (4 - base64.length % 4) % 4,
+        "="
+      );
+      return JSON.parse(Buffer.from(padded, "base64").toString("utf8"));
+    }
+    function isExpired(token, bufferMs = 0) {
+      return token.exp * 1e3 < Date.now() + bufferMs;
+    }
+  }
+});
+
+// node_modules/@vercel/oidc/dist/token.js
+var require_token = __commonJS({
+  "node_modules/@vercel/oidc/dist/token.js"(exports2, module2) {
+    "use strict";
+    var __defProp2 = Object.defineProperty, __getOwnPropDesc2 = Object.getOwnPropertyDescriptor, __getOwnPropNames2 = Object.getOwnPropertyNames, __hasOwnProp2 = Object.prototype.hasOwnProperty, __export2 = (target, all) => {
+      for (var name in all)
+        __defProp2(target, name, { get: all[name], enumerable: !0 });
+    }, __copyProps2 = (to, from, except, desc) => {
+      if (from && typeof from == "object" || typeof from == "function")
+        for (let key of __getOwnPropNames2(from))
+          !__hasOwnProp2.call(to, key) && key !== except && __defProp2(to, key, { get: () => from[key], enumerable: !(desc = __getOwnPropDesc2(from, key)) || desc.enumerable });
+      return to;
+    }, __toCommonJS2 = (mod) => __copyProps2(__defProp2({}, "__esModule", { value: !0 }), mod), token_exports = {};
+    __export2(token_exports, {
+      refreshToken: () => refreshToken
+    });
+    module2.exports = __toCommonJS2(token_exports);
+    var import_cli_files = require_cli_files(), import_cli_exec = require_dist(), import_token_error = require_token_error(), import_token_util = require_token_util();
+    async function refreshToken(options) {
+      let projectId = options?.project, teamId = options?.team;
+      if (!projectId && !teamId) {
+        let projectInfo = (0, import_token_util.findProjectInfo)();
+        projectId = projectInfo.projectId, teamId = projectInfo.teamId;
+      } else if (!projectId || !teamId) {
+        let projectInfo = (0, import_token_util.findProjectInfo)();
+        projectId = projectId ?? projectInfo.projectId, teamId = teamId ?? projectInfo.teamId;
+      }
+      if (!projectId)
+        throw new import_token_error.VercelOidcTokenError(
+          "Failed to refresh OIDC token: No project specified. Try re-linking your project with `vc link`"
+        );
+      let maybeToken = (0, import_token_util.loadToken)(projectId);
+      if (!maybeToken || (0, import_token_util.isExpired)((0, import_token_util.getTokenPayload)(maybeToken.token), options?.expirationBufferMs)) {
+        try {
+          maybeToken = await (0, import_token_util.getVercelOidcTokenFromCli)(projectId, teamId);
+        } catch (error) {
+          if (!isCliCompatibilityFailure(error) || requiresCliLogin())
+            throw error;
+          let authToken = await (0, import_token_util.getVercelToken)({
+            expirationBufferMs: options?.expirationBufferMs
+          });
+          maybeToken = await (0, import_token_util.getVercelOidcToken)(authToken, projectId, teamId);
+        }
+        if (!maybeToken)
+          throw new import_token_error.VercelOidcTokenError("Failed to refresh OIDC token");
+        (0, import_token_util.saveToken)(maybeToken, projectId);
+      }
+      process.env.VERCEL_OIDC_TOKEN = maybeToken.token;
+    }
+    function isCliCompatibilityFailure(error) {
+      return error instanceof import_token_error.VercelOidcTokenError && error.cause instanceof import_cli_exec.VercelCliError && (error.cause.code === "VERCEL_CLI_NOT_FOUND" || error.cause.code === "VERCEL_CLI_ERRORED");
+    }
+    function requiresCliLogin() {
+      let configDir = (0, import_cli_files.getGlobalPathConfig)();
+      if (process.env.__VERCEL_FF_DPOP === "1" || (0, import_cli_files.getLikelyEffectiveCredStorage)(configDir) === "keyring")
+        return !0;
+      if (process.env.__VERCEL_FF_DPOP === "0")
+        return !1;
+      try {
+        return (0, import_cli_files.readGlobalConfigFile)((0, import_cli_files.getConfigFilePath)(configDir)).dpopLogin === !0;
+      } catch (error) {
+        if (error.code === "ENOENT")
+          return !1;
+        throw error;
+      }
+    }
+  }
+});
+
+// node_modules/@vercel/oidc/dist/get-vercel-oidc-token-with-refresh.js
+var require_get_vercel_oidc_token_with_refresh = __commonJS({
+  "node_modules/@vercel/oidc/dist/get-vercel-oidc-token-with-refresh.js"(exports2, module2) {
+    "use strict";
+    var __defProp2 = Object.defineProperty, __getOwnPropDesc2 = Object.getOwnPropertyDescriptor, __getOwnPropNames2 = Object.getOwnPropertyNames, __hasOwnProp2 = Object.prototype.hasOwnProperty, __export2 = (target, all) => {
+      for (var name in all)
+        __defProp2(target, name, { get: all[name], enumerable: !0 });
+    }, __copyProps2 = (to, from, except, desc) => {
+      if (from && typeof from == "object" || typeof from == "function")
+        for (let key of __getOwnPropNames2(from))
+          !__hasOwnProp2.call(to, key) && key !== except && __defProp2(to, key, { get: () => from[key], enumerable: !(desc = __getOwnPropDesc2(from, key)) || desc.enumerable });
+      return to;
+    }, __toCommonJS2 = (mod) => __copyProps2(__defProp2({}, "__esModule", { value: !0 }), mod), get_vercel_oidc_token_with_refresh_exports = {};
+    __export2(get_vercel_oidc_token_with_refresh_exports, {
+      getVercelOidcToken: () => getVercelOidcToken2
+    });
+    module2.exports = __toCommonJS2(get_vercel_oidc_token_with_refresh_exports);
+    var import_promises = require("node:fs/promises"), import_exchange_vercel_oidc_token = require_exchange_vercel_oidc_token(), import_get_context = require_get_context2(), import_get_vercel_oidc_token_sync = require_get_vercel_oidc_token_sync(), import_token_error = require_token_error();
+    async function getVercelOidcToken2(options) {
+      let token = "", err, tokenFromFile = (0, import_get_context.getContext)().headers?.["x-vercel-oidc-token"] ? null : await tryOidcTokenFromFile();
+      try {
+        token = tokenFromFile ?? (0, import_get_vercel_oidc_token_sync.getVercelOidcTokenSync)();
+      } catch (error) {
+        err = error;
+      }
+      try {
+        let [{ getTokenPayload, isExpired }, { refreshToken }] = await Promise.all([
+          await Promise.resolve().then(() => __toESM(require_token_util())),
+          await Promise.resolve().then(() => __toESM(require_token()))
+        ]);
+        (!token || isExpired(getTokenPayload(token), options?.expirationBufferMs)) && (await refreshToken(options), token = (0, import_get_vercel_oidc_token_sync.getVercelOidcTokenSync)());
+      } catch (error) {
+        let message = err instanceof Error ? err.message : "";
+        throw error instanceof Error && (message = `${message}
+${error.message}`), message ? new import_token_error.VercelOidcTokenError(message) : error;
+      }
+      return options?.audience && (token = await (0, import_exchange_vercel_oidc_token.exchangePlatformVercelOidcToken)({
+        token,
+        audience: options.audience,
+        jti: options.jti,
+        skipCache: options.skipCache,
+        signal: options.signal,
+        expirationBufferMs: options.expirationBufferMs
+      })), token;
+    }
+    async function tryOidcTokenFromFile() {
+      let tokenFile = process.env.VERCEL_OIDC_TOKEN_FILE;
+      if (!tokenFile)
+        return null;
+      let token = (await (0, import_promises.readFile)(tokenFile, "utf8")).trim();
+      if (!token)
+        throw new import_token_error.VercelOidcTokenError(
+          `The Vercel OIDC token file is empty: ${tokenFile}`
+        );
+      return token;
+    }
+  }
+});
+
+// node_modules/@vercel/oidc/dist/create-vercel-app-token-provider.js
+var require_create_vercel_app_token_provider = __commonJS({
+  "node_modules/@vercel/oidc/dist/create-vercel-app-token-provider.js"(exports2, module2) {
+    "use strict";
+    var __defProp2 = Object.defineProperty, __getOwnPropDesc2 = Object.getOwnPropertyDescriptor, __getOwnPropNames2 = Object.getOwnPropertyNames, __hasOwnProp2 = Object.prototype.hasOwnProperty, __export2 = (target, all) => {
+      for (var name in all)
+        __defProp2(target, name, { get: all[name], enumerable: !0 });
+    }, __copyProps2 = (to, from, except, desc) => {
+      if (from && typeof from == "object" || typeof from == "function")
+        for (let key of __getOwnPropNames2(from))
+          !__hasOwnProp2.call(to, key) && key !== except && __defProp2(to, key, { get: () => from[key], enumerable: !(desc = __getOwnPropDesc2(from, key)) || desc.enumerable });
+      return to;
+    }, __toCommonJS2 = (mod) => __copyProps2(__defProp2({}, "__esModule", { value: !0 }), mod), create_vercel_app_token_provider_exports = {};
+    __export2(create_vercel_app_token_provider_exports, {
+      createVercelAppAuthHeaders: () => createVercelAppAuthHeaders2,
+      createVercelAppTokenProvider: () => createVercelAppTokenProvider2
+    });
+    module2.exports = __toCommonJS2(create_vercel_app_token_provider_exports);
+    var import_auth_errors = require_auth_errors(), import_until_aborted = require_until_aborted(), import_version = require_version2(), TOKEN_ENDPOINT = "https://api.vercel.com/login/oauth/token", OIDC_BEARER_ASSERTION_TYPE = "urn:vercel:params:oauth:client-assertion-type:oidc-bearer", DEFAULT_EXPIRATION_BUFFER_MS = 6e4, REQUEST_TIMEOUT_MS = 3e4, RETRY_DELAY_MS = 5e3, MAX_RETRY_DELAY_MS = 3e4, MAX_RETRY_AFTER_MS = 3e5;
+    function createVercelAppTokenProvider2(options) {
+      let { clientId, teamId } = options;
+      if (!clientId)
+        throw new TypeError("`clientId` is required.");
+      if (options.oidcToken === void 0 == (options.clientSecret === void 0))
+        throw new TypeError("Pass exactly one of `oidcToken` or `clientSecret`.");
+      if (options.clientSecret !== void 0 && !options.clientSecret)
+        throw new TypeError("`clientSecret` must not be empty.");
+      if (options.oidcToken === "")
+        throw new TypeError("`oidcToken` must not be empty.");
+      let bufferMs = options.expirationBufferMs ?? DEFAULT_EXPIRATION_BUFFER_MS;
+      if (!(bufferMs >= 0))
+        throw new TypeError("`expirationBufferMs` must be 0 or more.");
+      let cached, pending, failure, failures = 0;
+      async function getNewToken() {
+        try {
+          let signal = AbortSignal.timeout(REQUEST_TIMEOUT_MS), auth = options.clientSecret !== void 0 ? { clientSecret: options.clientSecret } : {
+            oidcToken: await (0, import_until_aborted.untilAborted)(
+              readOidcToken(options.oidcToken),
+              signal
+            )
+          }, requestedAt = Date.now(), { accessToken, expiresIn } = await requestVercelAppToken({
+            clientId,
+            teamId: teamId || ("oidcToken" in auth ? getOwnerId(auth.oidcToken) : void 0),
+            auth,
+            signal
+          }), lifetimeMs = expiresIn * 1e3, expiresAt = requestedAt + lifetimeMs, refreshMs = Math.min(bufferMs, lifetimeMs / 2);
+          return cached = {
+            token: accessToken,
+            expiresAt,
+            refreshAt: expiresAt - refreshMs,
+            waitAt: expiresAt - refreshMs / 2
+          }, failure = void 0, failures = 0, accessToken;
+        } catch (error) {
+          if (failures += 1, failure = {
+            error,
+            retryAt: Date.now() + getRetryDelayMs(failures, error)
+          }, cached !== void 0 && Date.now() < cached.expiresAt)
+            return cached.token;
+          throw error;
+        }
+      }
+      return () => {
+        let now = Date.now();
+        if (cached !== void 0 && now < cached.refreshAt)
+          return Promise.resolve(cached.token);
+        let validToken = cached !== void 0 && now < cached.expiresAt ? cached.token : void 0;
+        return pending === void 0 && failure !== void 0 && now < failure.retryAt ? validToken !== void 0 ? Promise.resolve(validToken) : Promise.reject(failure.error) : (pending === void 0 && (pending = getNewToken().finally(() => {
+          pending = void 0;
+        }), pending.catch(() => {
+        })), cached === void 0 || now >= cached.expiresAt ? pending : now < cached.waitAt ? Promise.resolve(cached.token) : waitAtMost(pending, (cached.expiresAt - now) / 2, cached.token));
+      };
+    }
+    function createVercelAppAuthHeaders2(options) {
+      let getVercelAppToken = createVercelAppTokenProvider2(options);
+      return async () => ({
+        authorization: `Bearer ${await getVercelAppToken()}`
+      });
+    }
+    function getRetryDelayMs(failures, error) {
+      let backoffMs = Math.min(RETRY_DELAY_MS * 2 ** (failures - 1), MAX_RETRY_DELAY_MS) * (0.5 + Math.random()), retryAfterMs = error instanceof import_auth_errors.VercelAppTokenError && error.retryAfterMs !== void 0 ? Math.min(error.retryAfterMs, MAX_RETRY_AFTER_MS) : 0;
+      return Math.max(backoffMs, retryAfterMs);
+    }
+    function parseRetryAfterMs(value) {
+      if (value === null || !value.trim())
+        return;
+      let seconds = Number(value);
+      if (Number.isFinite(seconds))
+        return Math.max(0, seconds * 1e3);
+      let date = Date.parse(value);
+      return Number.isNaN(date) ? void 0 : Math.max(0, date - Date.now());
+    }
+    var VERCEL_OIDC_ISSUER = "https://oidc.vercel.com";
+    function getOwnerId(oidcToken) {
+      let payload = oidcToken.split(".")[1];
+      if (payload)
+        try {
+          let claims = asRecord(
+            JSON.parse(atob(payload.replace(/-/g, "+").replace(/_/g, "/")))
+          ), iss = asString(claims?.iss);
+          if (iss !== VERCEL_OIDC_ISSUER && !iss?.startsWith(`${VERCEL_OIDC_ISSUER}/`))
+            return;
+          let ownerId = asString(claims?.owner_id);
+          return ownerId?.startsWith("team_") ? ownerId : void 0;
+        } catch {
+          return;
+        }
+    }
+    function waitAtMost(promise, ms, fallback) {
+      return new Promise((resolve, reject) => {
+        let timer = setTimeout(() => resolve(fallback), ms);
+        promise.then(
+          (value) => {
+            clearTimeout(timer), resolve(value);
+          },
+          (error) => {
+            clearTimeout(timer), reject(error);
+          }
+        );
+      });
+    }
+    async function readOidcToken(oidcToken) {
+      let token = typeof oidcToken == "function" ? await oidcToken() : oidcToken;
+      if (typeof token != "string" || !token.trim())
+        throw new import_auth_errors.VercelAppTokenError("The OIDC token is empty.");
+      return token.trim();
+    }
+    async function requestVercelAppToken({
+      clientId,
+      teamId,
+      auth,
+      signal
+    }) {
+      let form = new URLSearchParams({
+        grant_type: "client_credentials",
+        client_id: clientId
+      });
+      "clientSecret" in auth ? form.set("client_secret", auth.clientSecret) : (form.set("client_assertion_type", OIDC_BEARER_ASSERTION_TYPE), form.set("client_assertion", auth.oidcToken)), teamId && form.set("team_id", teamId);
+      let response = await fetch(TOKEN_ENDPOINT, {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/x-www-form-urlencoded",
+          Accept: "application/json",
+          "User-Agent": `@vercel/oidc@${import_version.version}`
+        },
+        body: form,
+        signal
+      }), data;
+      try {
+        data = await response.json();
+      } catch (error) {
+        if (response.ok && !(error instanceof SyntaxError))
+          throw error;
+        data = void 0;
+      }
+      if (!response.ok)
+        throw createErrorFromResponse(response, data);
+      if (!data || typeof data != "object")
+        throw new import_auth_errors.VercelAppTokenError(
+          "Failed to get a Vercel App token: response was not a JSON object",
+          { status: response.status }
+        );
+      let body = data;
+      if (typeof body.access_token != "string" || !body.access_token)
+        throw new import_auth_errors.VercelAppTokenError(
+          "Failed to get a Vercel App token: response did not contain an access token",
+          { status: response.status }
+        );
+      if (typeof body.token_type != "string" || body.token_type.toLowerCase() !== "bearer")
+        throw new import_auth_errors.VercelAppTokenError(
+          "Failed to get a Vercel App token: response did not contain a Bearer token",
+          { status: response.status }
+        );
+      let expiresIn = typeof body.expires_in == "number" && Number.isFinite(body.expires_in) && body.expires_in > 0 ? body.expires_in : 0;
+      return { accessToken: body.access_token, expiresIn };
+    }
+    function createErrorFromResponse(response, data) {
+      let body = asRecord(data), apiError = asRecord(body?.error), code = asString(body?.error) ?? asString(apiError?.code), description = asString(body?.error_description) ?? asString(apiError?.message), reason = [code, description].filter(Boolean).join(": ") || response.statusText || "unknown error";
+      return new import_auth_errors.VercelAppTokenError(
+        `Failed to get a Vercel App token (HTTP ${response.status}): ${reason}`,
+        {
+          code,
+          status: response.status,
+          retryAfterMs: parseRetryAfterMs(response.headers.get("retry-after"))
+        }
+      );
+    }
+    function asRecord(value) {
+      return value && typeof value == "object" ? value : void 0;
+    }
+    function asString(value) {
+      return typeof value == "string" ? value : void 0;
+    }
+  }
+});
+
+// node_modules/@vercel/oidc/dist/oidc-token-file.js
+var require_oidc_token_file = __commonJS({
+  "node_modules/@vercel/oidc/dist/oidc-token-file.js"(exports2, module2) {
+    "use strict";
+    var __defProp2 = Object.defineProperty, __getOwnPropDesc2 = Object.getOwnPropertyDescriptor, __getOwnPropNames2 = Object.getOwnPropertyNames, __hasOwnProp2 = Object.prototype.hasOwnProperty, __export2 = (target, all) => {
+      for (var name in all)
+        __defProp2(target, name, { get: all[name], enumerable: !0 });
+    }, __copyProps2 = (to, from, except, desc) => {
+      if (from && typeof from == "object" || typeof from == "function")
+        for (let key of __getOwnPropNames2(from))
+          !__hasOwnProp2.call(to, key) && key !== except && __defProp2(to, key, { get: () => from[key], enumerable: !(desc = __getOwnPropDesc2(from, key)) || desc.enumerable });
+      return to;
+    }, __toCommonJS2 = (mod) => __copyProps2(__defProp2({}, "__esModule", { value: !0 }), mod), oidc_token_file_exports = {};
+    __export2(oidc_token_file_exports, {
+      oidcTokenFromFile: () => oidcTokenFromFile2
+    });
+    module2.exports = __toCommonJS2(oidc_token_file_exports);
+    var import_promises = require("node:fs/promises"), import_auth_errors = require_auth_errors();
+    function oidcTokenFromFile2(filePath) {
+      if (!filePath)
+        throw new TypeError("`filePath` is required.");
+      let pendingRead;
+      return () => (pendingRead ??= readTokenFile(filePath).finally(() => {
+        pendingRead = void 0;
+      }), pendingRead);
+    }
+    async function readTokenFile(filePath) {
+      let token = (await (0, import_promises.readFile)(filePath, "utf8")).trim();
+      if (!token)
+        throw new import_auth_errors.VercelAppTokenError(`The OIDC token file is empty: ${filePath}`);
+      return token;
+    }
+  }
+});
+
+// node_modules/@vercel/oidc/dist/index.js
+var require_dist2 = __commonJS({
+  "node_modules/@vercel/oidc/dist/index.js"(exports2, module2) {
+    "use strict";
+    var __defProp2 = Object.defineProperty, __getOwnPropDesc2 = Object.getOwnPropertyDescriptor, __getOwnPropNames2 = Object.getOwnPropertyNames, __hasOwnProp2 = Object.prototype.hasOwnProperty, __export2 = (target, all) => {
+      for (var name in all)
+        __defProp2(target, name, { get: all[name], enumerable: !0 });
+    }, __copyProps2 = (to, from, except, desc) => {
+      if (from && typeof from == "object" || typeof from == "function")
+        for (let key of __getOwnPropNames2(from))
+          !__hasOwnProp2.call(to, key) && key !== except && __defProp2(to, key, { get: () => from[key], enumerable: !(desc = __getOwnPropDesc2(from, key)) || desc.enumerable });
+      return to;
+    }, __toCommonJS2 = (mod) => __copyProps2(__defProp2({}, "__esModule", { value: !0 }), mod), src_exports = {};
+    __export2(src_exports, {
+      AccessTokenMissingError: () => import_auth_errors.AccessTokenMissingError,
+      RefreshAccessTokenFailedError: () => import_auth_errors.RefreshAccessTokenFailedError,
+      VercelAppTokenError: () => import_auth_errors.VercelAppTokenError,
+      createVercelAppAuthHeaders: () => import_create_vercel_app_token_provider.createVercelAppAuthHeaders,
+      createVercelAppTokenProvider: () => import_create_vercel_app_token_provider.createVercelAppTokenProvider,
+      exchangeVercelOidcToken: () => import_exchange_vercel_oidc_token.exchangeVercelOidcToken,
+      getContext: () => import_get_context.getContext,
+      getVercelOidcToken: () => import_get_vercel_oidc_token_with_refresh.getVercelOidcToken,
+      getVercelOidcTokenSync: () => import_get_vercel_oidc_token_sync.getVercelOidcTokenSync,
+      getVercelToken: () => import_token_util.getVercelToken,
+      oidcTokenFromFile: () => import_oidc_token_file.oidcTokenFromFile
+    });
+    module2.exports = __toCommonJS2(src_exports);
+    var import_get_vercel_oidc_token_with_refresh = require_get_vercel_oidc_token_with_refresh(), import_get_vercel_oidc_token_sync = require_get_vercel_oidc_token_sync(), import_get_context = require_get_context2(), import_auth_errors = require_auth_errors(), import_exchange_vercel_oidc_token = require_exchange_vercel_oidc_token(), import_token_util = require_token_util(), import_create_vercel_app_token_provider = require_create_vercel_app_token_provider(), import_oidc_token_file = require_oidc_token_file();
+  }
+});
+
+// node_modules/@vercel/functions/affinity.js
+var require_affinity = __commonJS({
+  "node_modules/@vercel/functions/affinity.js"(exports2, module2) {
+    "use strict";
+    var __defProp2 = Object.defineProperty, __getOwnPropDesc2 = Object.getOwnPropertyDescriptor, __getOwnPropNames2 = Object.getOwnPropertyNames, __hasOwnProp2 = Object.prototype.hasOwnProperty, __export2 = (target, all) => {
+      for (var name in all)
+        __defProp2(target, name, { get: all[name], enumerable: !0 });
+    }, __copyProps2 = (to, from, except, desc) => {
+      if (from && typeof from == "object" || typeof from == "function")
+        for (let key of __getOwnPropNames2(from))
+          !__hasOwnProp2.call(to, key) && key !== except && __defProp2(to, key, { get: () => from[key], enumerable: !(desc = __getOwnPropDesc2(from, key)) || desc.enumerable });
+      return to;
+    }, __toCommonJS2 = (mod) => __copyProps2(__defProp2({}, "__esModule", { value: !0 }), mod), affinity_exports = {};
+    __export2(affinity_exports, {
+      unstable_getAffinityHeaders: () => unstable_getAffinityHeaders2,
+      unstable_getAffinityId: () => unstable_getAffinityId2
+    });
+    module2.exports = __toCommonJS2(affinity_exports);
+    var import_oidc = require_dist2(), import_get_context = require_get_context(), AFFINITY_ID_HEADER = "x-vercel-affinity-id";
+    function unstable_getAffinityId2() {
+      return (0, import_get_context.getContext)().headers?.[AFFINITY_ID_HEADER];
+    }
+    async function unstable_getAffinityHeaders2(options) {
+      let { affinityId, oidc } = options;
+      if (typeof affinityId != "string" || affinityId.length === 0 || affinityId.length > 256 || /[^\x21-\x7e]/.test(affinityId))
+        throw new TypeError(
+          "affinityId must contain 1 to 256 visible ASCII characters, without spaces"
+        );
+      let headers = { [AFFINITY_ID_HEADER]: affinityId };
+      return oidc === !0 && (headers["x-vercel-trusted-oidc-idp-token"] = await (0, import_oidc.getVercelOidcToken)()), headers;
+    }
+  }
+});
+
+// node_modules/@vercel/functions/index.js
+var require_functions = __commonJS({
+  "node_modules/@vercel/functions/index.js"(exports2, module2) {
+    "use strict";
+    var __defProp2 = Object.defineProperty, __getOwnPropDesc2 = Object.getOwnPropertyDescriptor, __getOwnPropNames2 = Object.getOwnPropertyNames, __hasOwnProp2 = Object.prototype.hasOwnProperty, __export2 = (target, all) => {
+      for (var name in all)
+        __defProp2(target, name, { get: all[name], enumerable: !0 });
+    }, __copyProps2 = (to, from, except, desc) => {
+      if (from && typeof from == "object" || typeof from == "function")
+        for (let key of __getOwnPropNames2(from))
+          !__hasOwnProp2.call(to, key) && key !== except && __defProp2(to, key, { get: () => from[key], enumerable: !(desc = __getOwnPropDesc2(from, key)) || desc.enumerable });
+      return to;
+    }, __toCommonJS2 = (mod) => __copyProps2(__defProp2({}, "__esModule", { value: !0 }), mod), src_exports = {};
+    __export2(src_exports, {
+      addCacheTag: () => import_addcachetag.addCacheTag,
+      attachDatabasePool: () => import_db_connections.attachDatabasePool,
+      dangerouslyDeleteBySrcImage: () => import_purge.dangerouslyDeleteBySrcImage,
+      dangerouslyDeleteByTag: () => import_purge.dangerouslyDeleteByTag,
+      experimental_attachDatabasePool: () => import_db_connections.experimental_attachDatabasePool,
+      experimental_upgradeWebSocket: () => import_websocket2.experimental_upgradeWebSocket,
+      geolocation: () => import_headers.geolocation,
+      getCache: () => import_cache.getCache,
+      getDeadline: () => import_deadline.getDeadline,
+      getEnv: () => import_get_env.getEnv,
+      invalidateBySrcImage: () => import_purge.invalidateBySrcImage,
+      invalidateByTag: () => import_purge.invalidateByTag,
+      ipAddress: () => import_headers.ipAddress,
+      metric: () => import_metric.metric,
+      next: () => import_middleware.next,
+      rewrite: () => import_middleware.rewrite,
+      unstable_getAffinityHeaders: () => import_affinity.unstable_getAffinityHeaders,
+      unstable_getAffinityId: () => import_affinity.unstable_getAffinityId,
+      upgradeWebSocket: () => import_websocket2.upgradeWebSocket,
+      waitUntil: () => import_wait_until.waitUntil
+    });
+    module2.exports = __toCommonJS2(src_exports);
+    var import_headers = require_headers(), import_get_env = require_get_env(), import_deadline = require_deadline(), import_wait_until = require_wait_until(), import_metric = require_metric(), import_middleware = require_middleware(), import_cache = require_cache(), import_db_connections = require_db_connections(), import_purge = require_purge(), import_addcachetag = require_addcachetag(), import_websocket2 = require_websocket2(), import_affinity = require_affinity();
+  }
+});
+
 // node_modules/chess.js/dist/cjs/chess.js
 var require_chess = __commonJS({
   "node_modules/chess.js/dist/cjs/chess.js"(exports2) {
@@ -15447,12 +20358,12 @@ var require_chess = __commonJS({
       if (game.marker && game.marker.comment) {
         let node2 = game.root;
         for (; ; ) {
-          let next = node2.variations[0];
-          if (!next) {
+          let next2 = node2.variations[0];
+          if (!next2) {
             node2.comment = game.marker.comment;
             break;
           }
-          node2 = next;
+          node2 = next2;
         }
       }
       return {
@@ -17475,9 +22386,7 @@ __export(index_exports, {
 });
 module.exports = __toCommonJS(index_exports);
 var import_node_http = __toESM(require("node:http"));
-
-// node_modules/ws/wrapper.mjs
-var import_stream = __toESM(require_stream(), 1), import_extension = __toESM(require_extension(), 1), import_permessage_deflate = __toESM(require_permessage_deflate(), 1), import_receiver = __toESM(require_receiver(), 1), import_sender = __toESM(require_sender(), 1), import_subprotocol = __toESM(require_subprotocol(), 1), import_websocket = __toESM(require_websocket(), 1), import_websocket_server = __toESM(require_websocket_server(), 1);
+init_wrapper();
 
 // shared/catalog.ts
 var EJERCITOS = [
@@ -17746,6 +22655,188 @@ var MONEDAS_META = [20, 40, 80], METAS = [
   { id: "ra5", nivel: 2, txt: "Haz una racha de 5", n: 5, v: (c) => c.raM }
 ];
 var RARA = 350;
+
+// server/amigos.ts
+var import_node_crypto2 = __toESM(require("node:crypto"));
+
+// server/kv.ts
+var import_node_async_hooks = require("node:async_hooks"), import_functions = __toESM(require_functions());
+var cache = (0, import_functions.getCache)({ namespace: "zf" }), dentro = import_node_async_hooks.AsyncLocalStorage.snapshot(), recuerdaContexto = () => {
+  dentro = import_node_async_hooks.AsyncLocalStorage.snapshot();
+}, lee = async (k) => {
+  try {
+    if (redis) {
+      let s = await redis.get("zf:" + k);
+      return s ? JSON.parse(s) : null;
+    }
+    return await dentro(() => cache.get(k)) ?? null;
+  } catch (e2) {
+    return console.error("kv lee", e2.message), null;
+  }
+}, pon = async (k, v, ttl) => {
+  try {
+    redis ? await redis.set("zf:" + k, JSON.stringify(v), "EX", ttl) : await dentro(() => cache.set(k, v, { ttl, name: k.slice(0, 1) }));
+  } catch (e2) {
+    console.error("kv pon", e2.message);
+  }
+}, donde = () => redis ? "redis" : dentro(() => globalThis[/* @__PURE__ */ Symbol.for("@vercel/request-context")]?.get?.()?.cache) || process.env.RUNTIME_CACHE_ENDPOINT ? "vercel" : "memoria";
+
+// server/amigos.ts
+var nuevoAm = () => ({ ve: !1, va: !1, tBuz: 0, tPres: 0, firmaPres: "", ult: "", tDm: 0, invs: /* @__PURE__ */ new Map(), pedidos: 0 }), VIDA_INV = 10 * 6e4, VIDA_BUZON = 7 * 86400, SIN_SENAL = 15e4, idNuevo = () => import_node_crypto2.default.randomBytes(5).toString("base64url"), carta = (p) => ({ id: p.id, nombre: p.nombre, avatar: p.avatar, marco: p.marco, nivel: nivelDe(p.xp).nivel, trofeos: p.trofeos }), quita = (l2, id) => (l2 ?? []).filter((a) => a.id !== id), enlaceDe = (p) => {
+  let b = Buffer.from(JSON.stringify([p.id, p.nombre, p.avatar, p.marco])).toString("base64url");
+  return b + "." + firma("amigo:" + b).slice(0, 16);
+}, abreEnlace = (t) => {
+  let [b, f] = t.split(".");
+  if (!b || f?.length !== 16) return null;
+  let e2 = Buffer.from(firma("amigo:" + b).slice(0, 16)), g2 = Buffer.from(f);
+  if (e2.length !== g2.length || !import_node_crypto2.default.timingSafeEqual(e2, g2)) return null;
+  try {
+    let [id, nombre, avatar, marco] = JSON.parse(Buffer.from(b, "base64url").toString());
+    return { id, nombre, avatar, marco, nivel: 0, trofeos: 0 };
+  } catch {
+    return null;
+  }
+}, montaAmigos = (o) => {
+  let visto = /* @__PURE__ */ new Map(), colas = /* @__PURE__ */ new Map(), deja = (a, m) => {
+    let mete = async () => {
+      let l2 = (await lee("b:" + a) ?? []).filter((x) => x.id !== m.id && Date.now() - x.t < (x.k === "inv" ? VIDA_INV : VIDA_BUZON * 1e3));
+      l2.push(m), await pon("b:" + a, l2.slice(-60), VIDA_BUZON);
+    }, q = (colas.get(a) ?? Promise.resolve()).then(mete).catch(() => {
+    });
+    colas.set(a, q), q.then(() => {
+      colas.get(a) === q && colas.delete(a);
+    });
+    let revisa3 = (quedan) => setTimeout(async () => {
+      let l2 = await lee("b:" + a);
+      quedan && !l2?.some((x) => x.id === m.id) && (await mete(), revisa3(quedan - 1));
+    }, 1500 + Math.random() * 800);
+    return revisa3(2), q;
+  }, manda3 = async (a, k, p, x = {}) => {
+    let m = { id: idNuevo(), t: Date.now(), k, de: carta(p), ...x }, c = o.porPid.get(a);
+    return c?.p ? (recibe(c, m) && await o.guarda(c), lista2(c)) : await deja(a, m), m;
+  }, suma = (p, a) => {
+    p.amigos = [...quita(p.amigos, a.id), a].slice(-50), p.solic = quita(p.solic, a.id), p.pedidas = (p.pedidas ?? []).filter((x) => x !== a.id), p.fuera = (p.fuera ?? []).filter((x) => x !== a.id);
+  }, recibe = (c, m) => {
+    let p = c.p, de = m.de, amigo = (p.amigos ?? []).some((a) => a.id === de.id), fuera2 = (p.fuera ?? []).includes(de.id);
+    if (de.id === p.id) return !1;
+    let solicita = () => (p.solic ?? []).some((a) => a.id === de.id) ? !1 : (p.solic = [...p.solic ?? [], de].slice(-20), c.manda({ t: "amigo", k: "pide", de }), !0);
+    switch (m.k) {
+      case "pide":
+        return amigo ? (manda3(de.id, "acepta", p), !1) : fuera2 ? !1 : (p.pedidas ?? []).includes(de.id) ? (suma(p, de), manda3(de.id, "acepta", p), c.manda({ t: "amigo", k: "nuevo", de }), !0) : solicita();
+      case "alta":
+      case "acepta":
+        return amigo ? !1 : fuera2 ? m.k === "alta" ? solicita() : (manda3(de.id, "baja", p), !1) : (p.amigos ?? []).length >= 50 ? solicita() : (suma(p, de), c.manda({ t: "amigo", k: "nuevo", de }), !0);
+      case "baja":
+        return !amigo && !(p.pedidas ?? []).includes(de.id) ? !1 : (p.amigos = quita(p.amigos, de.id), p.pedidas = (p.pedidas ?? []).filter((x) => x !== de.id), !0);
+      case "inv":
+      case "dm":
+        return !amigo && (fuera2 || (p.amigos ?? []).length >= 50) ? (manda3(de.id, "baja", p), !1) : (amigo || suma(p, de), m.k === "dm" ? c.manda({ t: "dm", con: de.id, id: m.id, m: m.m, h: m.t, de }) : Date.now() - m.t < VIDA_INV && c.manda({ t: "invita", id: m.id, de, cod: m.cod, juego: m.juego, h: m.t }), !amigo);
+    }
+  }, buzon = async (c) => {
+    let l2 = await lee("b:" + c.pid);
+    if (!l2 || !c.p) return;
+    let ya = new Set(c.p.buz ?? []), nuevos = l2.filter((m) => !ya.has(m.id));
+    if (!(!nuevos.length && ya.size <= l2.length)) {
+      c.p.buz = l2.map((m) => m.id);
+      for (let m of nuevos) recibe(c, m);
+      await o.guarda(c);
+    }
+  }, viva = (d) => !!d?.on && Date.now() - d.t < SIN_SENAL, presencia = async (c) => {
+    let p = c.p, sala = await o.salaDe(c), f = JSON.stringify([sala, p.nombre, p.avatar, p.marco, nivelDe(p.xp).nivel]);
+    !p.amigos?.length || f === c.am.firmaPres && Date.now() - c.am.tPres < 6e4 || (c.am.firmaPres = f, c.am.tPres = Date.now(), await pon("u:" + p.id, { t: Date.now(), on: !0, inst: INST, c: carta(p), sala }, 30 * 86400));
+  }, cierra5 = (c) => {
+    let p = c.p;
+    p?.amigos?.length && setTimeout(async () => {
+      if (o.porPid.has(p.id)) return;
+      let d = await lee("u:" + p.id);
+      d && d.inst !== INST && viva(d) || await pon("u:" + p.id, { t: Date.now(), on: !1, inst: INST, c: carta(p), sala: null }, 30 * 86400);
+    }, 2500);
+  }, lista2 = async (c, forzar = !1) => {
+    let p = c.p;
+    if (!p) return;
+    let m = { t: "amigos", l: await Promise.all((p.amigos ?? []).map(async (a) => {
+      let x = o.porPid.get(a.id), v = visto.get(a.id)?.d, on = !!x?.p || viva(v), s2 = x?.p ? await o.salaDe(x) : on ? v.sala : null;
+      return { ...x?.p ? carta(x.p) : v?.c ?? a, on, sala: s2 && { juego: s2.juego, estado: s2.estado, cod: s2.publica ? s2.cod : "", hay: s2.n < s2.max } };
+    })), solic: p.solic ?? [], pedidas: p.pedidas ?? [], enlace: enlaceDe(p) }, s = JSON.stringify(m);
+    (forzar || s !== c.am.ult) && (c.am.ult = s, c.manda(m));
+  }, mira2 = async (c, prisa = !1) => {
+    let now = Date.now(), p = c.p, cambio = !1;
+    await Promise.all((p.amigos ?? []).map(async (a) => {
+      if (o.porPid.get(a.id)?.p) return;
+      let v = visto.get(a.id), espera = prisa ? 3e3 : c.am.ve ? viva(v?.d) ? 12e3 : 25e3 : 9e4;
+      if (v && now - v.t < espera) return;
+      let e2 = { t: now, d: v?.d ?? null };
+      visto.set(a.id, e2), e2.d = await lee("u:" + a.id);
+    }));
+    for (let a of p.amigos ?? []) {
+      let x = o.porPid.get(a.id)?.p, n2 = x ? carta(x) : visto.get(a.id)?.d?.c;
+      n2 && (n2.nombre !== a.nombre || n2.avatar !== a.avatar || n2.marco !== a.marco) && (Object.assign(a, n2), cambio = !0);
+    }
+    cambio && await o.guarda(c);
+  }, paso2 = async (c, prisa = !1) => {
+    if (!(!c.p || c.am.va)) {
+      c.am.va = !0;
+      try {
+        let now = Date.now(), am = c.p.amigos ?? [], fuera2 = am.filter((a) => !o.porPid.get(a.id)?.p), cerca3 = fuera2.some((a) => viva(visto.get(a.id)?.d));
+        if ((prisa || now - c.am.tBuz > (cerca3 ? 5e3 : am.length || c.p.pedidas?.length ? 12e3 : 3e4)) && (c.am.tBuz = now, await buzon(c)), !c.p) return;
+        await presencia(c), await mira2(c, prisa), await lista2(c);
+      } catch (e2) {
+        console.error("amigos", e2);
+      } finally {
+        c.am.va = !1;
+      }
+    }
+  };
+  return { paso: paso2, pide: async (c, m) => {
+    let p = c.p, id = String(m.id ?? "").slice(0, 24), es = (p.amigos ?? []).some((a) => a.id === id), lleno = (p.amigos ?? []).length >= 50, mal = (x) => c.manda({ t: "aviso", m: x }), listo2 = async () => {
+      await o.guarda(c), await lista2(c);
+    }, alta = async (a, k) => {
+      suma(p, a), await listo2(), await manda3(a.id, k, p), c.manda({ t: "amigo", k: "nuevo", de: a }), paso2(c, !0);
+    };
+    switch (m.t) {
+      case "am-ve":
+        c.am.ve = !!m.ve, c.am.ve && (await lista2(c, !0), paso2(c));
+        return;
+      case "am-enlace": {
+        let a = abreEnlace(String(m.k ?? "").slice(0, 400));
+        return a ? a.id === p.id ? mal("Ese enlace es el tuyo: m\xE1ndaselo a alguien m\xE1s") : (p.amigos ?? []).some((x) => x.id === a.id) ? c.manda({ t: "amigo", k: "ya", de: a }) : lleno ? mal(`Tu lista ya tiene ${50} amigos`) : alta(a, "alta") : mal("Ese enlace de amistad no est\xE1 completo");
+      }
+      case "am-pide": {
+        if (!id || id === p.id || es) return;
+        let s = (p.solic ?? []).find((a) => a.id === id);
+        if (lleno) return mal(`Tu lista ya tiene ${50} amigos`);
+        if (s) return alta(s, "acepta");
+        if (!o.enSuSala(c, id) || (p.pedidas ?? []).includes(id) || ++c.am.pedidos > 30) return;
+        p.pedidas = [...p.pedidas ?? [], id].slice(-30), p.fuera = (p.fuera ?? []).filter((f) => f !== id), await listo2(), await manda3(id, "pide", p);
+        return;
+      }
+      case "am-si": {
+        let s = (p.solic ?? []).find((a) => a.id === id);
+        return s ? lleno ? mal(`Tu lista ya tiene ${50} amigos`) : alta(s, "acepta") : void 0;
+      }
+      case "am-no":
+        return p.solic = quita(p.solic, id), p.fuera = [...(p.fuera ?? []).filter((x) => x !== id), id].slice(-60), listo2();
+      case "am-quita":
+        if (!es) return;
+        p.amigos = quita(p.amigos, id), p.fuera = [...(p.fuera ?? []).filter((x) => x !== id), id].slice(-60), await listo2(), await manda3(id, "baja", p);
+        return;
+      case "am-invita": {
+        if (!es) return;
+        let s = await o.salaDe(c);
+        if (!s || s.solo) return;
+        let k = id + s.cod;
+        return Date.now() - (c.am.invs.get(k) ?? 0) < 8e3 ? void 0 : (c.am.invs.size > 200 && c.am.invs.clear(), c.am.invs.set(k, Date.now()), await manda3(id, "inv", p, { cod: s.cod, juego: s.juego }), c.manda({ t: "invitado", id }));
+      }
+      case "am-dm": {
+        let x = String(m.m ?? "").replace(new RegExp("\\p{C}", "gu"), "").trim().slice(0, 300);
+        if (!es || !x || Date.now() - c.am.tDm < 400) return;
+        c.am.tDm = Date.now();
+        let r = await manda3(id, "dm", p, { m: x });
+        return c.manda({ t: "dm", con: id, id: r.id, m: x, h: r.t, mio: !0 });
+      }
+    }
+  }, cierra: cierra5 };
+};
 
 // shared/metas.ts
 var PAGA_META = [20, 40, 80], l = (nivel, ...x) => x.map(([txt, k, n2, multi]) => ({ id: k + n2, nivel, txt, k, n: n2, multi })), METAS_DE = {
@@ -18819,7 +23910,7 @@ var CHOQUE = {
   resource_stone: [0.2, 0.2, !0]
 }, mapa = null, crearMapa = () => {
   if (mapa) return mapa;
-  let R = rng(20261224), cosas = [], sol = [], matas = [], cofres = [], barriles = [], sueltos = [], pon = (t, x, z, a = 0, e2 = 1, y) => {
+  let R = rng(20261224), cosas = [], sol = [], matas = [], cofres = [], barriles = [], sueltos = [], pon2 = (t, x, z, a = 0, e2 = 1, y) => {
     cosas.push({ t, x, z, a, e: e2, y });
     let k = CHOQUE[t];
     if (!k) return;
@@ -18831,62 +23922,62 @@ var CHOQUE = {
       let t = { m: "wall", b: "wall_broken", c: "wall_cracked" }[tipos[i]];
       if (t) {
         let o = (i - (n2 - 1) / 2) * 3.2;
-        pon(t, x + Math.cos(a) * o, z - Math.sin(a) * o, a, 0.8);
+        pon2(t, x + Math.cos(a) * o, z - Math.sin(a) * o, a, 0.8);
       }
     }
   };
   {
     let { x, z } = LUGARES[0];
-    pon("building_castle_red", x, z - 8.5, 0, 3.3), muros(x - 9.6, z - 13, 0, "mbc"), muros(x + 9.6, z - 13, 0, "cmb"), muros(x, z + 13, 0, "mbm  cmb"), muros(x - 14.2, z, P / 2, "mcb  bmc"), muros(x + 14.2, z, P / 2, "bmm  mcb");
-    for (let [i, j] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) pon(i * j > 0 ? "building_tower_A_blue" : "building_tower_B_red", x + i * 14.6, z + j * 13.4, i * j > 0 ? 0 : P, 3.4);
-    for (let [i, j] of [[-6, 3], [6, 3], [-6, 8], [6, 8]]) pon("pillar_decorated", x + i, z + j, 0, 0.75);
-    pon("table_long_decorated_A", x, z + 6.5, P / 2, 0.85), pon("rubble_large", x - 9, z - 4, 0.5, 0.6), pon("crates_stacked", x + 10.5, z + 9.6, 0.3, 0.8), pon("box_large", x - 11, z + 10, 0.2, 0.85), pon("keg_decorated", x + 11, z - 7.5, P / 2, 0.7), cofre(x - 4.6, z - 10.6, 0), cofre(x + 4.6, z - 10.6, 0), cofre(x, z + 2, 0), cofre(x - 11.6, z + 6, P / 2), kk(x + 8, z + 5), kk(x - 8, z - 7);
+    pon2("building_castle_red", x, z - 8.5, 0, 3.3), muros(x - 9.6, z - 13, 0, "mbc"), muros(x + 9.6, z - 13, 0, "cmb"), muros(x, z + 13, 0, "mbm  cmb"), muros(x - 14.2, z, P / 2, "mcb  bmc"), muros(x + 14.2, z, P / 2, "bmm  mcb");
+    for (let [i, j] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) pon2(i * j > 0 ? "building_tower_A_blue" : "building_tower_B_red", x + i * 14.6, z + j * 13.4, i * j > 0 ? 0 : P, 3.4);
+    for (let [i, j] of [[-6, 3], [6, 3], [-6, 8], [6, 8]]) pon2("pillar_decorated", x + i, z + j, 0, 0.75);
+    pon2("table_long_decorated_A", x, z + 6.5, P / 2, 0.85), pon2("rubble_large", x - 9, z - 4, 0.5, 0.6), pon2("crates_stacked", x + 10.5, z + 9.6, 0.3, 0.8), pon2("box_large", x - 11, z + 10, 0.2, 0.85), pon2("keg_decorated", x + 11, z - 7.5, P / 2, 0.7), cofre(x - 4.6, z - 10.6, 0), cofre(x + 4.6, z - 10.6, 0), cofre(x, z + 2, 0), cofre(x - 11.6, z + 6, P / 2), kk(x + 8, z + 5), kk(x - 8, z - 7);
   }
   {
     let { x, z } = LUGARES[1];
-    pon("building_lumbermill_green", x + 2, z - 3, 0.4, H2), pon("resource_lumber", x + 7, z + 1, 0.2, 5), pon("resource_lumber", x - 4, z + 2, 1.2, 5), pon("trunk_large_A", x - 7, z - 6, 0.7), pon("trunk_large_A", x + 9, z - 8, 2), pon("building_home_A_yellow", x - 11, z + 8, 1.1, H2), pon("wheelbarrow", x + 6, z + 5, 2, 5.5), cofre(x - 3, z - 9), cofre(x + 10, z + 7, 1), cofre(x - 14, z + 3, 2), cofre(x + 1, z + 12, 0.4), kk(x + 5, z - 7);
+    pon2("building_lumbermill_green", x + 2, z - 3, 0.4, H2), pon2("resource_lumber", x + 7, z + 1, 0.2, 5), pon2("resource_lumber", x - 4, z + 2, 1.2, 5), pon2("trunk_large_A", x - 7, z - 6, 0.7), pon2("trunk_large_A", x + 9, z - 8, 2), pon2("building_home_A_yellow", x - 11, z + 8, 1.1, H2), pon2("wheelbarrow", x + 6, z + 5, 2, 5.5), cofre(x - 3, z - 9), cofre(x + 10, z + 7, 1), cofre(x - 14, z + 3, 2), cofre(x + 1, z + 12, 0.4), kk(x + 5, z - 7);
   }
   {
     let { x, z } = LUGARES[2];
-    pon("mountain_A", x - 5, z - 8, 0.3, 5.6), pon("mountain_B", x + 9, z - 6, 1, 4.6), pon("mountain_A", x + 13, z + 6, 2, 3.2), pon("building_tower_B_red", x - 12, z + 5, P / 2, 3.2), pon("building_destroyed", x + 2, z + 4, 0.6, H2), pon("tent", x - 5, z + 8, 0.4, 6), pon("tent", x + 7, z + 11, 2.2, 6), pon("crate_A_big", x - 2.6, z + 8.6, 0.4, 6), cofre(x + 2, z - 2), cofre(x - 9, z, 1), cofre(x + 6.4, z + 5, -1), cofre(x - 13, z - 2, 0.8), kk(x - 1.5, z + 11);
+    pon2("mountain_A", x - 5, z - 8, 0.3, 5.6), pon2("mountain_B", x + 9, z - 6, 1, 4.6), pon2("mountain_A", x + 13, z + 6, 2, 3.2), pon2("building_tower_B_red", x - 12, z + 5, P / 2, 3.2), pon2("building_destroyed", x + 2, z + 4, 0.6, H2), pon2("tent", x - 5, z + 8, 0.4, 6), pon2("tent", x + 7, z + 11, 2.2, 6), pon2("crate_A_big", x - 2.6, z + 8.6, 0.4, 6), cofre(x + 2, z - 2), cofre(x - 9, z, 1), cofre(x + 6.4, z + 5, -1), cofre(x - 13, z - 2, 0.8), kk(x - 1.5, z + 11);
   }
   {
     let { x, z } = LUGARES[3];
-    pon("crypt", x, z - 7, 0, 0.95);
-    for (let i = 0; i < 4; i++) for (let j = 0; j < 3; j++) R() < 0.86 && pon(["gravestone", "grave_A", "grave_B"][Math.floor(R() * 3)], x - 9 + i * 6 + R(), z + 1 + j * 4.4 + R() * 0.7, (R() - 0.5) * 0.4, 1);
+    pon2("crypt", x, z - 7, 0, 0.95);
+    for (let i = 0; i < 4; i++) for (let j = 0; j < 3; j++) R() < 0.86 && pon2(["gravestone", "grave_A", "grave_B"][Math.floor(R() * 3)], x - 9 + i * 6 + R(), z + 1 + j * 4.4 + R() * 0.7, (R() - 0.5) * 0.4, 1);
     for (let i = 0; i < 4; i++)
-      i !== 1 && pon("fence", x - 8 + i * 5, z + 15, 0, 1), pon("fence", x - 14, z - 8 + i * 5.4, P / 2, 1), i !== 2 && pon("fence", x + 13.4, z - 8 + i * 5.4, P / 2, 1);
-    pon("arch", x - 3, z + 15, 0, 1.05);
-    for (let [i, j] of [[-10, -8], [9, -9], [11.5, 9], [-12, 12]]) pon("tree_dead_large", x + i, z + j, R() * 6, 1.1);
-    pon("post_lantern", x - 5, z - 2, 0, 1), pon("post_lantern", x + 5, z - 2, 0, 1), pon("pumpkin_orange_jackolantern", x - 4.4, z - 11, 0.4), pon("pumpkin_yellow", x + 5, z - 11.5, 0, 0.9), pon("coffin_decorated", x + 8, z - 3.4, 0.5), pon("shrine_candles", x - 9, z - 3), pon("ribcage", x + 1.5, z + 11.7, 0.5, 0.8), cofre(x, z - 1), cofre(x - 7, z - 9.4, 0.5), cofre(x + 10, z + 4.8, -1.3), cofre(x + 3.6, z + 17), kk(x + 7.4, z - 7.3);
+      i !== 1 && pon2("fence", x - 8 + i * 5, z + 15, 0, 1), pon2("fence", x - 14, z - 8 + i * 5.4, P / 2, 1), i !== 2 && pon2("fence", x + 13.4, z - 8 + i * 5.4, P / 2, 1);
+    pon2("arch", x - 3, z + 15, 0, 1.05);
+    for (let [i, j] of [[-10, -8], [9, -9], [11.5, 9], [-12, 12]]) pon2("tree_dead_large", x + i, z + j, R() * 6, 1.1);
+    pon2("post_lantern", x - 5, z - 2, 0, 1), pon2("post_lantern", x + 5, z - 2, 0, 1), pon2("pumpkin_orange_jackolantern", x - 4.4, z - 11, 0.4), pon2("pumpkin_yellow", x + 5, z - 11.5, 0, 0.9), pon2("coffin_decorated", x + 8, z - 3.4, 0.5), pon2("shrine_candles", x - 9, z - 3), pon2("ribcage", x + 1.5, z + 11.7, 0.5, 0.8), cofre(x, z - 1), cofre(x - 7, z - 9.4, 0.5), cofre(x + 10, z + 4.8, -1.3), cofre(x + 3.6, z + 17), kk(x + 7.4, z - 7.3);
   }
   {
     let { x, z } = LUGARES[4];
-    pon("building_market_red", x - 4, z - 5, P / 2, H2), pon("building_market_yellow", x - 3, z + 7, P / 2, H2), pon("building_tavern_green", x + 5, z + 1, -P / 2, H2 * 0.95);
-    for (let [i, j, t] of [[3, -7, "crates_stacked"], [6, -9.5, "box_large"], [-9, 1, "crates_stacked"], [5, 9.6, "barrel_large"], [7.2, 8.6, "barrel_large"], [0, 12, "box_large"], [-10, -9, "barrel_large"]]) pon(t, x + i, z + j, R() * 3, 0.9);
+    pon2("building_market_red", x - 4, z - 5, P / 2, H2), pon2("building_market_yellow", x - 3, z + 7, P / 2, H2), pon2("building_tavern_green", x + 5, z + 1, -P / 2, H2 * 0.95);
+    for (let [i, j, t] of [[3, -7, "crates_stacked"], [6, -9.5, "box_large"], [-9, 1, "crates_stacked"], [5, 9.6, "barrel_large"], [7.2, 8.6, "barrel_large"], [0, 12, "box_large"], [-10, -9, "barrel_large"]]) pon2(t, x + i, z + j, R() * 3, 0.9);
     cofre(x + 1.6, z - 3.6, 1), cofre(x + 8, z - 5.6, -1), cofre(x - 8, z + 11, 0.4), cofre(x + 3, z + 13.4, 2), kk(x + 1, z + 6), kk(x - 6.6, z - 11);
   }
   {
     let { x, z } = LUGARES[5];
-    pon("building_well_blue", x, z, 0, H2), pon("building_church_blue", x + 1, z - 12, 0, H2), pon("building_tavern_green", x - 11.5, z - 5, P / 2, H2), pon("building_home_A_blue", x + 11, z - 6, -P / 2, H2), pon("building_home_B_red", x + 11, z + 4, -P / 2, H2), pon("building_home_A_yellow", x - 10, z + 6, P / 2, H2), pon("building_blacksmith_red", x - 1, z + 12, P, H2), pon("building_home_B_red", x + 9, z + 13, P * 0.8, H2 * 0.95), pon("wheelbarrow", x + 5, z + 5, 0.8, 5.5), pon("bench", x - 4, z - 4, 0.8, 0.9), pon("barrel_large", x - 7, z + 10.6, 0, 0.8), pon("crates_stacked", x + 5.6, z - 9, 0.3, 0.8), cofre(x - 5.4, z - 12, 0.2), cofre(x + 6.6, z - 1, -P / 2), cofre(x - 6, z + 14, 0.5), cofre(x + 15.6, z - 1, -P / 2), cofre(x + 4.6, z + 9.6, 2.6), kk(x - 5.6, z + 2.4), kk(x + 6, z - 5);
+    pon2("building_well_blue", x, z, 0, H2), pon2("building_church_blue", x + 1, z - 12, 0, H2), pon2("building_tavern_green", x - 11.5, z - 5, P / 2, H2), pon2("building_home_A_blue", x + 11, z - 6, -P / 2, H2), pon2("building_home_B_red", x + 11, z + 4, -P / 2, H2), pon2("building_home_A_yellow", x - 10, z + 6, P / 2, H2), pon2("building_blacksmith_red", x - 1, z + 12, P, H2), pon2("building_home_B_red", x + 9, z + 13, P * 0.8, H2 * 0.95), pon2("wheelbarrow", x + 5, z + 5, 0.8, 5.5), pon2("bench", x - 4, z - 4, 0.8, 0.9), pon2("barrel_large", x - 7, z + 10.6, 0, 0.8), pon2("crates_stacked", x + 5.6, z - 9, 0.3, 0.8), cofre(x - 5.4, z - 12, 0.2), cofre(x + 6.6, z - 1, -P / 2), cofre(x - 6, z + 14, 0.5), cofre(x + 15.6, z - 1, -P / 2), cofre(x + 4.6, z + 9.6, 2.6), kk(x - 5.6, z + 2.4), kk(x + 6, z - 5);
   }
   {
     let { x, z } = LUGARES[6];
-    pon("building_windmill_yellow", x - 6, z - 7, 0.3, H2 * 1.1), pon("building_windmill_yellow", x + 13, z + 4, -0.5, H2), pon("building_home_A_yellow", x + 5, z - 9, 0, H2);
+    pon2("building_windmill_yellow", x - 6, z - 7, 0.3, H2 * 1.1), pon2("building_windmill_yellow", x + 13, z + 4, -0.5, H2), pon2("building_home_A_yellow", x + 5, z - 9, 0, H2);
     for (let [i, j] of [[-10, 2], [-6, 5], [-10, 8], [-5, 10.4], [1, 3], [5, 6], [1, 9], [6, 12], [-14, 5]]) matas.push({ x: x + i, z: z + j, r: 2.7, trigo: !0 });
-    for (let i = 0; i < 5; i++) pon("fence", x - 12 + i * 5.6, z + 15.4, 0, 0.9);
-    pon("pumpkin_orange_jackolantern", x - 1.6, z - 2.4, 0.3, 0.8), pon("pumpkin_yellow", x + 9, z - 1.4, 0, 0.8), pon("wheelbarrow", x + 9, z + 1.4, 1, 5.5), cofre(x - 1.6, z + 6.2, 0.3), cofre(x - 11, z - 6, 1), cofre(x + 9.6, z - 9, -1), cofre(x + 10.6, z + 9.4, 2), kk(x - 1.4, z - 7);
+    for (let i = 0; i < 5; i++) pon2("fence", x - 12 + i * 5.6, z + 15.4, 0, 0.9);
+    pon2("pumpkin_orange_jackolantern", x - 1.6, z - 2.4, 0.3, 0.8), pon2("pumpkin_yellow", x + 9, z - 1.4, 0, 0.8), pon2("wheelbarrow", x + 9, z + 1.4, 1, 5.5), cofre(x - 1.6, z + 6.2, 0.3), cofre(x - 11, z - 6, 1), cofre(x + 9.6, z - 9, -1), cofre(x + 10.6, z + 9.4, 2), kk(x - 1.4, z - 7);
   }
   {
     let { x, z } = LUGARES[7];
-    pon("building_mine_yellow", x - 2, z - 6, 0, H2 * 1.05), pon("mountain_B", x - 11, z - 8, 0, 4.4), pon("mountain_A", x + 11, z - 7, 1.4, 3.8), pon("mountain_B", x - 11, z + 9, 2, 3.6);
-    for (let [i, j] of [[5, 2], [-6, 4], [1, 9]]) pon("resource_stone", x + i, z + j, R() * 3, 6);
-    pon("crates_stacked", x + 9, z + 5, 0.5, 0.8), pon("box_large", x - 4, z + 11.6, 0.6, 0.9), pon("ribcage", x + 9, z + 12.5, 1, 0.9), cofre(x + 5.4, z - 5, 0), cofre(x - 8, z, 1), cofre(x + 4.6, z + 6, -0.6), cofre(x - 3.4, z + 14.4, 3), kk(x + 1.4, z + 3), kk(x + 6.8, z + 9.4);
+    pon2("building_mine_yellow", x - 2, z - 6, 0, H2 * 1.05), pon2("mountain_B", x - 11, z - 8, 0, 4.4), pon2("mountain_A", x + 11, z - 7, 1.4, 3.8), pon2("mountain_B", x - 11, z + 9, 2, 3.6);
+    for (let [i, j] of [[5, 2], [-6, 4], [1, 9]]) pon2("resource_stone", x + i, z + j, R() * 3, 6);
+    pon2("crates_stacked", x + 9, z + 5, 0.5, 0.8), pon2("box_large", x - 4, z + 11.6, 0.6, 0.9), pon2("ribcage", x + 9, z + 12.5, 1, 0.9), cofre(x + 5.4, z - 5, 0), cofre(x - 8, z, 1), cofre(x + 4.6, z + 6, -0.6), cofre(x - 3.4, z + 14.4, 3), kk(x + 1.4, z + 3), kk(x + 6.8, z + 9.4);
   }
   {
     let { x, z } = LUGARES[8];
-    for (let [i, j, a] of [[-6, -6, 0.7], [6, -7, -0.7], [-8, 4, 1.8], [5, 6, -2.2]]) pon("tent", x + i, z + j, a, 8.5);
-    pon("ribcage", x - 1, z - 10, 0.4), pon("crates_stacked", x + 9.4, z - 1, 0.2, 0.85), pon("barrel_large", x - 2.6, z + 8.6, 0, 0.85), pon("target", x - 11, z - 2, P / 2, 7), pon("weaponrack", x + 1, z + 10.6, P, 8), cofre(x, z, 0.6), cofre(x - 6.4, z - 0.6, 1.6), cofre(x + 5, z + 10.6, 2.6), kk(x + 1.6, z - 4);
+    for (let [i, j, a] of [[-6, -6, 0.7], [6, -7, -0.7], [-8, 4, 1.8], [5, 6, -2.2]]) pon2("tent", x + i, z + j, a, 8.5);
+    pon2("ribcage", x - 1, z - 10, 0.4), pon2("crates_stacked", x + 9.4, z - 1, 0.2, 0.85), pon2("barrel_large", x - 2.6, z + 8.6, 0, 0.85), pon2("target", x - 11, z - 2, P / 2, 7), pon2("weaponrack", x + 1, z + 10.6, P, 8), cofre(x, z, 0.6), cofre(x - 6.4, z - 0.6, 1.6), cofre(x + 5, z + 10.6, 2.6), kk(x + 1.6, z - 4);
   }
   let libre = (x, z, r) => Math.hypot(x, z) < borde(x, z) - 8 && aCamino(x, z) > r + 2.2 && !sol.some((s) => Math.hypot(s.x - x, s.z - z) < s.R + r) && !cofres.some((c) => Math.hypot(c.x - x, c.z - z) < r + 2) && !matas.some((m) => Math.hypot(m.x - x, m.z - z) < m.r + r) && !barriles.some((m) => Math.hypot(m.x - x, m.z - z) < r + 1.6), alAzar = (r, n2 = 30) => {
     for (let k = 0; k < n2; k++) {
@@ -18901,7 +23992,7 @@ var CHOQUE = {
     let p = alAzar(1.9);
     if (!p) continue;
     let [x, z, b, d] = p, a = R() * 6.28, k = R();
-    d < 9 && b !== "bosque" || (b === "bosque" && k < 0.85 ? pon(["tree_pine_orange_large", "tree_pine_yellow_medium", "tree_pine_orange_medium"][Math.floor(R() * 3)], x, z, a, 0.8 + R() * 0.35) : b === "nieve" ? k < 0.6 ? pon("tree_single_A", x, z, a, 5.5 + R() * 2) : pon("rock_single_E", x, z, a, 6 + R() * 3) : b === "panteon" ? k < 0.7 ? pon(R() < 0.5 ? "tree_dead_large" : "tree_dead_medium", x, z, a, 0.9 + R() * 0.4) : pon("pumpkin_orange_jackolantern", x, z, a, 0.8 + R() * 0.4) : b === "desierto" || b === "arena" ? k < 0.55 && pon(R() < 0.5 ? "rock_single_D" : "rock_single_E", x, z, a, 6 + R() * 5) : k < 0.72 ? pon(R() < 0.6 ? "tree_single_B" : "tree_single_A", x, z, a, 5 + R() * 2.2) : k < 0.88 && pon(R() < 0.5 ? "rock_single_C" : "rock_single_E", x, z, a, 6 + R() * 3.5));
+    d < 9 && b !== "bosque" || (b === "bosque" && k < 0.85 ? pon2(["tree_pine_orange_large", "tree_pine_yellow_medium", "tree_pine_orange_medium"][Math.floor(R() * 3)], x, z, a, 0.8 + R() * 0.35) : b === "nieve" ? k < 0.6 ? pon2("tree_single_A", x, z, a, 5.5 + R() * 2) : pon2("rock_single_E", x, z, a, 6 + R() * 3) : b === "panteon" ? k < 0.7 ? pon2(R() < 0.5 ? "tree_dead_large" : "tree_dead_medium", x, z, a, 0.9 + R() * 0.4) : pon2("pumpkin_orange_jackolantern", x, z, a, 0.8 + R() * 0.4) : b === "desierto" || b === "arena" ? k < 0.55 && pon2(R() < 0.5 ? "rock_single_D" : "rock_single_E", x, z, a, 6 + R() * 5) : k < 0.72 ? pon2(R() < 0.6 ? "tree_single_B" : "tree_single_A", x, z, a, 5 + R() * 2.2) : k < 0.88 && pon2(R() < 0.5 ? "rock_single_C" : "rock_single_E", x, z, a, 6 + R() * 3.5));
   }
   for (let i = 0; i < 62; i++) {
     let r = 1.7 + R() * 1.1, p = alAzar(r + 0.3);
@@ -18973,7 +24064,7 @@ var CHOQUE = {
   }
   let d = Math.hypot(p.x, p.z), b = borde(p.x, p.z) - 1.2;
   return d > b && (p.x *= b / d, p.z *= b / d), p;
-}, dentro = (x, z, m = 0, balas = !1) => {
+}, dentro2 = (x, z, m = 0, balas = !1) => {
   let M2 = crearMapa();
   for (let i of cerca(x, z)) {
     let s = M2.sol[i];
@@ -18984,7 +24075,7 @@ var CHOQUE = {
   return !1;
 }, linea = (x0, z0, x1, z1, m = 0, balas = !0) => {
   let d = Math.hypot(x1 - x0, z1 - z0), n2 = Math.ceil(d / 0.45);
-  for (let i = 1; i < n2; i++) if (dentro(x0 + (x1 - x0) * i / n2, z0 + (z1 - z0) * i / n2, m, balas)) return !1;
+  for (let i = 1; i < n2; i++) if (dentro2(x0 + (x1 - x0) * i / n2, z0 + (z1 - z0) * i / n2, m, balas)) return !1;
   return !0;
 }, enMata = (x, z) => crearMapa().matas.some((m) => (m.x - x) ** 2 + (m.z - z) ** 2 < (m.r - 0.15) ** 2), ARMAS = [
   { id: "sarten", n: "Sart\xE9n", dano: 24, cad: 430, carga: 0, rec: 0, vel: 0, alc: 2.5, abre: 0.9, perd: 1, dos: !1, desc: "Cuerpo a cuerpo" },
@@ -19125,7 +24216,7 @@ var r1 = (x) => Math.round(x * 10) / 10, NIVEL = [null, { ve: 15, reac: 1e3, err
   else if (j.poder === "Portal") {
     let d = 11, l2 = (q) => {
       let x = j.x + Math.sin(a) * q, z = j.z + Math.cos(a) * q;
-      return Math.hypot(x, z) < borde(x, z) - 1.5 && !dentro(x, z, 0.6);
+      return Math.hypot(x, z) < borde(x, z) - 1.5 && !dentro2(x, z, 0.6);
     };
     for (; d > 2 && !l2(d); ) d -= 0.5;
     ev(), mueveA(c, j, j.x + Math.sin(a) * d, j.z + Math.cos(a) * d, "portal");
@@ -19180,7 +24271,7 @@ var r1 = (x) => Math.round(x * 10) / 10, NIVEL = [null, { ve: 15, reac: 1e3, err
   let f = z ? z.f + 1 : 0, x0 = z?.x1 ?? 0, z0 = z?.z1 ?? 0, r0 = z?.r1 ?? R0, T3 = TORMENTA[f], r = T3?.r ?? 0, x1 = x0, z1 = z0;
   for (let k = 0; k < 60; k++) {
     let a = Math.random() * 6.28, d = Math.sqrt(Math.random()) * (r0 - r) * (f ? 0.85 : 0.55), x = x0 + Math.cos(a) * d, y = z0 + Math.sin(a) * d;
-    if (Math.hypot(x, y) < borde(x, y) - Math.max(8, r * 0.5) && !dentro(x, y, 1)) {
+    if (Math.hypot(x, y) < borde(x, y) - Math.max(8, r * 0.5) && !dentro2(x, y, 1)) {
       x1 = x, z1 = y;
       break;
     }
@@ -19191,7 +24282,7 @@ var r1 = (x) => Math.round(x * 10) / 10, NIVEL = [null, { ve: 15, reac: 1e3, err
   paso = new Uint8Array(G * G);
   for (let b = 0; b < G; b++) for (let a = 0; a < G; a++) {
     let x = deCel(a), z = deCel(b);
-    paso[b * G + a] = +(Math.hypot(x, z) < borde(x, z) - 2 && !dentro(x, z, 0.7));
+    paso[b * G + a] = +(Math.hypot(x, z) < borde(x, z) - 2 && !dentro2(x, z, 0.7));
   }
   return paso;
 }, ruta = (x0, z0, x1, z1) => {
@@ -19444,7 +24535,7 @@ var r1 = (x) => Math.round(x * 10) / 10, NIVEL = [null, { ve: 15, reac: 1e3, err
     if (now > s.zona.t0 + (T3.espera + T3.cierra) * 1e3 && s.zona.f < TORMENTA.length - 1 && (s.zona = sigueZona(s.zona, now), c.todos({ k: "zona", z: { ...s.zona, t0: 0 } }), s.zona.f === 1 || s.zona.f === 2))
       for (let k = 0; k < 80; k++) {
         let a = Math.random() * 6.28, d = Math.sqrt(Math.random()) * s.zona.r1 * 0.85, x = s.zona.x1 + Math.cos(a) * d, z = s.zona.z1 + Math.sin(a) * d;
-        if (Math.hypot(x, z) < borde(x, z) - 6 && !dentro(x, z, 1.4)) {
+        if (Math.hypot(x, z) < borde(x, z) - 6 && !dentro2(x, z, 1.4)) {
           s.cajas.push({ x: r1(x), z: r1(z), cae: now + 9e3, ab: !1 }), c.todos({ k: "caja", x: r1(x), z: r1(z), ms: 9e3 });
           break;
         }
@@ -19497,7 +24588,7 @@ var r1 = (x) => Math.round(x * 10) / 10, NIVEL = [null, { ve: 15, reac: 1e3, err
             let i = M2.barriles.findIndex((x, i2) => !s.bar[i2] && Math.hypot(x.x - q.x, x.z - q.z) < 0.85);
             i >= 0 && (muerta = !0, fuera2.push([q.q, q.n, q.k]), barril(c, i, q.q, now));
           }
-          !muerta && dentro(q.x, q.z, 0.04, !0) && (muerta = !0, q.x -= q.vx * 0.012, q.z -= q.vz * 0.012);
+          !muerta && dentro2(q.x, q.z, 0.04, !0) && (muerta = !0, q.x -= q.vx * 0.012, q.z -= q.vz * 0.012);
         }
         q.d <= 0 && (muerta = !0);
       }
@@ -19707,23 +24798,23 @@ var azarDe = (n2) => () => {
   let t = Math.imul(n2 ^ n2 >>> 15, 1 | n2);
   return t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t, ((t ^ t >>> 14) >>> 0) / 4294967296;
 }, carrera = (id, nombre, pista2, tema, semilla, tramos) => {
-  let R = azarDe(semilla), sol = [], ruta2 = [], check = [], est = [], arcos = [], z = 0, y = 0, col = 0, pon = (s) => (sol.push(s), sol.length - 1), piso = (w, l2, x = 0, z0 = z, yy = y, mat = "p" + col % 3) => pon({ t: "caja", p: [x, yy - 0.5, z0 + l2 / 2], m: [w / 2, 0.5, l2 / 2], mat }), T3 = {
+  let R = azarDe(semilla), sol = [], ruta2 = [], check = [], est = [], arcos = [], z = 0, y = 0, col = 0, pon2 = (s) => (sol.push(s), sol.length - 1), piso = (w, l2, x = 0, z0 = z, yy = y, mat = "p" + col % 3) => pon2({ t: "caja", p: [x, yy - 0.5, z0 + l2 / 2], m: [w / 2, 0.5, l2 / 2], mat }), T3 = {
     salida() {
       piso(15, 14, 0, z, y, "meta"), arcos.push({ z: z + 10.5, y, w: 15 }), z += 14, ruta2.push({ x: 0, z: z - 1, r: 5 });
     },
     giros() {
       for (let i = 0; i < 3; i++) {
         let c = z + 5.5;
-        piso(14, 11), pon({ t: "tubo", p: [0, y + 0.6, c], m: [0.75, 0.6, 0.75], mat: "poste" });
+        piso(14, 11), pon2({ t: "tubo", p: [0, y + 0.6, c], m: [0.75, 0.6, 0.75], mat: "poste" });
         let w = (i % 2 ? -1 : 1) * (1.35 + i * 0.3), f = R();
-        pon({ t: "caja", p: [0, y + 0.72, c], m: [6.4, 0.27, 0.27], mov: { eje: 1, w, f, o: [0, y + 0.72, c] }, mat: "golpe", golpe: 9 }), ruta2.push({ x: i % 2 ? 4 : -4, z: c, r: 1.6 }), z += 11, i === 1 && est.push([5.8, y + 2.1, c]);
+        pon2({ t: "caja", p: [0, y + 0.72, c], m: [6.4, 0.27, 0.27], mov: { eje: 1, w, f, o: [0, y + 0.72, c] }, mat: "golpe", golpe: 9 }), ruta2.push({ x: i % 2 ? 4 : -4, z: c, r: 1.6 }), z += 11, i === 1 && est.push([5.8, y + 2.1, c]);
       }
     },
     martillos() {
       piso(5.6, 27);
       for (let i = 0; i < 4; i++) {
         let c = z + 4.5 + i * 6, mov = { eje: 2, o: [0, y + 9.5, c], A: 0.92, T: 2.9 - i * 0.12, f: i * 0.27 + R() * 0.1 };
-        pon({ t: "caja", p: [0, y + 1.45, c], m: [1.05, 1.05, 0.8], mov, mat: "golpe", golpe: 13 }), pon({ t: "caja", p: [0, y + 5.9, c], m: [0.16, 3.5, 0.16], mov, mat: "poste" }), ruta2.push({ x: 0, z: c - 2.4, r: 1.2 }, { x: 0, z: c + 1.8, r: 1.4 });
+        pon2({ t: "caja", p: [0, y + 1.45, c], m: [1.05, 1.05, 0.8], mov, mat: "golpe", golpe: 13 }), pon2({ t: "caja", p: [0, y + 5.9, c], m: [0.16, 3.5, 0.16], mov, mat: "poste" }), ruta2.push({ x: 0, z: c - 2.4, r: 1.2 }, { x: 0, z: c + 1.8, r: 1.4 });
       }
       est.push([0, y + 2.9, z + 13.5]), z += 27;
     },
@@ -19732,25 +24823,25 @@ var azarDe = (n2) => () => {
       for (let x of xs)
         piso(1.7, 17, x), piso(3.4, 3, x, z + 17 / 2 - 1.5, y + 0.02, "borde");
       xs.forEach((x, i) => {
-        for (let k of [0.27, 0.76]) pon({ t: "caja", p: [x, y + 1.1, z + 17 * k], m: [0.55, 0.55, 0.55], mov: { d: [3.2, 0, 0], T: 3 + i * 0.3, f: R() }, mat: "golpe", golpe: 8 });
+        for (let k of [0.27, 0.76]) pon2({ t: "caja", p: [x, y + 1.1, z + 17 * k], m: [0.55, 0.55, 0.55], mov: { d: [3.2, 0, 0], T: 3 + i * 0.3, f: R() }, mat: "golpe", golpe: 8 });
       }), ruta2.push({ x: NaN, z: z + 0.6, p: xs, r: 0.7 }, { x: NaN, z: z + 17 / 2, r: 0.9 }, { x: NaN, z: z + 17 - 0.5, r: 0.9 }), est.push([4.6, y + 1.3, z + 17 / 2]), z += 17;
     },
     islas() {
       z += 2.4;
       for (let i = 0; i < 4; i++) {
-        let s = pon({ t: "caja", p: [0, y - 0.5, z + 1.9], m: [2, 0.5, 1.9], mov: { d: [i % 2 ? -3.4 : 3.4, 0, 0], T: 5.6 - i * 0.3, f: i * 0.2 }, mat: "movil" });
+        let s = pon2({ t: "caja", p: [0, y - 0.5, z + 1.9], m: [2, 0.5, 1.9], mov: { d: [i % 2 ? -3.4 : 3.4, 0, 0], T: 5.6 - i * 0.3, f: i * 0.2 }, mat: "movil" });
         ruta2[ruta2.length - 1].j = !0, ruta2.push({ x: 0, z: z + 3.2, s, r: 1.1 }), i === 2 && est.push([-5.6, y + 1.9, z + 1.9]), z += 3.8 + 2.3;
       }
       ruta2[ruta2.length - 1].j = !0, z += 0.1;
     },
     troncos() {
       let th = Math.atan2(6.2, 22), L3 = Math.hypot(22, 6.2), cs = Math.cos(th), sn = Math.sin(th);
-      pon({ t: "caja", p: [0, y + 6.2 / 2 - 0.5 * cs, z + 22 / 2 + 0.5 * sn], m: [6.4, 0.5, L3 / 2 + 0.15], r: [0, -th, 0], mat: "p" + col % 3 });
-      for (let x of [-6.75, 6.75]) pon({ t: "caja", p: [x, y + 6.2 / 2 + 0.2, z + 22 / 2], m: [0.35, 0.9, L3 / 2], r: [0, -th, 0], mat: "borde" });
+      pon2({ t: "caja", p: [0, y + 6.2 / 2 - 0.5 * cs, z + 22 / 2 + 0.5 * sn], m: [6.4, 0.5, L3 / 2 + 0.15], r: [0, -th, 0], mat: "p" + col % 3 });
+      for (let x of [-6.75, 6.75]) pon2({ t: "caja", p: [x, y + 6.2 / 2 + 0.2, z + 22 / 2], m: [0.35, 0.9, L3 / 2], r: [0, -th, 0], mat: "borde" });
       let e2 = 0.58, ab = (k) => [0, y + 6.2 * k + e2 * cs, z + 22 * k - e2 * sn];
       for (let i = 0; i < 3; i++) {
         let a = ab(1.12), b = ab(-0.12);
-        pon({ t: "tubo", p: [[-3.9, 0, 3.9][i], a[1], a[2]], m: [0.56, 1.8, 0.56], r: [0, 0, Math.PI / 2], mov: { d: [0, b[1] - a[1], b[2] - a[2]], ida: !0, T: 5.4, f: i * 0.333 + R() * 0.06 }, mat: "tronco", golpe: 5 });
+        pon2({ t: "tubo", p: [[-3.9, 0, 3.9][i], a[1], a[2]], m: [0.56, 1.8, 0.56], r: [0, 0, Math.PI / 2], mov: { d: [0, b[1] - a[1], b[2] - a[2]], ida: !0, T: 5.4, f: i * 0.333 + R() * 0.06 }, mat: "tronco", golpe: 5 });
       }
       ruta2.push({ x: -3, z: z + 6, r: 2 }, { x: 3, z: z + 14, r: 2 }, { x: 0, z: z + 22, r: 2 }), y += 6.2, z += 22, piso(13.5, 6), est.push([-5.2, y + 1.2, z + 3]), ruta2.push({ x: 0, z: z + 5, r: 3 }), z += 6;
     },
@@ -19759,8 +24850,8 @@ var azarDe = (n2) => () => {
         piso(15, 9);
         let c = z + 6, xs = [-5.4, -1.8, 1.8, 5.4], buenas = /* @__PURE__ */ new Set();
         for (; buenas.size < 2 - +(f === 2); ) buenas.add(Math.floor(R() * 4));
-        for (let x of [-7.25, -3.6, 0, 3.6, 7.25]) pon({ t: "caja", p: [x, y + 2, c], m: [0.32, 2, 0.45], mat: "poste" });
-        pon({ t: "caja", p: [0, y + 4.3, c], m: [7.6, 0.38, 0.5], mat: "borde" }), xs.forEach((x, i) => pon({ t: "caja", p: [x, y + 1.95, c], m: [1.48, 1.95, 0.22], mat: buenas.has(i) ? "falsa" : "puerta", id: buenas.has(i) ? -2 : void 0 })), ruta2.push({ x: NaN, z: c - 1.3, p: xs, r: 0.8 }, { x: NaN, z: c + 1.6, r: 1 }), z += 9;
+        for (let x of [-7.25, -3.6, 0, 3.6, 7.25]) pon2({ t: "caja", p: [x, y + 2, c], m: [0.32, 2, 0.45], mat: "poste" });
+        pon2({ t: "caja", p: [0, y + 4.3, c], m: [7.6, 0.38, 0.5], mat: "borde" }), xs.forEach((x, i) => pon2({ t: "caja", p: [x, y + 1.95, c], m: [1.48, 1.95, 0.22], mat: buenas.has(i) ? "falsa" : "puerta", id: buenas.has(i) ? -2 : void 0 })), ruta2.push({ x: NaN, z: c - 1.3, p: xs, r: 0.8 }, { x: NaN, z: c + 1.6, r: 1 }), z += 9;
       }
     },
     discos() {
@@ -19768,28 +24859,28 @@ var azarDe = (n2) => () => {
       let xs = [0, 3, -2.4, 0];
       xs.forEach((x, i) => {
         let c = z + 3.7;
-        pon({ t: "tubo", p: [x, y - 0.5, c], m: [3.7, 0.5, 3.7], mov: { eje: 1, w: (i % 2 ? -1 : 1) * (0.95 + i * 0.12) }, mat: "disco" }), (i === 1 || i === 2) && pon({ t: "caja", p: [x, y + 0.7, c], m: [3.3, 0.25, 0.25], mov: { eje: 1, w: (i % 2 ? 1 : -1) * 1.1, f: R(), o: [x, y + 0.7, c] }, mat: "golpe", golpe: 8 }), ruta2[ruta2.length - 1].j = !0, ruta2.push({ x: x + (xs[i + 1] - x || 0) * 0.3, z: c + 2.7, r: 1 }), i === 1 && est.push([x + 2.6, y + 1.1, c]), z += 7.4 + 1.15;
+        pon2({ t: "tubo", p: [x, y - 0.5, c], m: [3.7, 0.5, 3.7], mov: { eje: 1, w: (i % 2 ? -1 : 1) * (0.95 + i * 0.12) }, mat: "disco" }), (i === 1 || i === 2) && pon2({ t: "caja", p: [x, y + 0.7, c], m: [3.3, 0.25, 0.25], mov: { eje: 1, w: (i % 2 ? 1 : -1) * 1.1, f: R(), o: [x, y + 0.7, c] }, mat: "golpe", golpe: 8 }), ruta2[ruta2.length - 1].j = !0, ruta2.push({ x: x + (xs[i + 1] - x || 0) * 0.3, z: c + 2.7, r: 1 }), i === 1 && est.push([x + 2.6, y + 1.1, c]), z += 7.4 + 1.15;
       }), ruta2[ruta2.length - 1].j = !0;
     },
     pistones() {
       piso(6.4, 26);
       for (let i = 0; i < 5; i++) {
         let c = z + 3.8 + i * 4.6, k = i % 2 ? 1 : -1;
-        pon({ t: "caja", p: [k * 5.4, y + 1.25, c], m: [2.5, 1.2, 1.05], mov: { d: [-k * 2.9, 0, 0], T: 2.7 - i * 0.1, f: i * 0.31 }, mat: "golpe", golpe: 11 }), ruta2.push({ x: k * -1.7, z: c - 1.9, r: 0.9 }, { x: k * -1.7, z: c + 1.5, r: 1.1 });
+        pon2({ t: "caja", p: [k * 5.4, y + 1.25, c], m: [2.5, 1.2, 1.05], mov: { d: [-k * 2.9, 0, 0], T: 2.7 - i * 0.1, f: i * 0.31 }, mat: "golpe", golpe: 11 }), ruta2.push({ x: k * -1.7, z: c - 1.9, r: 0.9 }, { x: k * -1.7, z: c + 1.5, r: 1.1 });
       }
       est.push([2.6, y + 1.1, z + 3.8 + 4.6 * 2]), z += 26;
     },
     trampolin() {
       piso(12, 7);
-      for (let x of [-3.6, 0, 3.6]) pon({ t: "tubo", p: [x, y + 0.1, z + 5], m: [1.5, 0.22, 1.5], mat: "rebota", salto: 16.6 });
+      for (let x of [-3.6, 0, 3.6]) pon2({ t: "tubo", p: [x, y + 0.1, z + 5], m: [1.5, 0.22, 1.5], mat: "rebota", salto: 16.6 });
       ruta2.push({ x: NaN, z: z + 2, p: [-3.6, 0, 3.6], r: 1 }, { x: NaN, z: z + 5, r: 0.7 }), est.push([0, y + 6.2, z + 6]), z += 9.2, y += 4.2, piso(12, 8), ruta2.push({ x: 0, z: z + 6, r: 3 }), z += 8;
     },
     molino() {
       piso(14, 12);
       let c = z + 6;
-      pon({ t: "tubo", p: [0, y + 1.4, c], m: [0.9, 1.4, 0.9], mat: "poste" });
+      pon2({ t: "tubo", p: [0, y + 1.4, c], m: [0.9, 1.4, 0.9], mat: "poste" });
       let f = R();
-      for (let k of [0, 0.25]) pon({ t: "caja", p: [0, y + 1.3, c], m: [5, 1, 0.22], mov: { eje: 1, w: 1.05, f: f + k, o: [0, y + 1.3, c] }, mat: "golpe", golpe: 7 });
+      for (let k of [0, 0.25]) pon2({ t: "caja", p: [0, y + 1.3, c], m: [5, 1, 0.22], mov: { eje: 1, w: 1.05, f: f + k, o: [0, y + 1.3, c] }, mat: "golpe", golpe: 7 });
       est.push([0, y + 3.6, c]), ruta2.push({ x: 5.9, z: c - 4.6, r: 0.8 }, { x: 6.1, z: c + 3, r: 0.8 }, { x: 4, z: c + 5, r: 1.6 }), z += 12;
     },
     meta() {
@@ -19908,11 +24999,11 @@ var azarDe = (n2) => () => {
 }, armaPista = (p) => armar(p.sol);
 
 // server/games/tropezon.ts
-var PUNTOS = [100, 80, 66, 55, 46, 38, 31, 25, 20, 15, 11, 8], cache = /* @__PURE__ */ new Map(), pista = (s) => {
-  let q = s.rondas[s.r], k = q.id + q.sem, c = cache.get(k);
+var PUNTOS = [100, 80, 66, 55, 46, 38, 31, 25, 20, 15, 11, 8], cache2 = /* @__PURE__ */ new Map(), pista = (s) => {
+  let q = s.rondas[s.r], k = q.id + q.sem, c = cache2.get(k);
   if (!c) {
     let p = crearPista(q.id, q.sem);
-    c = { p, L: armaPista(p) }, cache.size > 40 && cache.delete(cache.keys().next().value), cache.set(k, c);
+    c = { p, L: armaPista(p) }, cache2.size > 40 && cache2.delete(cache2.keys().next().value), cache2.set(k, c);
   }
   return c;
 }, r2 = (x) => Math.round(x * 100) / 100, e = (c, sem) => [r2(c.x), r2(c.y), r2(c.z), r2(c.a), r2(Math.hypot(c.vx, c.vz)), (c.piso ? 1 : 0) | (c.tumbo > 0 ? 2 : 0) | (c.clava > 0 ? 4 : 0), sem], listo = (u) => u.fin > 0 || u.muerto > 0 || u.fuera, arranca = (c, now, espera) => {
@@ -20147,7 +25238,7 @@ var TOPE = 8, L2 = HOYOS.map((h) => armar(h.sol)), arranca2 = (c, now, espera) =
   if (s.fase !== "juega") return;
   let v = c.jug.filter((j) => !s.b[j.pid].fin), ult = Math.max(now, ...Object.values(s.b).map((b) => b.mov)), h = s.hasta;
   v.length ? v.every((j) => j.bot) && (h = Math.min(h, ult + 9e3)) : h = ult + 1300, h < s.hasta && (s.hasta = h, c.todos({ k: "resta", ms: h - now }));
-}, puntos = (par, n2, dentro2) => dentro2 ? n2 === 1 ? 150 : Math.max(10, 60 + (par - n2) * 20) : 0, cierra4 = (c, now) => {
+}, puntos = (par, n2, dentro3) => dentro3 ? n2 === 1 ? 150 : Math.max(10, 60 + (par - n2) * 20) : 0, cierra4 = (c, now) => {
   let s = c.s, H2 = HOYOS[s.hoyos[s.h]];
   s.tabla = c.jug.map((j) => {
     let b = s.b[j.pid], est = 0;
@@ -20415,18 +25506,18 @@ var parajeEn = (x, z) => {
   return o;
 }, RECURSOS = { lena: { n: "Le\xF1a", max: 12 }, piedra: { n: "Piedra", max: 8 }, fibra: { n: "Fibra", max: 8 }, comida: { n: "Comida", max: 5 } }, REBROTA = 42e3, JUNTA_MS = 620, CHOQUE2 = { tree_pine_orange_large: 0.5, tree_pine_yellow_medium: 0.42, tree_dead_large: 0.42, tree_dead_medium: 0.36, tree_single_A: 0.075, rock_single_C: 0.17, rock_single_D: 0.17, rock_single_E: 0.19, mountain_A: 0.72, mountain_B: 0.72, building_destroyed: 0.52, building_mine_yellow: 0.75, building_windmill_yellow: 0.36, tent: 0.24, column: 0.42, pillar_decorated: 0.8, crates_stacked: 1, trunk_large_A: 0.6, resource_stone: 0.2 }, valle = null, crearValle = () => {
   if (valle) return valle;
-  let R = rng(481516), cosas = [], sol = [], nodos = [], alijos = [], salidas = [], pon = (t, x, z, a = 0, e2 = 1) => {
+  let R = rng(481516), cosas = [], sol = [], nodos = [], alijos = [], salidas = [], pon2 = (t, x, z, a = 0, e2 = 1) => {
     cosas.push({ t, x, z, a, e: e2 }), CHOQUE2[t] && sol.push({ x, z, r: CHOQUE2[t] * e2 });
   }, [T3, P, L3, M2, C, N2] = PARAJES;
   for (let i = 0; i < 8; i++) {
     let a = i / 8 * 6.283 + 0.2;
-    i % 4 !== 1 && pon(i % 2 ? "rock_single_E" : "rock_single_C", T3.x + Math.cos(a) * 12, T3.z + Math.sin(a) * 12, a, 7 + R() * 3);
+    i % 4 !== 1 && pon2(i % 2 ? "rock_single_E" : "rock_single_C", T3.x + Math.cos(a) * 12, T3.z + Math.sin(a) * 12, a, 7 + R() * 3);
   }
-  pon("building_windmill_yellow", M2.x + 3, M2.z - 5, 0.5, 6.4), pon("building_destroyed", M2.x - 6, M2.z + 4, 1.1, 5.6), pon("building_destroyed", M2.x + 6, M2.z + 7, 2.8, 5);
-  for (let [i, j] of [[-8, -4], [-3, -9], [0, 3], [9, 0]]) pon("column", M2.x + i, M2.z + j, 0, 1);
-  pon("crates_stacked", M2.x - 1, M2.z + 9, 0.4, 0.8), pon("building_mine_yellow", C.x, C.z + 7, Math.PI, 5.4), pon("mountain_A", C.x - 11, C.z + 4, 0.4, 3.4), pon("mountain_B", C.x + 14, C.z + 9, 1.7, 3.2);
-  for (let [i, j] of [[-4, -3], [5, -5], [6.5, 2]]) pon("resource_stone", C.x + i, C.z + j, R() * 3, 6);
-  pon("tent", P.x + 3, P.z + 2, 0.8, 7), pon("trunk_large_A", P.x - 4, P.z + 5, 0.7), pon("tent", L3.x - 13, L3.z + 9, 2.2, 7), pon("tree_dead_large", N2.x - 4, N2.z - 6, 0, 1.25), pon("tree_dead_large", N2.x + 6, N2.z + 3, 2, 1.2), pon("trunk_large_A", N2.x, N2.z + 5, 2);
+  pon2("building_windmill_yellow", M2.x + 3, M2.z - 5, 0.5, 6.4), pon2("building_destroyed", M2.x - 6, M2.z + 4, 1.1, 5.6), pon2("building_destroyed", M2.x + 6, M2.z + 7, 2.8, 5);
+  for (let [i, j] of [[-8, -4], [-3, -9], [0, 3], [9, 0]]) pon2("column", M2.x + i, M2.z + j, 0, 1);
+  pon2("crates_stacked", M2.x - 1, M2.z + 9, 0.4, 0.8), pon2("building_mine_yellow", C.x, C.z + 7, Math.PI, 5.4), pon2("mountain_A", C.x - 11, C.z + 4, 0.4, 3.4), pon2("mountain_B", C.x + 14, C.z + 9, 1.7, 3.2);
+  for (let [i, j] of [[-4, -3], [5, -5], [6.5, 2]]) pon2("resource_stone", C.x + i, C.z + j, R() * 3, 6);
+  pon2("tent", P.x + 3, P.z + 2, 0.8, 7), pon2("trunk_large_A", P.x - 4, P.z + 5, 0.7), pon2("tent", L3.x - 13, L3.z + 9, 2.2, 7), pon2("tree_dead_large", N2.x - 4, N2.z - 6, 0, 1.25), pon2("tree_dead_large", N2.x + 6, N2.z + 3, 2, 1.2), pon2("trunk_large_A", N2.x, N2.z + 5, 2);
   for (let [x, z, a] of [[T3.x, T3.z - 6, 0], [P.x - 3, P.z - 5, 0.6], [P.x + 9, P.z + 9, 2], [L3.x, L3.z, 0.3], [M2.x + 1, M2.z + 6, 1], [M2.x - 5, M2.z - 3, 2.4], [C.x + 1, C.z, 0], [N2.x + 1, N2.z - 1, 1.2], [N2.x - 9, N2.z + 5, 0.2]]) alijos.push({ x, z, a });
   for (let i = 0; i < MAX_J; i++) {
     let a = i / MAX_J * 6.283 + 0.13, r = 47 + i % 2 * 5;
@@ -20441,11 +25532,11 @@ var parajeEn = (x, z) => {
   };
   for (let i = 0; i < 74; i++) {
     let p = busca(1.9, (b) => b === "pinar");
-    p && pon(R() < 0.5 ? "tree_pine_orange_large" : "tree_pine_yellow_medium", p[0], p[1], R() * 6, 0.62 + R() * 0.3);
+    p && pon2(R() < 0.5 ? "tree_pine_orange_large" : "tree_pine_yellow_medium", p[0], p[1], R() * 6, 0.62 + R() * 0.3);
   }
   for (let i = 0; i < 84; i++) {
     let p = busca(2.4, (b) => b === "prado" || b === "pantano");
-    p && (parajeEn(p[0], p[1])?.b === "pantano" ? pon("tree_dead_medium", p[0], p[1], R() * 6, 0.9 + R() * 0.4) : R() < 0.68 ? pon("tree_single_A", p[0], p[1], R() * 6, 5.5 + R() * 2.4) : pon("rock_single_D", p[0], p[1], R() * 6, 6 + R() * 4));
+    p && (parajeEn(p[0], p[1])?.b === "pantano" ? pon2("tree_dead_medium", p[0], p[1], R() * 6, 0.9 + R() * 0.4) : R() < 0.68 ? pon2("tree_single_A", p[0], p[1], R() * 6, 5.5 + R() * 2.4) : pon2("rock_single_D", p[0], p[1], R() * 6, 6 + R() * 4));
   }
   let siembra = (t, n2, ok) => {
     for (let i = 0; i < n2; i++) {
@@ -21215,7 +26306,17 @@ var tPub = 0, publica = (forzar = !1) => {
       }
       return;
   }
-}, maneja = async (c, m) => {
+}, salaDe = async (c) => {
+  if (!c.sala) return null;
+  let s = salas.get(c.sala);
+  if (!s && c.lejana && redis) {
+    let j = await redis.get("s:" + c.sala).catch(() => null);
+    s = j && JSON.parse(j).d;
+  }
+  return s ? { cod: s.cod, juego: s.juego, estado: s.estado, publica: s.publica, solo: s.solo, n: s.jug.length, max: JUEGOS[s.juego].max } : null;
+}, amigos = montaAmigos({ porPid, salaDe, enSuSala: (c, id) => porPid.get(id)?.sala === c.sala && c.sala ? porPid.get(id).p && asiento(porPid.get(id).p) : salas.get(c.sala)?.jug.find((j) => j.pid === id && !j.bot) ?? null, guarda: async (c) => {
+  await guardaPerfil(c.p), c.manda({ t: "ficha", p: c.p, ficha: sella(c.p) });
+} }), maneja = async (c, m) => {
   if (m.t === "hola") {
     let p2 = m.ficha ? abreFicha(m.ficha) : null;
     if (p2) {
@@ -21229,11 +26330,12 @@ var tPub = 0, publica = (forzar = !1) => {
     let otra = porPid.get(p2.id);
     otra && otra !== c && (otra.manda({ t: "otra" }), otra.p = null, setTimeout(() => otra.ws.close(4001), 100)), c.p = p2, c.pid = p2.id, porPid.set(p2.id, c);
     let bono = alDia(p2);
-    await guardaPerfil(p2), mandaPerfil(c, { bono, racha: p2.racha, fijo: !!redis }), m.sala && await entra(c, m.sala, !!m.ver);
+    await guardaPerfil(p2), mandaPerfil(c, { bono, racha: p2.racha, fijo: !!redis }), m.sala && await entra(c, m.sala, !!m.ver), amigos.paso(c, !0);
     return;
   }
   let p = c.p;
   if (p) {
+    if (String(m.t).startsWith("am-")) return amigos.pide(c, m);
     switch (m.t) {
       case "lobby":
         c.lobby = !!m.ver, c.lobby && c.manda(await lobby());
@@ -21306,13 +26408,13 @@ var tPub = 0, publica = (forzar = !1) => {
   let s = salas.get(c.sala), j = s?.jug.find((x) => x.pid === c.pid);
   s && j && s.estado !== "juega" && (Object.assign(j, asiento(c.p)), s.avisa());
 }, server = import_node_http.default.createServer((req, res) => {
-  res.setHeader("content-type", "application/json"), res.end(JSON.stringify({ ok: !0, salas: salas.size, en: clis.size, base: !!redis }));
-}), wss = new import_websocket_server.default({ server, maxPayload: 16 * 1024 });
+  res.setHeader("content-type", "application/json"), res.end(JSON.stringify({ ok: !0, salas: salas.size, en: clis.size, base: !!redis, inst: INST, apuntes: donde() }));
+}), wss = new import_websocket_server.default({ server, maxPayload: 32 * 1024 });
 wss.on("connection", (ws) => {
-  let c = { ws, pid: "", inst: INST, p: null, sala: "", lejana: "", lobby: !1, ficha: 60, tChat: 0, tReac: 0, viva: !0, manda: (m) => {
+  let c = { ws, pid: "", inst: INST, p: null, sala: "", lejana: "", lobby: !1, ficha: 60, tChat: 0, tReac: 0, viva: !0, am: nuevoAm(), manda: (m) => {
     m.t === "_premio" ? premia(c, m.d) : crudo(c, JSON.stringify(m));
   } };
-  clis.add(c), reloj2();
+  recuerdaContexto(), clis.add(c), reloj2();
   let cola = Promise.resolve();
   ws.on("message", (d) => {
     if (--c.ficha < 0) return;
@@ -21325,7 +26427,7 @@ wss.on("connection", (ws) => {
     !m || typeof m != "object" || (cola = cola.then(() => maneja(c, m)).catch((e2) => console.error("msg", m.t, e2)));
   }), ws.on("close", () => {
     if (clis.delete(c), porPid.get(c.pid) === c)
-      if (porPid.delete(c.pid), c.lejana) pubInst(c.lejana, { k: "in", cod: c.sala, pid: c.pid, inst: INST, m: { t: "cae" } });
+      if (porPid.delete(c.pid), amigos.cierra(c), c.lejana) pubInst(c.lejana, { k: "in", cod: c.sala, pid: c.pid, inst: INST, m: { t: "cae" } });
       else {
         let s = salas.get(c.sala);
         s && s.cons.get(c.pid) === c && (s.cae(c.pid), muda(s));
@@ -21345,6 +26447,7 @@ var muda = (s) => {
     for (let s of salas.values())
       s.tick(now), s.muerta && (salas.delete(s.cod), redis?.del("s:" + s.cod).catch(() => {
       }));
+    if (n % 20 === 0) for (let c of clis) amigos.paso(c);
     if (n % 40 === 0) {
       publica();
       let l2 = [...clis].filter((c) => c.lobby && !c.sala);
