@@ -14,7 +14,7 @@ import { CATEGORIAS } from '../shared/categorias'
 import type { Pantalla, Montar } from './juego'
 
 const app = document.getElementById('app')!
-const cargar: Record<JuegoId, () => Promise<{ montar: Montar }>> = { ajedrez: () => import('./games/ajedrez'), carreras: () => import('./games/carreras'), cultura: () => import('./games/cultura'), abismo: () => import('./games/abismo'), bomba: () => import('./games/bomba'), royale: () => import('./games/royale') }
+const cargar: Record<JuegoId, () => Promise<{ montar: Montar }>> = { ajedrez: () => import('./games/ajedrez'), carreras: () => import('./games/carreras'), cultura: () => import('./games/cultura'), abismo: () => import('./games/abismo'), bomba: () => import('./games/bomba'), royale: () => import('./games/royale'), tropezon: () => import('./games/tropezon'), golf: () => import('./games/golf'), garabato: () => import('./games/garabato') }
 const p = () => red.p as Perfil
 let vista = 'jugar', limpiezas: (() => void)[] = []
 const oye = (t: string, f: (m: any) => void) => limpiezas.push(red.on(t, f))
@@ -42,17 +42,19 @@ const pinta = () => {
 // ---------- Portada
 const crea = (juego: JuegoId, o: object) => red.envia({ t: 'crear', juego, ...o })
 const solo = (j: JuegoId) => {
-  const pick = (n: number, extra: object = {}) => { m.cierra(); crea(j, { solo: true, ya: true, nivel: n, bots: j === 'ajedrez' ? 1 : j === 'carreras' ? 5 : j === 'royale' ? 15 : 3, op: extra }) }
+  const pick = (n: number, extra: object = {}) => { m.cierra(); crea(j, { solo: true, ya: true, nivel: n, bots: j === 'ajedrez' ? 1 : j === 'carreras' ? 5 : j === 'royale' ? 15 : j === 'tropezon' ? 9 : 3, op: extra }) }
   const op: any = {}
   const m = modal(JUEGOS[j].nombre, h('p', { class: 'sub' }, j === 'ajedrez' ? 'Elige qué tan duro pega tu rival.' : 'Elige el nivel de los bots.'),
     j === 'carreras' ? selector('Pista', ['Azar', 'Valle Real', 'Neón', 'Volcán'].map((t, i) => [i - 1, t]), -1, v => op.pista = v) : null,
     j === 'carreras' ? selector('Vueltas', [1, 2, 3, 5].map(x => [x, String(x)]), 3, v => op.vueltas = v) : null,
     j === 'ajedrez' ? selector('Color', [['', 'Azar'], ['b', 'Blancas'], ['n', 'Negras']], '', v => op.color = v) : null,
     j === 'ajedrez' ? selector('Reloj', [[0, 'Sin reloj'], [5, '5 min'], [10, '10 min']], 0, v => op.min = v) : null,
+    j === 'tropezon' ? selector('Rondas', [1, 3, 5].map(x => [x, String(x)]), 3, v => op.n = v) : null,
+    j === 'golf' ? selector('Hoyos', [3, 6, 9].map(x => [x, String(x)]), 6, v => op.n = v) : null,
     h('div', { class: 'niveles' }, [['Fácil', 'Para calentar', 1], ['Medio', 'Ya hay que pensarle', 2], ['Difícil', 'Sin piedad', 3]].map(([t, d, n]) => h('button', { class: `nivel n${n}`, onclick: () => pick(n as number, { min: 0, ...op }) }, h('b', {}, t as string), h('small', {}, d as string)))),
     j === 'abismo' ? h('button', { class: 'btn claro ancho', onclick: () => { m.cierra(); crea(j, { solo: true, ya: true, bots: 0, op: { diaria: true } }) } }, p().diaria === p().dia ? 'Repetir la inmersión del día (ya no cuenta)' : 'Inmersión del día: igual para todos, un intento cuenta') : null,
     j === 'abismo' ? h('button', { class: 'btn claro ancho', onclick: () => { m.cierra(); bitacora() } }, `Bitácora: ${p().bit?.length ?? 0} de ${HALLAZGOS.length} hallazgos`) : null,
-    ['cultura', 'bomba'].includes(j) ? h('button', { class: 'btn claro ancho', onclick: () => { m.cierra(); crea(j, { solo: true, ya: true, bots: 0 }) } }, 'Sin rivales, a romper tu récord') : null)
+    ['cultura', 'bomba', 'golf', 'garabato'].includes(j) ? h('button', { class: 'btn claro ancho', onclick: () => { m.cierra(); crea(j, { solo: true, ya: true, bots: 0 }) } }, 'Sin rivales, a romper tu récord') : null)
 }
 /** Colección de lo que aparece en las inmersiones de Abismo. */
 const bitacora = async () => {
@@ -62,10 +64,12 @@ const bitacora = async () => {
 const selector = (t: string, ops: (readonly [any, string])[] | any[], val: any, f: (v: any) => void, activo = true) => {
   const d = h('div', { class: 'selector' }, h('span', {}, t), h('div', {}, ops.map(([v, x]: any) => h('button', { class: v === val ? 'activo' : '', disabled: !activo, onclick: (e: Event) => { d.querySelectorAll('button').forEach(b => b.classList.remove('activo')); (e.currentTarget as HTMLElement).classList.add('activo'); sfx.clic(); f(v) } }, x)))); return d
 }
+const NUEVOS: JuegoId[] = ['tropezon', 'golf', 'garabato']
 const cartel = (j: JuegoId) => {
   const i = JUEGOS[j], s = p().stats[j]
   return h('article', { class: 'cartel c-' + j, style: `--c:${i.color};--c2:${i.color2}` },
     h('img', { src: `/arte/${j}.webp`, alt: '', loading: j === 'ajedrez' ? 'eager' : 'lazy' }),
+    NUEVOS.includes(j) ? h('span', { class: 'nuevo' }, 'Nuevo') : null,
     h('div', { class: 'cartel-t' }, h('h2', {}, i.nombre), h('p', { class: 'lema' }, i.lema), h('p', { class: 'desc' }, i.desc),
       h('div', { class: 'acciones' }, h('button', { class: 'btn', onclick: () => { sfx.clic(); red.envia({ t: 'rapida', juego: j }) } }, 'Jugar en línea'), h('button', { class: 'btn claro', onclick: () => { sfx.clic(); solo(j) } }, 'Solo'), h('button', { class: 'btn claro', onclick: () => { sfx.clic(); crea(j, { publica: false }) } }, 'Con amigos')),
       s?.j ? h('small', { class: 'marca' }, `${s.g} ${s.g === 1 ? 'victoria' : 'victorias'} en ${s.j} ${s.j === 1 ? 'partida' : 'partidas'}`) : null))
@@ -169,6 +173,9 @@ const opciones = (s: SalaPub) => {
   if (s.juego === 'ajedrez') r.push(selector('Reloj', [[0, 'Sin reloj'], [3, '3 min'], [5, '5 min'], [10, '10 min'], [15, '15 min']], s.op.min ?? 10, v => op({ min: v }), soy))
   if (s.juego === 'royale') r.push(selector('Rellenar con bots', [[0, 'No'], [1, 'Fáciles'], [2, 'Medios'], [3, 'Difíciles']], s.op.rel ?? 2, v => op({ rel: v }), soy))
   if (s.juego === 'carreras') r.push(selector('Pista', [[-1, 'Azar'], [0, 'Valle Real'], [1, 'Neón'], [2, 'Volcán']], s.op.pista ?? -1, v => op({ pista: v }), soy), selector('Vueltas', [1, 2, 3, 5].map(x => [x, String(x)]), s.op.vueltas ?? 3, v => op({ vueltas: v }), soy))
+  if (s.juego === 'tropezon') r.push(selector('Rondas', [1, 3, 5].map(x => [x, String(x)]), s.op.n ?? 3, v => op({ n: v }), soy))
+  if (s.juego === 'golf') r.push(selector('Hoyos', [3, 6, 9].map(x => [x, String(x)]), s.op.n ?? 6, v => op({ n: v }), soy))
+  if (s.juego === 'garabato') r.push(selector('Vueltas', [1, 2, 3].map(x => [x, String(x)]), s.op.n ?? 2, v => op({ n: v }), soy), selector('Tiempo para dibujar', [45, 60, 80].map(x => [x, x + ' s']), s.op.seg ?? 60, v => op({ seg: v }), soy))
   if (s.juego === 'cultura') { const el = new Set<string>(s.op.cats ?? []); r.push(selector('Preguntas', [7, 10, 15].map(x => [x, String(x)]), s.op.n ?? 10, v => op({ n: v }), soy), h('div', { class: 'temas' }, h('span', {}, 'Temas'), h('div', {}, Object.entries(CATEGORIAS).map(([k, [t, c]]) => h('button', { style: `--c:${c}`, disabled: !soy, class: !el.size || el.has(k) ? 'activo' : '', onclick: () => { if (!el.size) el.add(k); else if (el.has(k)) el.delete(k); else el.add(k); op({ cats: [...el] }) } }, t))), h('small', {}, el.size ? `${el.size} elegidos` : 'Todos los temas. Toca uno para jugar solo con ese.'))) }
   return r
 }
@@ -179,16 +186,16 @@ const vSala = () => {
   return h('div', { class: 'sala', style: `--c:${i.color};--c2:${i.color2}` }, h('img', { class: 'fondo-s', src: `/arte/${s.juego}.webp`, alt: '' }), C.el,
     h('div', { class: 'sala-c' }, h('header', {}, h('h1', {}, i.nombre), h('p', {}, i.desc)),
       h('div', { class: 'invita' }, h('span', { class: 'cod' }, s.cod), h('button', { class: 'btn', onclick: async () => { const d = { title: 'Zafarrancho', text: `Te reto a ${i.nombre}`, url }; if (navigator.share && matchMedia('(pointer: coarse)').matches) navigator.share(d).catch(() => {}); else { await navigator.clipboard.writeText(url).catch(() => {}); aviso('Enlace copiado. Mándalo a quien quieras retar.') } } }, ico('copiar', 18), 'Invitar'), soy && !s.solo ? h('button', { class: 'btn claro', onclick: () => red.envia({ t: 'op', op: {}, publica: !s.publica }) }, s.publica ? 'Pública: cualquiera entra' : 'Privada: solo con enlace') : h('span', { class: 'nota' }, s.publica ? 'Sala pública' : 'Sala privada')),
-      h('div', { class: 'asientos' }, s.jug.map(j => h('div', { class: 'asiento' + (j.listo || j.bot ? ' listo' : '') + (j.ok ? '' : ' lejos') }, avatar(j.avatar, j.marco, 56), h('b', {}, j.nombre), h('small', {}, j.bot ? ['', 'Bot fácil', 'Bot medio', 'Bot difícil'][j.bot] : `Nivel ${j.nivel}, ${ligaDe(j.trofeos).nombre}`), s.juego === 'carreras' || s.juego === 'royale' ? h('small', { class: 'tag' }, PILOTOS.find(x => x.id === j.eq.piloto)?.nombre) : s.juego === 'ajedrez' ? h('small', { class: 'tag' }, EJERCITOS.find(x => x.id === j.eq.ejercito)?.nombre) : null, j.pid === s.host ? h('span', { class: 'anf' }, 'Anfitrión') : null,
+      h('div', { class: 'asientos' }, s.jug.map(j => h('div', { class: 'asiento' + (j.listo || j.bot ? ' listo' : '') + (j.ok ? '' : ' lejos') }, avatar(j.avatar, j.marco, 56), h('b', {}, j.nombre), h('small', {}, j.bot ? ['', 'Bot fácil', 'Bot medio', 'Bot difícil'][j.bot] : `Nivel ${j.nivel}, ${ligaDe(j.trofeos).nombre}`), ['carreras', 'royale', 'tropezon', 'golf'].includes(s.juego) ? h('small', { class: 'tag' }, PILOTOS.find(x => x.id === j.eq.piloto)?.nombre) : s.juego === 'ajedrez' ? h('small', { class: 'tag' }, EJERCITOS.find(x => x.id === j.eq.ejercito)?.nombre) : null, j.pid === s.host ? h('span', { class: 'anf' }, 'Anfitrión') : null,
         soy && j.bot ? h('span', { class: 'ctl' }, h('button', { onclick: () => red.envia({ t: 'bot', sube: j.pid }) }, 'Nivel'), h('button', { onclick: () => red.envia({ t: 'bot', quita: j.pid }) }, 'Quitar')) : soy && j.pid !== p().id ? h('span', { class: 'ctl' }, h('button', { onclick: () => red.envia({ t: 'saca', pid: j.pid }) }, 'Sacar')) : null)),
         soy && s.jug.length < i.max ? h('button', { class: 'asiento vacio', onclick: () => { sfx.pop(); red.envia({ t: 'bot', nivel: 2 }) } }, ico('mas', 30), 'Añadir bot') : null),
-      yo && ['carreras', 'ajedrez', 'royale'].includes(s.juego) ? elegir(s.juego) : null,
+      yo && ['carreras', 'ajedrez', 'royale', 'tropezon', 'golf'].includes(s.juego) ? elegir(s.juego) : null,
       h('div', { class: 'opciones' }, opciones(s)),
       h('div', { class: 'acciones centro' }, soy && yo ? h('button', { class: 'btn enorme', disabled: falta > 0, onclick: () => red.envia({ t: 'iniciar' }) }, falta ? `Falta ${falta} por entrar` : 'Empezar') : yo ? h('button', { class: 'btn enorme' + (yo.listo ? ' hecho' : ''), onclick: () => { sfx.clic(); red.envia({ t: 'listo' }) } }, yo.listo ? 'Listo, esperando' : 'Estoy listo') : h('button', { class: 'btn enorme', onclick: () => red.envia({ t: 'sentar' }) }, 'Sentarme a jugar'))))
 }
 const elegir = (juego: string) => {
   const pil = juego !== 'ajedrez', l = (pil ? PILOTOS : EJERCITOS).filter(x => GRATIS.includes(x.id) || p().items.includes(x.id)), act = pil ? p().equipo.piloto : p().equipo.ejercito, pre = pil ? 'pi_' : 'ej_'
-  return h('div', { class: 'elegir' }, l.map(x => h('button', { class: x.id === act ? 'activo' : '', onclick: () => { sfx.pop(); red.envia({ t: 'equipar', id: x.id }) } }, h('img', { src: `/arte/${pre}${x.id}.webp`, alt: '' }), h('b', {}, x.nombre), 'poder' in x ? h('small', { title: juego === 'royale' ? PODERES[x.poder]?.desc : x.desc }, x.poder) : null)))
+  return h('div', { class: 'elegir' }, l.map(x => h('button', { class: x.id === act ? 'activo' : '', onclick: () => { sfx.pop(); red.envia({ t: 'equipar', id: x.id }) } }, h('img', { src: `/arte/${pre}${x.id}.webp`, alt: '' }), h('b', {}, x.nombre), 'poder' in x ? juego !== 'tropezon' && juego !== 'golf' && h('small', { title: juego === 'royale' ? PODERES[x.poder]?.desc : x.desc }, x.poder) : null)))
 }
 const abreJuego = async (v: any) => {
   quitaJuego(); limpia(); modoJuego = true; const s = red.sala!, j = s.juego as JuegoId, yo = ++montando
@@ -259,7 +266,7 @@ red.on('estado', () => {
 })
 const bienvenida = () => {
   const i = h('input', { maxlength: '16', placeholder: 'Tu nombre', 'aria-label': 'Tu nombre', autocomplete: 'nickname' })
-  app.className = ''; app.replaceChildren(h('div', { class: 'hola' }, h('img', { src: '/arte/ajedrez.webp', alt: '' }), h('form', { onsubmit: (e: Event) => { e.preventDefault(); if (i.value.trim().length < 2) return aviso('Escribe al menos dos letras', 'malo'); red.presentar(i.value.trim()) } }, h('h1', {}, 'Zafarrancho'), h('p', {}, 'Batallas de ajedrez, carreras con poderes, trivia, respuestas raras y palabras explosivas. Solo o contra quien se deje.'), i, h('button', { class: 'btn enorme' }, 'Entrar a jugar'), h('small', {}, 'Gratis, sin correo ni contraseña.')))); i.focus()
+  app.className = ''; app.replaceChildren(h('div', { class: 'hola' }, h('img', { src: '/arte/ajedrez.webp', alt: '' }), h('form', { onsubmit: (e: Event) => { e.preventDefault(); if (i.value.trim().length < 2) return aviso('Escribe al menos dos letras', 'malo'); red.presentar(i.value.trim()) } }, h('h1', {}, 'Zafarrancho'), h('p', {}, 'Batallas de ajedrez, carreras, minigolf, obstáculos, dibujos, trivia, respuestas raras y palabras explosivas. Solo o contra quien se deje.'), i, h('button', { class: 'btn enorme' }, 'Entrar a jugar'), h('small', {}, 'Gratis, sin correo ni contraseña.')))); i.focus()
 }
 app.replaceChildren(h('div', { class: 'cargando' }, h('b', {}, 'Zafarrancho'), h('span', {}, 'Conectando')))
 const desdeUrl = () => location.hash.slice(1).toUpperCase().replace(/[^A-Z]/g, '').slice(0, 4)

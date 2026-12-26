@@ -1,0 +1,41 @@
+// Dos personas y bots por protocolo en Tropezón, Sartenazo y Garabato, con salida a media partida y espectador:
+// npx esbuild dev/partidas-nuevas.mjs --bundle --platform=node --format=esm --external:ws | node --input-type=module (U=wss://… para el sitio en vivo)
+import WebSocket from 'ws'
+import { HOYOS, falta, hacia } from '../shared/hoyos'
+import { armar, simula, FUERZA } from '../shared/fisica'
+const ok = (n, x, e = '') => console.log(x ? '✓' : '✗ FALLA', n, e)
+const cli = nom => new Promise(r => { const w = new WebSocket(process.env.U || 'ws://localhost:8787'), c = { w, h: {}, n: {}, e: m => w.send(JSON.stringify(m)), on: () => {} }; w.on('open', () => c.e({ t: 'hola', nombre: nom })); w.on('message', d => { const m = JSON.parse(d); c.h[m.t] = m; if (m.t === 'perfil') { if (m.premio) c.premio = m.premio; c.p = m.p; r(c) } const v = m.t === 'juego' ? m.v : m.t === 'g' ? m.d : null; if (v) { c.n[v.k] = (c.n[v.k] || 0) + 1; c.on(v) } }) })
+const hasta = (f, ms) => new Promise(r => { const t = Date.now(), i = setInterval(() => { if (f() || Date.now() - t > ms) { clearInterval(i); r(!!f()) } }, 50) })
+const entra = async (nom, cod) => { for (let i = 0; i < 14; i++) { const c = await cli(nom); c.e({ t: 'unir', cod }); await hasta(() => c.h.sala || c.h.nosala, 4000); if (c.h.sala) return c; c.w.close() } }
+const sala = async (juego, op, bots) => { const a = await cli('Uno'); a.e({ t: 'crear', juego, op }); await hasta(() => a.h.sala, 5000); const cod = a.h.sala.s.cod, b = await entra('Dos', cod); for (let i = 0; i < bots; i++) a.e({ t: 'bot', nivel: 3 }); await hasta(() => a.h.sala.s.jug.length >= 2 + bots, 3000); return { a, b, cod } }
+const fin = (n, a) => ok(n, !!a.premio, JSON.stringify(a.h.sala.s.res?.map(x => [x.nombre, x.pos, x.pts, x.gano])))
+
+const golf = async () => {
+  const { a, b, cod } = await sala('golf', { n: 3 }, 1), L = HOYOS.map(h => armar(h.sol)); let tiros = 0
+  for (const c of [a, b]) c.on = v => {
+    if (v.k === 'hoyo') { c.v = v; c.t0 = Date.now() + v.falta; c.pos = v.b[c.p.id].p; clearTimeout(c.tm); c.tm = setTimeout(() => juega(c), v.falta + 300) }
+    if (v.k === 'tiro' && v.pid === c.p.id) { c.pos = v.p; tiros++; if (!v.fin) { clearTimeout(c.tm); c.tm = setTimeout(() => juega(c), v.dur * 1000 + 900) } }
+  }
+  const juega = c => { const H = HOYOS[c.v.id], T = (Date.now() - c.t0) / 1000; let m = 1e9, el = [0, 5]; for (let k = 0; k < 40; k++) { const an = Math.random() * 6.283, f = 2 + Math.random() * (FUERZA - 2), r = simula(H, L[c.v.id], c.pos, hacia(an, f), T, 0), d = r.dentro ? -1 : r.agua ? 60 : falta(H, r.x, r.z, r.y); if (d < m) { m = d; el = [an, f] } } c.e({ t: 'g', d: { k: 'tiro', h: c.v.h, a: el[0], f: el[1], t: T } }) }
+  a.e({ t: 'iniciar' }); await hasta(() => tiros > 0, 20e3); const e = await entra('Mirón', cod); await hasta(() => e.h.juego || e.n.tiro, 4000); ok('golf: el espectador ve el hoyo', !!e.h.juego?.v?.b, JSON.stringify(e.h.sala?.s.jug?.length)); await hasta(() => a.premio && b.premio, 160e3); fin('golf: termina para ambos', a); ok('golf: b también', !!b.premio, tiros + ' tiros'); ok('golf: el espectador recibió tiros', e.n.tiro > 2, e.n.tiro)
+}
+const tropezon = async () => {
+  const { a, b } = await sala('tropezon', { n: 1, ronda: 'caramelo' }, 3); let vio = 0
+  for (const c of [a, b]) c.on = v => { if (v.k === 'ronda') { c.v = v; c.t0 = Date.now() + v.falta } if (v.k === 'e' && c === b && v.a[a.p.id]?.[2] > 20) vio++; if (v.k === 'tabla') c.tab = v }
+  a.e({ t: 'iniciar' }); await hasta(() => a.t0 && b.t0, 5000)
+  a.e({ t: 'g', d: { k: 'meta', r: 0 } }) // trampa: sin haber corrido
+  const it = setInterval(() => { const t = (Date.now() - a.t0) / 1000; if (t < 0) return; a.e({ t: 'g', d: { k: 'e', r: 0, e: [0, 0, 7 + t * 7, 0, 7, 1, 0] } }); if (t > 1 && !a.n.meta) a.e({ t: 'g', d: { k: 'meta', r: 0 } }) }, 80)
+  await hasta(() => Date.now() > a.t0 + 4000, 20e3); ok('tropezón: no acepta la meta sin correr', !a.n.meta); b.w.close(); await hasta(() => a.n.fuera || a.n.meta > 0, 90e3)
+  await hasta(() => a.premio, 90e3); clearInterval(it); ok('tropezón: cada quien ve correr al otro', vio > 5, vio); fin('tropezón: termina aunque alguien se vaya', a)
+}
+const garabato = async () => {
+  const { a, b } = await sala('garabato', { n: 1, seg: 45 }, 1), P = {}; let ata = 0, fil = 0
+  for (const c of [a, b]) c.on = v => {
+    if (v.k === 'ops') setTimeout(() => c.e({ t: 'g', d: { k: 'elige', i: 1 } }), 300)
+    if (v.k === 'estado') { c.v = v; if (v.fase === 'muestra') P.x = 0 }
+    if (v.k === 'palabra' && c.v?.de === c.p.id) { P.x = v.p; const o = c === a ? b : a; if (o.n.palabra !== undefined && o.v?.de !== o.p.id && o.sabe === v.p) fil++; c.e({ t: 'g', d: { k: 't', n: 1, c: '#e33a4a', w: 9, p: [100, 100, 300, 300, 500, 200] } }); setTimeout(() => { o.e({ t: 'g', d: { k: 'a', t: 'zzxq' } }); o.e({ t: 'g', d: { k: 'a', t: 'Un ' + v.p.toUpperCase() } }) }, 900) }
+    if (v.k === 'bien' && v.pid === c.p.id) ata++
+  }
+  a.e({ t: 'iniciar' }); await hasta(() => a.premio && b.premio, 175e3); ok('garabato: los trazos llegan y se adivina', ata === 2 && a.n.t > 0 && b.n.t > 0 && a.n.dijo > 0, JSON.stringify(a.n)); ok('garabato: no se filtra la palabra', !fil); fin('garabato: termina', a)
+}
+const q = process.env.J?.split(','); await Promise.all(Object.entries({ golf, tropezon, garabato }).filter(([k]) => !q || q.includes(k)).map(([, f]) => f())); process.exit()
