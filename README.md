@@ -5,6 +5,9 @@ Plataforma de juegos en el navegador, para una persona o en línea, con niveles,
 | Juego | De qué va |
 | --- | --- |
 | **Campo de Reyes** | Ajedrez 3D en un campo de batalla: cada pieza es un guerrero y cada captura, un duelo. Con marcador, reloj y rival de 3 niveles. |
+| **Tropezón** | Carrera de obstáculos en 3D para 12: barras giratorias, puertas falsas, troncos y losetas que se caen. De 1 a 5 rondas; la última vale doble. |
+| **Sartenazo** | Minigolf a sartenazos en 9 hoyos. Todos tiran a la vez, con estrellas por juntar y tarjeta de golpes. |
+| **Garabato** | Uno dibuja y los demás adivinan. Los bots dibujan y también miran de verdad lo que haces. |
 | **Rueda Suelta** | Carreras de karts en 3 circuitos. Ocho pilotos con poder propio, derrapes con turbo y bots. |
 | **Sabelotodo** | Cultura general en 14 temas: IA, finanzas, tecnología, literatura, historia, ciencia y más. |
 | **Abismo** | Siete preguntas abiertas: mientras más rara la respuesta, más te hundes (hasta 7,000 m). Hay una inmersión diaria igual para todos. |
@@ -33,5 +36,7 @@ npm run arte       # vuelve a generar portadas y retratos (con Vite y el servido
 - `REDIS_URL` o `KV_URL`: opcional. Con Redis los rankings quedan guardados y las salas funcionan entre varios servidores. Sin Redis viven en memoria y los rankings se reinician cuando el servidor descansa.
 
 ## Créditos
+
+Garabato usa dibujos y una red entrenada con [Quick, Draw!](https://github.com/googlecreativelab/quickdraw-dataset), de Google, con licencia CC BY 4.0 (simplificados y reducidos). Se rehace con `tools/garabatos.py` y `tools/garabatos_red.py`.
 
 Modelos y animaciones: Quaternius (Universal Base Characters, Universal Animation Library, caballo y torres) y KayKit de Kay Lousberg (Adventurers, Skeletons, Dungeon Remastered, Halloween Bits, Medieval Hexagon), todos CC0. Iluminación: Poly Haven vía `@pmndrs/assets`, CC0. Diccionario: `an-array-of-spanish-words`, MIT. Tipografías: Dela Gothic One y Bricolage Grotesque, OFL. Los sonidos se sintetizan en el navegador.

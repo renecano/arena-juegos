@@ -7,8 +7,8 @@ var __getProtoOf = Object.getPrototypeOf, __hasOwnProp = Object.prototype.hasOwn
 var __commonJS = (cb, mod) => function() {
   try {
     return mod || (0, cb[__getOwnPropNames(cb)[0]])((mod = { exports: {} }).exports, mod), mod.exports;
-  } catch (e) {
-    throw mod = 0, e;
+  } catch (e2) {
+    throw mod = 0, e2;
   }
 };
 var __export = (target, all) => {
@@ -171,7 +171,7 @@ var require_limiter = __commonJS({
 var require_permessage_deflate = __commonJS({
   "node_modules/ws/lib/permessage-deflate.js"(exports2, module2) {
     "use strict";
-    var zlib2 = require("zlib"), bufferUtil = require_buffer_util(), Limiter = require_limiter(), { kStatusCode, NOOP } = require_constants(), FastBuffer = Buffer[Symbol.species], TRAILER = Buffer.from([0, 0, 255, 255]), kPerMessageDeflate = /* @__PURE__ */ Symbol("permessage-deflate"), kTotalLength = /* @__PURE__ */ Symbol("total-length"), kCallback = /* @__PURE__ */ Symbol("callback"), kBuffers = /* @__PURE__ */ Symbol("buffers"), windowBitsRegex = /^(?:[89]|1[0-5])$/, zlibLimiter, PerMessageDeflate2 = class {
+    var zlib3 = require("zlib"), bufferUtil = require_buffer_util(), Limiter = require_limiter(), { kStatusCode, NOOP } = require_constants(), FastBuffer = Buffer[Symbol.species], TRAILER = Buffer.from([0, 0, 255, 255]), kPerMessageDeflate = /* @__PURE__ */ Symbol("permessage-deflate"), kTotalLength = /* @__PURE__ */ Symbol("total-length"), kCallback = /* @__PURE__ */ Symbol("callback"), kBuffers = /* @__PURE__ */ Symbol("buffers"), windowBitsRegex = /^(?:[89]|1[0-5])$/, zlibLimiter, PerMessageDeflate2 = class {
       /**
        * Creates a PerMessageDeflate instance.
        *
@@ -365,8 +365,8 @@ var require_permessage_deflate = __commonJS({
       _decompress(data, fin, callback) {
         let endpoint = this._isServer ? "client" : "server";
         if (!this._inflate) {
-          let key = `${endpoint}_max_window_bits`, windowBits = typeof this.params[key] != "number" ? zlib2.Z_DEFAULT_WINDOWBITS : this.params[key];
-          this._inflate = zlib2.createInflateRaw({
+          let key = `${endpoint}_max_window_bits`, windowBits = typeof this.params[key] != "number" ? zlib3.Z_DEFAULT_WINDOWBITS : this.params[key];
+          this._inflate = zlib3.createInflateRaw({
             ...this._options.zlibInflateOptions,
             windowBits
           }), this._inflate[kPerMessageDeflate] = this, this._inflate[kTotalLength] = 0, this._inflate[kBuffers] = [], this._inflate.on("error", inflateOnError), this._inflate.on("data", inflateOnData);
@@ -389,13 +389,13 @@ var require_permessage_deflate = __commonJS({
       _compress(data, fin, callback) {
         let endpoint = this._isServer ? "server" : "client";
         if (!this._deflate) {
-          let key = `${endpoint}_max_window_bits`, windowBits = typeof this.params[key] != "number" ? zlib2.Z_DEFAULT_WINDOWBITS : this.params[key];
-          this._deflate = zlib2.createDeflateRaw({
+          let key = `${endpoint}_max_window_bits`, windowBits = typeof this.params[key] != "number" ? zlib3.Z_DEFAULT_WINDOWBITS : this.params[key];
+          this._deflate = zlib3.createDeflateRaw({
             ...this._options.zlibDeflateOptions,
             windowBits
           }), this._deflate[kTotalLength] = 0, this._deflate[kBuffers] = [], this._deflate.on("data", deflateOnData);
         }
-        this._deflate[kCallback] = callback, this._deflate.write(data), this._deflate.flush(zlib2.Z_SYNC_FLUSH, () => {
+        this._deflate[kCallback] = callback, this._deflate.write(data), this._deflate.flush(zlib3.Z_SYNC_FLUSH, () => {
           if (!this._deflate)
             return;
           let data2 = bufferUtil.concat(
@@ -7999,8 +7999,8 @@ var require_utils = __commonJS({
       try {
         let target = tryCatchTarget;
         return tryCatchTarget = null, target.apply(this, arguments);
-      } catch (e) {
-        return exports2.errorObj.e = e, exports2.errorObj;
+      } catch (e2) {
+        return exports2.errorObj.e = e2, exports2.errorObj;
       }
     }
     function tryCatch(fn) {
@@ -8016,9 +8016,9 @@ var require_built2 = __commonJS({
     "use strict";
     Object.defineProperty(exports2, "__esModule", { value: !0 });
     var utils_1 = require_utils();
-    function throwLater(e) {
+    function throwLater(e2) {
       setTimeout(function() {
-        throw e;
+        throw e2;
       }, 0);
     }
     function asCallback(promise, nodeback, options) {
@@ -15486,7 +15486,7 @@ var require_chess = __commonJS({
           }
         var s = this.location.start, offset_s = this.location.source && typeof this.location.source.offset == "function" ? this.location.source.offset(s) : s, loc = this.location.source + ":" + offset_s.line + ":" + offset_s.column;
         if (src) {
-          var e = this.location.end, filler = peg$padEnd("", offset_s.line.toString().length, " "), line = src[s.line - 1], last = s.line === e.line ? e.column : line.length + 1, hatLen = last - s.column || 1;
+          var e2 = this.location.end, filler = peg$padEnd("", offset_s.line.toString().length, " "), line = src[s.line - 1], last = s.line === e2.line ? e2.column : line.length + 1, hatLen = last - s.column || 1;
           str += `
  --> ` + loc + `
 ` + filler + ` |
@@ -17491,6 +17491,9 @@ var EJERCITOS = [
   ajedrez: { id: "ajedrez", nombre: "Campo de Reyes", lema: "Ajedrez en el campo de batalla", desc: "Diecis\xE9is guerreros de carne y acero por bando. Cada captura es un duelo y suma al marcador.", min: 2, max: 2, color: "#e8b04a", color2: "#7a2314" },
   carreras: { id: "carreras", nombre: "Rueda Suelta", lema: "Carreras con personajes y poderes", desc: "Derrapa, carga el turbo y suelta el poder de tu piloto en el peor momento para los dem\xE1s.", min: 1, max: 6, color: "#ff5d3b", color2: "#ffb52e" },
   royale: { id: "royale", nombre: "Isla Brava", lema: "Battle royale: 16 caen, uno sale", desc: "Elige d\xF3nde aterrizar, abre cofres, junta armas y no dejes que te alcance la tormenta. Cada personaje trae su poder.", min: 1, max: 16, color: "#4be08a", color2: "#0f5f7d" },
+  tropezon: { id: "tropezon", nombre: "Tropez\xF3n", lema: "Carrera de obst\xE1culos a empujones", desc: "Corre, brinca y \xE9chate clavados entre martillos, troncos y pisos que se caen. Tres rondas, y la \xFAltima vale doble.", min: 1, max: 12, color: "#ff7ac6", color2: "#5a2bd6" },
+  golf: { id: "golf", nombre: "Sartenazo", lema: "Minigolf a golpe de sart\xE9n", desc: "Nueve hoyos con molinos, rampas y tuber\xEDas. Todos tiran a la vez: junta estrellas y m\xE9tela en menos golpes.", min: 1, max: 8, color: "#9be22d", color2: "#0f6b4f" },
+  garabato: { id: "garabato", nombre: "Garabato", lema: "Dibuja r\xE1pido, adivina primero", desc: "Uno dibuja y los dem\xE1s escriben qu\xE9 es. Los bots tambi\xE9n dibujan, y de verdad miran lo que haces.", min: 1, max: 10, color: "#4cc3ff", color2: "#e8485e" },
   cultura: { id: "cultura", nombre: "Sabelotodo", lema: "Cultura general de verdad general", desc: "Historia, ciencia, IA, finanzas, literatura, geograf\xEDa y m\xE1s. Responde r\xE1pido y encadena rachas.", min: 1, max: 12, color: "#8b5cff", color2: "#ff4fa0" },
   abismo: { id: "abismo", nombre: "Abismo", lema: "La respuesta m\xE1s rara gana", desc: "Siete preguntas abiertas. Lo que todos dicen apenas te moja; lo que nadie recuerda te hunde hasta 7,000 metros.", min: 1, max: 12, color: "#1fd0c4", color2: "#0b3d91" },
   bomba: { id: "bomba", nombre: "Mecha Corta", lema: "Palabras contra la bomba", desc: "Escribe una palabra que contenga la s\xEDlaba antes de que explote. El \xFAltimo en pie gana.", min: 1, max: 10, color: "#ffd23f", color2: "#e0334c" }
@@ -17551,7 +17554,7 @@ var xpDeNivel = (n2) => 100 + (n2 - 1) * 45, nivelDe = (xp) => {
   { id: "primera", nombre: "Primer paso", desc: "Termina tu primera partida", monedas: 50, ok: (p) => tot(p, "j") >= 1 },
   { id: "gana10", nombre: "Racha seria", desc: "Gana 10 partidas", monedas: 150, ok: (p) => tot(p, "g") >= 10 },
   { id: "gana50", nombre: "Imparable", desc: "Gana 50 partidas", monedas: 500, ok: (p) => tot(p, "g") >= 50 },
-  { id: "todos", nombre: "Curiosidad total", desc: "Juega los cinco juegos", monedas: 200, ok: (p) => Object.values(p.stats).filter((x) => x.j > 0).length >= 5 },
+  { id: "todos", nombre: "Curiosidad total", desc: "Juega cinco juegos distintos", monedas: 200, ok: (p) => Object.values(p.stats).filter((x) => x.j > 0).length >= 5 },
   { id: "rey", nombre: "Jaque al reino", desc: "Gana 5 batallas de ajedrez", monedas: 200, ok: (p) => g(p, "ajedrez") >= 5 },
   { id: "piloto", nombre: "Asfalto en la sangre", desc: "Gana 5 carreras", monedas: 200, ok: (p) => g(p, "carreras") >= 5 },
   { id: "isla", nombre: "\xDAltimo en pie", desc: "Gana una partida de Isla Brava", monedas: 200, ok: (p) => g(p, "royale") >= 1 },
@@ -17559,6 +17562,10 @@ var xpDeNivel = (n2) => 100 + (n2 - 1) * 45, nivelDe = (xp) => {
   { id: "sabio", nombre: "Enciclopedia con patas", desc: "Haz 9,000 puntos en Sabelotodo", monedas: 250, ok: (p) => (p.stats.cultura?.mejor ?? 0) >= 9e3 },
   { id: "fondo", nombre: "Fosa de las Marianas", desc: "Baja de 5,000 metros en Abismo", monedas: 300, ok: (p) => (p.stats.abismo?.mejor ?? 0) >= 5e3 },
   { id: "mecha", nombre: "Pulso de hielo", desc: "Acierta 20 palabras en una partida de Mecha Corta", monedas: 200, ok: (p) => (p.stats.bomba?.mejor ?? 0) >= 20 },
+  { id: "tropiezo", nombre: "Pies de plomo", desc: "Gana 3 partidas de Tropez\xF3n", monedas: 200, ok: (p) => g(p, "tropezon") >= 3 },
+  { id: "corona", nombre: "No me tiran", desc: "Haz 350 puntos en una partida de Tropez\xF3n", monedas: 300, ok: (p) => (p.stats.tropezon?.mejor ?? 0) >= 350 },
+  { id: "sarten", nombre: "Mano de sart\xE9n", desc: "Haz 600 puntos en una partida de Sartenazo", monedas: 300, ok: (p) => (p.stats.golf?.mejor ?? 0) >= 600 },
+  { id: "artista", nombre: "De museo", desc: "Haz 1,500 puntos en una partida de Garabato", monedas: 300, ok: (p) => (p.stats.garabato?.mejor ?? 0) >= 1500 },
   { id: "oro", nombre: "Medalla al cuello", desc: "Llega a la liga Oro", monedas: 250, ok: (p) => p.maxTrofeos >= 600 },
   { id: "diamante", nombre: "Bajo presi\xF3n", desc: "Llega a la liga Diamante", monedas: 800, ok: (p) => p.maxTrofeos >= 1200 },
   { id: "constante", nombre: "Costumbre", desc: "Entra 7 d\xEDas seguidos", monedas: 300, ok: (p) => p.racha >= 7 }
@@ -17572,7 +17579,10 @@ var xpDeNivel = (n2) => 100 + (n2 - 1) * 45, nivelDe = (xp) => {
   { id: "ro", texto: "Juega 2 partidas de Isla Brava", meta: 2, monedas: 70, xp: 50, juego: "royale", tipo: "juega" },
   { id: "cu", texto: "Juega 2 rondas de Sabelotodo", meta: 2, monedas: 60, xp: 40, juego: "cultura", tipo: "juega" },
   { id: "ab", texto: "Haz una inmersi\xF3n en Abismo", meta: 1, monedas: 50, xp: 30, juego: "abismo", tipo: "juega" },
-  { id: "bo", texto: "Juega 2 partidas de Mecha Corta", meta: 2, monedas: 60, xp: 40, juego: "bomba", tipo: "juega" }
+  { id: "bo", texto: "Juega 2 partidas de Mecha Corta", meta: 2, monedas: 60, xp: 40, juego: "bomba", tipo: "juega" },
+  { id: "tz", texto: "Juega 2 partidas de Tropez\xF3n", meta: 2, monedas: 70, xp: 50, juego: "tropezon", tipo: "juega" },
+  { id: "go", texto: "Juega una ronda de Sartenazo", meta: 1, monedas: 60, xp: 40, juego: "golf", tipo: "juega" },
+  { id: "ga", texto: "Juega una partida de Garabato", meta: 1, monedas: 60, xp: 40, juego: "garabato", tipo: "juega" }
 ], hash = (s) => {
   let h = 2166136261;
   for (let c of s) h = Math.imul(h ^ c.charCodeAt(0), 16777619);
@@ -17591,15 +17601,15 @@ var xpDeNivel = (n2) => 100 + (n2 - 1) * 45, nivelDe = (xp) => {
 var import_ioredis = __toESM(require_built3()), import_node_crypto = __toESM(require("node:crypto"));
 var URL_R = process.env.REDIS_URL || process.env.KV_URL || process.env.UPSTASH_REDIS_URL || "", abre = () => {
   let r = new import_ioredis.default(URL_R, { maxRetriesPerRequest: 2, enableReadyCheck: !1, connectTimeout: 6e3, ...URL_R.startsWith("rediss") ? { tls: {} } : {} });
-  return r.on("error", (e) => console.error("redis", e.message)), r;
+  return r.on("error", (e2) => console.error("redis", e2.message)), r;
 }, redis = URL_R ? abre() : null, redisSub = URL_R ? abre() : null, INST = import_node_crypto.default.randomBytes(6).toString("hex"), SECRETO = process.env.SECRETO_FICHA || "solo-para-desarrollo", firma = (s) => import_node_crypto.default.createHmac("sha256", SECRETO).update(s).digest("base64url"), sella = (p) => {
   let b = Buffer.from(JSON.stringify(p)).toString("base64url");
   return b + "." + firma(b);
 }, abreFicha = (t) => {
   let [b, f] = String(t).split(".");
   if (!b || !f) return null;
-  let e = Buffer.from(firma(b)), g2 = Buffer.from(f);
-  if (e.length !== g2.length || !import_node_crypto.default.timingSafeEqual(e, g2)) return null;
+  let e2 = Buffer.from(firma(b)), g2 = Buffer.from(f);
+  if (e2.length !== g2.length || !import_node_crypto.default.timingSafeEqual(e2, g2)) return null;
   try {
     return JSON.parse(Buffer.from(b, "base64url").toString());
   } catch {
@@ -17620,8 +17630,8 @@ var URL_R = process.env.REDIS_URL || process.env.KV_URL || process.env.UPSTASH_R
     try {
       let m = redis.pipeline().set("p:" + p.id, JSON.stringify(p)).hset("rk:n", p.id, JSON.stringify(ficha(p))).zadd("rk:liga", p.trofeos, p.id);
       p.ptsSemana && m.zadd("rk:" + s, p.ptsSemana, p.id).expire("rk:" + s, 86400 * 15), await m.exec();
-    } catch (e) {
-      console.error("guardar", e.message);
+    } catch (e2) {
+      console.error("guardar", e2.message);
     }
   else
     mem.perfil.set(p.id, p), mem.n.set(p.id, ficha(p)), sumaMem("liga", p.id, p.trofeos), p.ptsSemana && sumaMem(s, p.id, p.ptsSemana);
@@ -17693,9 +17703,9 @@ var import_chess = __toESM(require_chess()), VAL = { p: 1, n: 3, b: 3, r: 5, q: 
 }, vivo = /* @__PURE__ */ new WeakMap(), tab = (s) => {
   let c = vivo.get(s);
   return c || vivo.set(s, c = juego(s)), c;
-}, acaba = (c, gana, por) => {
+}, acaba = (c, gana, por2) => {
   let s = c.s;
-  s.fin || (s.fin = { gana, por }, gana >= 0 && (s.pts[gana] += por === "mate" ? 100 : 60), c.todos({ k: "fin", fin: s.fin, pts: s.pts }), c.fin(c.jug.map((j, i) => ({ pid: j.pid, pts: s.pts[i], pos: gana < 0 || gana === i ? 1 : 2, gano: gana === i }))));
+  s.fin || (s.fin = { gana, por: por2 }, gana >= 0 && (s.pts[gana] += por2 === "mate" ? 100 : 60), c.todos({ k: "fin", fin: s.fin, pts: s.pts }), c.fin(c.jug.map((j, i) => ({ pid: j.pid, pts: s.pts[i], pos: gana < 0 || gana === i ? 1 : 2, gano: gana === i }))));
 }, ajedrez = {
   crear(jug, op, now) {
     let h = jug.findIndex((j) => !j.bot), quiere = (op.color === "b" || op.color === "n") && jug.some((j) => j.bot) ? op.color === "b" ? 0 : 1 : Math.random() < 0.5 ? 0 : 1;
@@ -17744,14 +17754,14 @@ var acaba2 = (c) => {
     return (x.fin ? 0 : 1) - (y.fin ? 0 : 1) || (x.fin && y.fin ? x.fin - y.fin : y.prog - x.prog);
   });
   c.fin(l.map((j, i) => ({ pid: j.pid, pos: i + 1, pts: s.autos[j.pid].fin, gano: i === 0 && s.autos[j.pid].fin > 0, mejor: void 0 })));
-}, mueve = (c, pid, de, e) => {
+}, mueve = (c, pid, de, e2) => {
   if (de !== pid && !(c.jug.find((j) => j.pid === de)?.bot && c.jug.find((j) => !j.bot && j.ok)?.pid === pid)) return;
   let a = c.s.autos[de];
-  a && Array.isArray(e) && e.length === 9 && e.every(Number.isFinite) && (a.e = e, a.prog = e[6], c.s.sucio = !0);
+  a && Array.isArray(e2) && e2.length === 9 && e2.every(Number.isFinite) && (a.e = e2, a.prog = e2[6], c.s.sucio = !0);
 }, carreras = {
   crear(jug, op, now) {
-    let pista = [0, 1, 2].includes(+op.pista) ? +op.pista : Math.floor(Math.random() * 3), vueltas = [1, 2, 3, 5].includes(+op.vueltas) ? +op.vueltas : 3;
-    return { pista, vueltas, sale: now + 9e3, autos: Object.fromEntries(jug.map((j) => [j.pid, { e: [], prog: 0, fin: 0 }])), orden: jug.map((j) => j.pid), cierra: 0, sucio: !1, ult: 0, min: 14e3 * vueltas, fin: !1 };
+    let pista2 = [0, 1, 2].includes(+op.pista) ? +op.pista : Math.floor(Math.random() * 3), vueltas = [1, 2, 3, 5].includes(+op.vueltas) ? +op.vueltas : 3;
+    return { pista: pista2, vueltas, sale: now + 9e3, autos: Object.fromEntries(jug.map((j) => [j.pid, { e: [], prog: 0, fin: 0 }])), orden: jug.map((j) => j.pid), cierra: 0, sucio: !1, ult: 0, min: 14e3 * vueltas, fin: !1 };
   },
   msg(c, pid, m, now) {
     let s = c.s;
@@ -17760,13 +17770,13 @@ var acaba2 = (c) => {
       for (let x of m.l.slice(0, 12)) Array.isArray(x) && mueve(c, pid, x[0], x[1]);
       return;
     }
-    let quien = m.de && c.jug.find((j) => j.pid === m.de)?.bot && c.jug.find((j) => !j.bot && j.ok)?.pid === pid ? m.de : pid, a = s.autos[quien];
+    let quien2 = m.de && c.jug.find((j) => j.pid === m.de)?.bot && c.jug.find((j) => !j.bot && j.ok)?.pid === pid ? m.de : pid, a = s.autos[quien2];
     if (a) {
-      if (m.k === "ev") c.todos({ k: "ev", de: quien, t: String(m.t).slice(0, 12), a: m.a, p: Array.isArray(m.p) ? m.p.slice(0, 4).map(Number) : void 0 });
+      if (m.k === "ev") c.todos({ k: "ev", de: quien2, t: String(m.t).slice(0, 12), a: m.a, p: Array.isArray(m.p) ? m.p.slice(0, 4).map(Number) : void 0 });
       else if (m.k === "meta" && !a.fin && now - s.sale > s.min) {
         a.fin = now - s.sale;
         let pos = Object.values(s.autos).filter((x) => x.fin).length;
-        c.todos({ k: "meta", pid: quien, t: a.fin, pos }), s.cierra || (s.cierra = now + 25e3), c.jug.every((j) => s.autos[j.pid].fin || s.autos[j.pid].dnf) ? s.cierra = now + 1800 : c.jug.every((j) => j.bot || s.autos[j.pid].fin || s.autos[j.pid].dnf) && (s.cierra = Math.min(s.cierra, now + 6e3));
+        c.todos({ k: "meta", pid: quien2, t: a.fin, pos }), s.cierra || (s.cierra = now + 25e3), c.jug.every((j) => s.autos[j.pid].fin || s.autos[j.pid].dnf) ? s.cierra = now + 1800 : c.jug.every((j) => j.bot || s.autos[j.pid].fin || s.autos[j.pid].dnf) && (s.cierra = Math.min(s.cierra, now + 6e3));
       }
     }
   },
@@ -18537,7 +18547,7 @@ var RONDAS = 7, pub3 = (c, now, pid) => {
       if (s.fase === "pregunta") {
         let R = RETOS[s.ids[s.n]];
         for (let j of c.jug) if (j.bot && !s.resp[j.pid] && now >= s.botT[j.pid]) {
-          let e = [0, 2.6, 1.5, 0.85][j.bot], r = R.r[Math.min(R.r.length - 1, Math.floor(Math.pow(Math.random(), e) * R.r.length))];
+          let e2 = [0, 2.6, 1.5, 0.85][j.bot], r = R.r[Math.min(R.r.length - 1, Math.floor(Math.pow(Math.random(), e2) * R.r.length))];
           s.resp[j.pid] = { n: r.n, m: r.m, t: 0 }, c.todos({ k: "ya", pid: j.pid });
         }
         if (now >= s.hasta || c.jug.every((j) => s.resp[j.pid] || !j.bot && !j.ok)) return cierra2(c, now);
@@ -18641,12 +18651,12 @@ var CHOQUE = {
   resource_stone: [0.2, 0.2, !0]
 }, mapa = null, crearMapa = () => {
   if (mapa) return mapa;
-  let R = rng(20261224), cosas = [], sol = [], matas = [], cofres = [], barriles = [], sueltos = [], pon = (t, x, z, a = 0, e = 1, y) => {
-    cosas.push({ t, x, z, a, e, y });
+  let R = rng(20261224), cosas = [], sol = [], matas = [], cofres = [], barriles = [], sueltos = [], pon = (t, x, z, a = 0, e2 = 1, y) => {
+    cosas.push({ t, x, z, a, e: e2, y });
     let k = CHOQUE[t];
     if (!k) return;
     let [w, d, bajo] = k;
-    sol.push(d == null ? { x, z, r: w * e, c: 1, s: 0, bajo, R: w * e } : { x, z, w: w * e, d: d * e, c: Math.cos(a), s: Math.sin(a), bajo, R: Math.hypot(w, d) * e });
+    sol.push(d == null ? { x, z, r: w * e2, c: 1, s: 0, bajo, R: w * e2 } : { x, z, w: w * e2, d: d * e2, c: Math.cos(a), s: Math.sin(a), bajo, R: Math.hypot(w, d) * e2 });
   }, cofre = (x, z, a = 0) => cofres.push({ x, z, a }), kk = (x, z) => barriles.push({ x, z }), P = Math.PI, H = 5.6, muros = (x, z, a, tipos) => {
     let n2 = tipos.length;
     for (let i = 0; i < n2; i++) {
@@ -18880,12 +18890,12 @@ var r1 = (x) => Math.round(x * 10) / 10, NIVEL = [null, { ve: 15, reac: 1e3, err
   q?.bot && (d *= v.bot ? 0.45 : NIVEL[q.bot].dano, v.bot || (v.agr && v.agr[0] !== de && now - v.agr[1] < 1500 ? d *= 0.5 : v.agr = [de, now])), d = Math.max(1, Math.round(d));
   let r = d;
   if (w !== -1 && v.es > 0) {
-    let e2 = Math.min(v.es, r);
-    v.es -= e2, r -= e2;
+    let e3 = Math.min(v.es, r);
+    v.es -= e3, r -= e3;
   }
   v.hp -= r, v.tDano = now, q && q !== v && (q.dano += d, v.b && (v.b.rival = de, v.b.visto = now, v.b.pensar = Math.min(v.b.pensar, now + 200)));
-  let e = [s.j.indexOf(v), d, de, 0];
-  l ? l.push(e) : c.todos({ k: "h", l: [e] }), v.hp <= 0 && muere(c, v, de, w, now);
+  let e2 = [s.j.indexOf(v), d, de, 0];
+  l ? l.push(e2) : c.todos({ k: "h", l: [e2] }), v.hp <= 0 && muere(c, v, de, w, now);
 }, revienta = (c, x, z, radio, dano, de, w, now, propio = 0.5) => {
   let l = [], s = c.s;
   c.todos({ k: "boom", x: r1(x), z: r1(z), r: radio, w });
@@ -19020,7 +19030,7 @@ var r1 = (x) => Math.round(x * 10) / 10, NIVEL = [null, { ve: 15, reac: 1e3, err
   if (linea(x0, z0, x1, z1, 0.6, !1)) return [x1, z1];
   let P = rejilla2(), cerca2 = (x2, z2) => {
     let a = aCel(x2), b = aCel(z2);
-    for (let r2 = 0; r2 < 5; r2++) for (let i = -r2; i <= r2; i++) for (let j = -r2; j <= r2; j++) {
+    for (let r3 = 0; r3 < 5; r3++) for (let i = -r3; i <= r3; i++) for (let j = -r3; j <= r3; j++) {
       let u = a + i, v = b + j;
       if (u >= 0 && v >= 0 && u < G && v < G && P[v * G + u]) return v * G + u;
     }
@@ -19038,8 +19048,8 @@ var r1 = (x) => Math.round(x * 10) / 10, NIVEL = [null, { ve: 15, reac: 1e3, err
       hp[i] = hp[p], hk[i] = hk[p], i = p;
     }
     hp[i] = n2, hk[i] = k;
-  }, saca = () => {
-    let r2 = hp[0], n2 = hp.pop(), k = hk.pop();
+  }, saca2 = () => {
+    let r3 = hp[0], n2 = hp.pop(), k = hk.pop();
     if (hp.length) {
       let i = 0;
       for (; ; ) {
@@ -19049,12 +19059,12 @@ var r1 = (x) => Math.round(x * 10) / 10, NIVEL = [null, { ve: 15, reac: 1e3, err
       }
       hp[i] = n2, hk[i] = k;
     }
-    return r2;
+    return r3;
   };
   g2[s] = 0, mete(s, H(s));
   let vueltas = 0;
   for (; hp.length && vueltas++ < 6e3; ) {
-    let n2 = saca();
+    let n2 = saca2();
     if (n2 === t) break;
     let a = n2 % G, b = n2 / G | 0;
     for (let i = -1; i < 2; i++) for (let j = -1; j < 2; j++) if (i || j) {
@@ -19076,24 +19086,24 @@ var r1 = (x) => Math.round(x * 10) / 10, NIVEL = [null, { ve: 15, reac: 1e3, err
   }
   return r;
 }, piensa = (c, j, i, now) => {
-  let s = c.s, b = j.b, N = NIVEL[j.bot], M2 = crearMapa(), Z = zonaEn(s.zona, now), sl = actual(j), T3 = TORMENTA[Math.min(s.zona.f, 4)], armado = j.ar.some(Boolean), falta = s.zona.t0 + T3.espera * 1e3 - now;
+  let s = c.s, b = j.b, N2 = NIVEL[j.bot], M2 = crearMapa(), Z = zonaEn(s.zona, now), sl = actual(j), T3 = TORMENTA[Math.min(s.zona.f, 4)], armado = j.ar.some(Boolean), falta2 = s.zona.t0 + T3.espera * 1e3 - now;
   b.pensar = now + 260 + Math.random() * 160;
   let rv = -1, md = 1e9;
   s.j.forEach((v2, k) => {
     if (k === i || !v2.vivo) return;
     let d2 = Math.hypot(v2.x - j.x, v2.z - j.z), f = banderas(v2, now), oculto = f & (BANDERA.mata | BANDERA.invisible) && d2 > 3.2;
-    if (d2 > N.ve || oculto || !linea(j.x, j.z, v2.x, v2.z)) return;
+    if (d2 > N2.ve || oculto || !linea(j.x, j.z, v2.x, v2.z)) return;
     let p = d2 + (k === b.rival ? -4 : 0) + (v2.hp < 40 ? -2 : 0);
     p < md && (md = p, rv = k);
-  }), rv >= 0 ? ((rv !== b.rival || now - b.visto > 2500) && (b.dur = now + N.reac * (0.7 + Math.random() * 0.6)), b.rival = rv, b.visto = now) : (now - b.visto > 3500 || b.rival >= 0 && !s.j[b.rival].vivo) && (b.rival = -1);
-  let v = b.rival >= 0 ? s.j[b.rival] : null, d = v ? Math.hypot(v.x - j.x, v.z - j.z) : 99, fuera2 = Math.hypot(j.x - Z.x, j.z - Z.z) > Z.r - 2, lejos = Math.hypot(j.x - s.zona.x1, j.z - s.zona.z1) - s.zona.r1, ve = (x, z, tipo) => {
+  }), rv >= 0 ? ((rv !== b.rival || now - b.visto > 2500) && (b.dur = now + N2.reac * (0.7 + Math.random() * 0.6)), b.rival = rv, b.visto = now) : (now - b.visto > 3500 || b.rival >= 0 && !s.j[b.rival].vivo) && (b.rival = -1);
+  let v = b.rival >= 0 ? s.j[b.rival] : null, d = v ? Math.hypot(v.x - j.x, v.z - j.z) : 99, fuera2 = Math.hypot(j.x - Z.x, j.z - Z.z) > Z.r - 2, lejos2 = Math.hypot(j.x - s.zona.x1, j.z - s.zona.z1) - s.zona.r1, ve = (x, z, tipo) => {
     b.meta && b.tipo === tipo && Math.hypot(b.meta[0] - x, b.meta[1] - z) < 2 && b.ruta.length && now < b.repaso || (b.meta = [x, z], b.tipo = tipo, b.ruta = ruta(j.x, j.z, x, z), b.repaso = now + 3e3 + Math.random() * 1500);
   };
   if (j.ar[0] && j.ar[1] && v) {
     let k = d < 8 ? [3, 2, 1, 4, 6, 7, 5] : d < 17 ? [4, 2, 1, 6, 7, 5, 3] : [5, 4, 6, 1, 7, 2, 3], p0 = k.indexOf(j.ar[0].w), p1 = k.indexOf(j.ar[1].w), q = p0 <= p1 ? 0 : 1;
     q !== j.act && !j.rec && (j.act = q);
   } else !sl && armado && (j.act = j.ar[0] ? 0 : 1);
-  if (fuera2 || lejos > 0 && falta < lejos / 6 * 1e3 + 3500) {
+  if (fuera2 || lejos2 > 0 && falta2 < lejos2 / 6 * 1e3 + 3500) {
     let a = Math.atan2(j.x - s.zona.x1, j.z - s.zona.z1) + (Math.random() - 0.5), r = s.zona.r1 * 0.7 * Math.random();
     (b.tipo !== "zona" || !b.ruta.length) && ve(s.zona.x1 + Math.sin(a) * r, s.zona.z1 + Math.cos(a) * r, "zona"), fuera2 && now > j.listo && ["Turbo doble", "Portal"].includes(j.poder) && b.ruta.length && poder(c, j, Math.atan2(b.ruta[0] - j.x, b.ruta[1] - j.z), now);
     return;
@@ -19104,7 +19114,7 @@ var r1 = (x) => Math.round(x * 10) / 10, NIVEL = [null, { ve: 15, reac: 1e3, err
       let a = Math.atan2(v.x - j.x, v.z - j.z), p = j.poder;
       (p === "Escudo" ? j.hp < 60 : p === "Terremoto" ? d < 7 : p === "Aceite" ? d < 6 : p === "Im\xE1n" ? d < 14 && d > 4 && (sl?.w === 3 || !sl) : p === "Portal" ? j.hp < 35 : p === "Turbo doble" ? j.hp < 45 : p !== "Fantasma" || j.hp < 50) && poder(c, j, p === "Portal" ? a + Math.PI : a, now);
     }
-    if (j.bomba && d > 6 && d < 14 && now > b.dur && Math.random() < 0.07 * j.bot && tira(c, j, Math.atan2(v.x - j.x, v.z - j.z) + (Math.random() - 0.5) * N.err, d, now), j.hp < 30 && j.vida && d > 7 && Math.random() < 0.3 * j.bot) {
+    if (j.bomba && d > 6 && d < 14 && now > b.dur && Math.random() < 0.07 * j.bot && tira(c, j, Math.atan2(v.x - j.x, v.z - j.z) + (Math.random() - 0.5) * N2.err, d, now), j.hp < 30 && j.vida && d > 7 && Math.random() < 0.3 * j.bot) {
       let a = Math.atan2(j.x - v.x, j.z - v.z);
       ve(j.x + Math.sin(a) * 12, j.z + Math.cos(a) * 12, "huye");
       return;
@@ -19115,15 +19125,15 @@ var r1 = (x) => Math.round(x * 10) / 10, NIVEL = [null, { ve: 15, reac: 1e3, err
   (b.tipo === "pelea" || b.tipo === "caza") && (b.ruta = [], b.tipo = "");
   let rng2 = armado ? 26 : 70, quiere = (x) => x.c ? j[x.c] < COSAS[x.c].max : !j.ar[0] || !j.ar[1], m = 1e9, o = null;
   for (let x of s.it) {
-    let e = Math.hypot(x.x - j.x, x.z - j.z) * (x.w != null && !armado ? 0.7 : 1);
-    e < rng2 && e < m && quiere(x) && Math.hypot(x.x - s.zona.x1, x.z - s.zona.z1) < s.zona.r1 + (falta > 14e3 ? 30 : 2) && (m = e, o = [x.x, x.z, "botin"]);
+    let e2 = Math.hypot(x.x - j.x, x.z - j.z) * (x.w != null && !armado ? 0.7 : 1);
+    e2 < rng2 && e2 < m && quiere(x) && Math.hypot(x.x - s.zona.x1, x.z - s.zona.z1) < s.zona.r1 + (falta2 > 14e3 ? 30 : 2) && (m = e2, o = [x.x, x.z, "botin"]);
   }
   if (M2.cofres.forEach((x, k) => {
-    let e = Math.hypot(x.x - j.x, x.z - j.z);
-    !s.cof[k] && e < rng2 && e < m && Math.hypot(x.x - s.zona.x1, x.z - s.zona.z1) < s.zona.r1 + (falta > 14e3 ? 30 : 2) && (m = e, o = [x.x, x.z, "cofre"]);
+    let e2 = Math.hypot(x.x - j.x, x.z - j.z);
+    !s.cof[k] && e2 < rng2 && e2 < m && Math.hypot(x.x - s.zona.x1, x.z - s.zona.z1) < s.zona.r1 + (falta2 > 14e3 ? 30 : 2) && (m = e2, o = [x.x, x.z, "cofre"]);
   }), s.cajas.forEach((x) => {
-    let e = Math.hypot(x.x - j.x, x.z - j.z);
-    !x.ab && e < 40 && e * 0.6 < m && (m = e * 0.6, o = [x.x, x.z, "cofre"]);
+    let e2 = Math.hypot(x.x - j.x, x.z - j.z);
+    !x.ab && e2 < 40 && e2 * 0.6 < m && (m = e2 * 0.6, o = [x.x, x.z, "cofre"]);
   }), o) {
     o[2] === "cofre" && m < 2.4 ? abre4(c, j) : ve(...o);
     return;
@@ -19140,7 +19150,7 @@ var r1 = (x) => Math.round(x * 10) / 10, NIVEL = [null, { ve: 15, reac: 1e3, err
     ve(x, z, "pasea");
   }
 }, mueveBot = (c, j, i, dt, now) => {
-  let s = c.s, b = j.b, N = NIVEL[j.bot];
+  let s = c.s, b = j.b, N2 = NIVEL[j.bot];
   now > b.pensar && piensa(c, j, i, now);
   let dx = 0, dz = 0, v = b.rival >= 0 ? s.j[b.rival] : null, d = v ? Math.hypot(v.x - j.x, v.z - j.z) : 99;
   for (; b.ruta.length && Math.hypot(b.ruta[0] - j.x, b.ruta[1] - j.z) < (b.ruta.length > 2 ? 0.9 : 0.7); ) b.ruta.splice(0, 2);
@@ -19164,9 +19174,9 @@ var r1 = (x) => Math.round(x * 10) / 10, NIVEL = [null, { ve: 15, reac: 1e3, err
     b.trabado = 0, b.px = j.x, b.pz = j.z;
   }
   let a = dx || dz ? Math.atan2(dx, dz) : j.a;
-  if (v?.vivo && now - b.visto < 700 && d < N.ve + 4) {
+  if (v?.vivo && now - b.visto < 700 && d < N2.ve + 4) {
     let sl = actual(j), w = ARMAS[sl?.w ?? 0], tv = w.vel ? d / w.vel : 0, vx = v.H.length > 6 ? (v.x - v.H[1]) / Math.max(0.05, (now - v.H[0]) / 1e3) : 0, vz = v.H.length > 6 ? (v.z - v.H[2]) / Math.max(0.05, (now - v.H[0]) / 1e3) : 0, pre = j.bot / 3;
-    Math.random() < dt * 4 && (b.err = (Math.random() - 0.5) * 2 * N.err), a = Math.atan2(v.x + vx * tv * pre - j.x, v.z + vz * tv * pre - j.z) + b.err, j.sucio = !0, now > b.dur && d < w.alc + 0.4 && !j.usa && Math.random() < N.duty * dt * 14 && linea(j.x, j.z, v.x, v.z) && (j.a = a, dispara(c, j, a, Math.random() * 1e6 | 0, d, now));
+    Math.random() < dt * 4 && (b.err = (Math.random() - 0.5) * 2 * N2.err), a = Math.atan2(v.x + vx * tv * pre - j.x, v.z + vz * tv * pre - j.z) + b.err, j.sucio = !0, now > b.dur && d < w.alc + 0.4 && !j.usa && Math.random() < N2.duty * dt * 14 && linea(j.x, j.z, v.x, v.z) && (j.a = a, dispara(c, j, a, Math.random() * 1e6 | 0, d, now));
   } else if (b.tipo === "botin" || b.tipo === "cofre") for (let q = 0, B = crearMapa().barriles; q < B.length; q++) !s.bar[q] && Math.hypot(B[q].x - j.x, B[q].z - j.z) < 1.5 && (b.pensar = now);
   let da = Math.atan2(Math.sin(a - j.a), Math.cos(a - j.a));
   j.a += da * Math.min(1, dt * 14);
@@ -19210,8 +19220,8 @@ var r1 = (x) => Math.round(x * 10) / 10, NIVEL = [null, { ve: 15, reac: 1e3, err
           j.pres = Math.min(1.4, tope - d * k), j.x += dx * k, j.z += dz * k;
           let p = { x: j.x, z: j.z };
           acomoda(p, s.bar);
-          let e = Math.hypot(p.x - m.x, p.z - m.z);
-          j.x = p.x, j.z = p.z, e > 1.6 && mueveA(c, j, j.x, j.z, "corrige");
+          let e2 = Math.hypot(p.x - m.x, p.z - m.z);
+          j.x = p.x, j.z = p.z, e2 > 1.6 && mueveA(c, j, j.x, j.z, "corrige");
           return;
         }
         case "f":
@@ -19350,8 +19360,869 @@ var r1 = (x) => Math.round(x * 10) / 10, NIVEL = [null, { ve: 15, reac: 1e3, err
   }
 };
 
+// shared/fisica.ts
+var rot = (r = [0, 0, 0]) => {
+  let [cy, sy, cx, sx, cz, sz] = [Math.cos(r[0]), Math.sin(r[0]), Math.cos(r[1]), Math.sin(r[1]), Math.cos(r[2]), Math.sin(r[2])];
+  return [cy * cz + sy * sx * sz, -cy * sz + sy * sx * cz, sy * cx, cx * sz, cx * cz, -sx, -sy * cz + cy * sx * sz, sy * sz + cy * sx * cz, cy * cx];
+}, eje = (e2, a) => {
+  let c = Math.cos(a), s = Math.sin(a);
+  return e2 === 0 ? [1, 0, 0, 0, c, -s, 0, s, c] : e2 === 1 ? [c, 0, s, 0, 1, 0, -s, 0, c] : [c, -s, 0, s, c, 0, 0, 0, 1];
+}, por = (a, b) => {
+  let r = new Array(9);
+  for (let i = 0; i < 3; i++) for (let j = 0; j < 3; j++) r[i * 3 + j] = a[i * 3] * b[j] + a[i * 3 + 1] * b[3 + j] + a[i * 3 + 2] * b[6 + j];
+  return r;
+}, ap = (R, x, y, z) => [R[0] * x + R[1] * y + R[2] * z, R[3] * x + R[4] * y + R[5] * z, R[6] * x + R[7] * y + R[8] * z], armar = (l) => l.map((s) => {
+  let R02 = rot(s.r);
+  return { s, R0: R02, rad: s.t === "caja" ? Math.hypot(...s.m) : Math.hypot(s.m[0], s.m[1]), t: NaN, pose: { c: [...s.p], R: R02, v: [0, 0, 0], w: [0, 0, 0], piv: [...s.p] } };
+}), posa = (q, t) => {
+  let m = q.s.mov;
+  if (!m || q.t === t) return q.pose;
+  q.t = t;
+  let P = q.pose, s = q.s, dx = 0, dy = 0, dz = 0;
+  if (P.v = [0, 0, 0], P.w = [0, 0, 0], m.d) {
+    let T3 = m.T ?? 4, k, kv;
+    if (m.ida) {
+      let u = t / T3 + (m.f ?? 0);
+      k = u - Math.floor(u), kv = 1 / T3;
+    } else {
+      let a = t / T3 * 6.283185307 + (m.f ?? 0) * 6.283185307;
+      k = Math.sin(a), kv = Math.cos(a) * 6.283185307 / T3;
+    }
+    dx = m.d[0] * k, dy = m.d[1] * k, dz = m.d[2] * k, P.v = [m.d[0] * kv, m.d[1] * kv, m.d[2] * kv];
+  }
+  let o = m.o ?? s.p;
+  if (P.piv = [o[0] + dx, o[1] + dy, o[2] + dz], m.eje !== void 0) {
+    let a, va;
+    if (m.A !== void 0) {
+      let f = (t / (m.T ?? 3) + (m.f ?? 0)) * 6.283185307;
+      a = m.A * Math.sin(f), va = m.A * Math.cos(f) * 6.283185307 / (m.T ?? 3);
+    } else
+      a = (m.w ?? 1) * t + (m.f ?? 0) * 6.283185307, va = m.w ?? 1;
+    let E = eje(m.eje, a), v = ap(E, s.p[0] - o[0], s.p[1] - o[1], s.p[2] - o[2]);
+    P.c = [P.piv[0] + v[0], P.piv[1] + v[1], P.piv[2] + v[2]], P.R = por(E, q.R0), P.w[m.eje] = va;
+  } else P.c = [s.p[0] + dx, s.p[1] + dy, s.p[2] + dz];
+  return P;
+}, toca = (q, x, y, z, r) => {
+  let P = q.pose, a = x - P.c[0], b = y - P.c[1], c = z - P.c[2], L3 = q.rad + r;
+  if (a * a + b * b + c * c > L3 * L3) return null;
+  let R = P.R, m = q.s.m, lx = R[0] * a + R[3] * b + R[6] * c, ly = R[1] * a + R[4] * b + R[7] * c, lz = R[2] * a + R[5] * b + R[8] * c, nx = 0, ny = 0, nz = 0, d;
+  if (q.s.t === "caja") {
+    let ex = Math.max(-m[0], Math.min(m[0], lx)), ey = Math.max(-m[1], Math.min(m[1], ly)), ez = Math.max(-m[2], Math.min(m[2], lz)), h = Math.hypot(lx - ex, ly - ey, lz - ez);
+    if (h > r) return null;
+    if (h > 1e-7)
+      nx = (lx - ex) / h, ny = (ly - ey) / h, nz = (lz - ez) / h, d = r - h;
+    else {
+      let px = m[0] - Math.abs(lx), py = m[1] - Math.abs(ly), pz = m[2] - Math.abs(lz);
+      py <= px && py <= pz ? (ny = ly < 0 ? -1 : 1, d = py + r) : px <= pz ? (nx = lx < 0 ? -1 : 1, d = px + r) : (nz = lz < 0 ? -1 : 1, d = pz + r);
+    }
+  } else {
+    let h0 = Math.hypot(lx, lz), k = h0 > m[0] ? m[0] / h0 : 1, ex = lx * k, ez = lz * k, ey = Math.max(-m[1], Math.min(m[1], ly)), h = Math.hypot(lx - ex, ly - ey, lz - ez);
+    if (h > r) return null;
+    if (h > 1e-7)
+      nx = (lx - ex) / h, ny = (ly - ey) / h, nz = (lz - ez) / h, d = r - h;
+    else {
+      let pr = m[0] - h0, py = m[1] - Math.abs(ly);
+      if (py <= pr)
+        ny = ly < 0 ? -1 : 1, d = py + r;
+      else {
+        let w = h0 || 1;
+        nx = lx / w || 1, nz = lz / w, d = pr + r;
+      }
+    }
+  }
+  let n2 = ap(R, nx, ny, nz), v = P.v;
+  if (q.s.mov) {
+    let gx = x - n2[0] * (r - d) - P.piv[0], gy = y - n2[1] * (r - d) - P.piv[1], gz = z - n2[2] * (r - d) - P.piv[2], w = P.w;
+    v = [P.v[0] + w[1] * gz - w[2] * gy, P.v[1] + w[2] * gx - w[0] * gz, P.v[2] + w[0] * gy - w[1] * gx];
+  }
+  return { n: n2, d, v, s: q.s };
+};
+var nuevoCuerpo = (x, y, z) => ({ x, y, z, vx: 0, vy: 0, vz: 0, a: 0, piso: !1, aire: 0, tumbo: 0, clava: 0, espera: 0, pisa: -1, inmune: 0, bx: 0, bz: 0 }), pasoCuerpo = (c, o, L3, t, dt, viva) => {
+  let ev = {};
+  c.tumbo = Math.max(0, c.tumbo - dt), c.clava = Math.max(0, c.clava - dt), c.espera = Math.max(0, c.espera - dt), c.inmune = Math.max(0, c.inmune - dt);
+  let mx = o.x, mz = o.z, l = Math.hypot(mx, mz);
+  l > 1 && (mx /= l, mz /= l);
+  let libre = c.tumbo <= 0 && c.clava <= 0;
+  if (libre && l > 0.1) {
+    let q = Math.atan2(mx, mz), d = Math.atan2(Math.sin(q - c.a), Math.cos(q - c.a));
+    c.a += d * Math.min(1, dt * 14);
+  }
+  let px = c.piso ? c.bx : 0, pz = c.piso ? c.bz : 0, ac = (libre ? c.piso ? 62 : 26 : c.piso ? 9 : 1.5) * dt, tx = libre ? mx * 7.6 + px : px, tz = libre ? mz * 7.6 + pz : pz, ex = tx - c.vx, ez = tz - c.vz, e2 = Math.hypot(ex, ez);
+  if (c.piso || l > 0.1 || !libre) {
+    let k = e2 > ac ? ac / e2 : 1;
+    c.vx += ex * k, c.vz += ez * k;
+  } else
+    c.vx *= 1 - dt * 1.2, c.vz *= 1 - dt * 1.2;
+  if (o.salta && libre && c.aire < 0.1 && c.vy < 4 && (c.vy = 9.4, c.piso = !1, c.aire = 1, ev.salto = !0), o.clava && libre && c.espera <= 0) {
+    let s = Math.sin(c.a), k = Math.cos(c.a);
+    c.vx = s * 11.5, c.vz = k * 11.5, c.vy = c.aire > 0.1 ? Math.max(c.vy, 2.5) : 4.6, c.clava = 0.62, c.espera = 1.25, c.piso = !1, c.aire = 1, ev.clavado = !0;
+  }
+  c.vy -= 24 * dt, c.vy = Math.max(c.vy, -32);
+  let cae = c.vy;
+  c.x += c.vx * dt, c.y += c.vy * dt, c.z += c.vz * dt, c.aire += dt;
+  let piso = !1;
+  c.pisa = -1, c.bx = c.bz = 0;
+  for (let q of L3)
+    if (!(Math.abs(q.s.p[2] - c.z) > q.rad + 14 || viva && !viva(q.s)) && (posa(q, t), !(Math.abs(q.pose.c[2] - c.z) > q.rad + 1.2 || Math.abs(q.pose.c[0] - c.x) > q.rad + 1.2)))
+      for (let h of [0.5, 1.15]) {
+        let k = toca(q, c.x, c.y + h, c.z, 0.5);
+        if (!k || q.s.golpe && c.inmune > 0 && k.n[1] < 0.75) continue;
+        c.x += k.n[0] * k.d, c.y += k.n[1] * k.d, c.z += k.n[2] * k.d;
+        let rx = c.vx - k.v[0], ry = c.vy - k.v[1], rz = c.vz - k.v[2], vn = rx * k.n[0] + ry * k.n[1] + rz * k.n[2], hv = Math.hypot(k.v[0], k.v[1], k.v[2]);
+        if (k.s.golpe && k.n[1] < 0.75 && c.inmune <= 0 && hv > 1.2) {
+          let g2 = k.s.golpe, u = k.v[0] / hv, w = k.v[2] / hv;
+          c.vx = u * g2 + k.n[0] * g2 * 0.45, c.vz = w * g2 + k.n[2] * g2 * 0.45, c.vy = 4 + g2 * 0.32, c.tumbo = 0.85, c.clava = 0, c.inmune = 1.1, c.piso = !1, ev.golpe = g2;
+          continue;
+        }
+        if (k.s.salto && k.n[1] > 0.6) {
+          c.vy = k.s.salto, c.aire = 1, ev.trampolin = !0;
+          continue;
+        }
+        vn < 0 && (c.vx -= vn * k.n[0], c.vy -= vn * k.n[1], c.vz -= vn * k.n[2]), k.n[1] > 0.62 && h === 0.5 && (piso = !0, c.pisa = k.s.id ?? -1, c.bx = k.v[0], c.bz = k.v[2], c.aire > 0.25 && (ev.cae = -cae), c.aire = 0);
+      }
+  return c.piso = piso, ev;
+};
+var nuevaBola = (p, v, t, est = 0) => ({ x: p[0], y: p[1], z: p[2], vx: v[0], vy: v[1], vz: v[2], t, quieta: 0, dentro: !1, agua: !1, est, tubo: 0, choque: 0, piso: !0 }), DT_BOLA = 0.008333333333333333, pasoBola = (b, H, L3, t0) => {
+  let dt = DT_BOLA;
+  b.t += dt, b.choque = 0, b.tubo = Math.max(0, b.tubo - dt), b.vy -= 15 * dt, b.x += b.vx * dt, b.y += b.vy * dt, b.z += b.vz * dt;
+  let suelo = null;
+  for (let i = 0; i < 2; i++) for (let q of L3) {
+    if (i && !q.pose) continue;
+    posa(q, b.t);
+    let k = toca(q, b.x, b.y, b.z, 0.17);
+    if (!k || k.d < 1e-6) continue;
+    b.x += k.n[0] * k.d, b.y += k.n[1] * k.d, b.z += k.n[2] * k.d;
+    let vn = (b.vx - k.v[0]) * k.n[0] + (b.vy - k.v[1]) * k.n[1] + (b.vz - k.v[2]) * k.n[2], arriba = k.n[1] > 0.6;
+    if (vn < 0) {
+      let e2 = k.s.b ?? (arriba ? 0.42 : 0.72);
+      if (arriba && vn > -1.1 && (e2 = 0), b.vx -= (1 + e2) * vn * k.n[0], b.vy -= (1 + e2) * vn * k.n[1], b.vz -= (1 + e2) * vn * k.n[2], !arriba && (b.choque = Math.max(b.choque, -vn), (k.s.b ?? 0) > 1)) {
+        let h = Math.hypot(b.vx, b.vz), m = Math.max(5.5, Math.min(12, h));
+        h > 0.01 && (b.vx *= m / h, b.vz *= m / h);
+      }
+    }
+    arriba && (suelo = k);
+  }
+  if (b.piso = !!suelo, suelo) {
+    let rx = b.vx - suelo.v[0], rz = b.vz - suelo.v[2], v2 = Math.hypot(rx, rz), f = (1.15 + v2 * 0.34) * (suelo.s.freno ?? 1) * dt, k = v2 > f ? 1 - f / v2 : 0;
+    b.vx = suelo.v[0] + rx * k, b.vz = suelo.v[2] + rz * k;
+  }
+  for (let z of H.zonas) if (Math.abs(b.x - z.p[0]) < z.m[0] && Math.abs(b.y - z.p[1]) < z.m[1] && Math.abs(b.z - z.p[2]) < z.m[2]) {
+    if (z.t === "turbo")
+      b.vx += z.d[0] * 34 * dt, b.vz += z.d[2] * 34 * dt;
+    else if (b.tubo <= 0) {
+      let v2 = z.v ?? 6;
+      [b.x, b.y, b.z] = z.sal, b.vx = z.d[0] * v2, b.vy = z.d[1] * v2, b.vz = z.d[2] * v2, b.tubo = 0.6;
+    }
+  }
+  H.est.forEach((e2, i) => {
+    !(b.est & 1 << i) && Math.hypot(b.x - e2[0], b.y - e2[1], b.z - e2[2]) < 0.62 && (b.est |= 1 << i);
+  });
+  let dx = H.copa[0] - b.x, dz = H.copa[2] - b.z, dc = Math.hypot(dx, dz), v = Math.hypot(b.vx, b.vz);
+  if (Math.abs(b.y - H.copa[1] - 0.17) < 0.3) {
+    if (dc < 0.36 * 0.78 && v < 8.5)
+      return b.dentro = !0, !0;
+    dc < 0.36 * 1.9 && v < 7 && (b.vx += dx / dc * 13 * dt, b.vz += dz / dc * 13 * dt);
+  }
+  if (b.y < H.fondo)
+    return b.agua = !0, !0;
+  let vs = Math.hypot(b.vx, b.vy, b.vz);
+  return b.quieta = suelo && suelo.n[1] > 0.985 && !suelo.s.mov && v < 0.09 && vs < 0.4 ? b.quieta + dt : 0, b.quieta > 0.12 || b.t - t0 > 16;
+}, simula = (H, L3, p, v, t0, est = 0) => {
+  let b = nuevaBola(p, v, t0, est);
+  for (; !pasoBola(b, H, L3, t0); ) ;
+  return b;
+};
+
+// shared/pistas.ts
+var azarDe = (n2) => () => {
+  n2 = n2 + 1831565813 | 0;
+  let t = Math.imul(n2 ^ n2 >>> 15, 1 | n2);
+  return t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t, ((t ^ t >>> 14) >>> 0) / 4294967296;
+}, carrera = (id, nombre, pista2, tema, semilla, tramos) => {
+  let R = azarDe(semilla), sol = [], ruta2 = [], check = [], est = [], arcos = [], z = 0, y = 0, col = 0, pon = (s) => (sol.push(s), sol.length - 1), piso = (w, l, x = 0, z0 = z, yy = y, mat = "p" + col % 3) => pon({ t: "caja", p: [x, yy - 0.5, z0 + l / 2], m: [w / 2, 0.5, l / 2], mat }), T3 = {
+    salida() {
+      piso(15, 14, 0, z, y, "meta"), arcos.push({ z: z + 10.5, y, w: 15 }), z += 14, ruta2.push({ x: 0, z: z - 1, r: 5 });
+    },
+    giros() {
+      for (let i = 0; i < 3; i++) {
+        let c = z + 5.5;
+        piso(14, 11), pon({ t: "tubo", p: [0, y + 0.6, c], m: [0.75, 0.6, 0.75], mat: "poste" });
+        let w = (i % 2 ? -1 : 1) * (1.35 + i * 0.3), f = R();
+        pon({ t: "caja", p: [0, y + 0.72, c], m: [6.4, 0.27, 0.27], mov: { eje: 1, w, f, o: [0, y + 0.72, c] }, mat: "golpe", golpe: 9 }), ruta2.push({ x: i % 2 ? 4 : -4, z: c, r: 1.6 }), z += 11, i === 1 && est.push([5.8, y + 2.1, c]);
+      }
+    },
+    martillos() {
+      piso(5.6, 27);
+      for (let i = 0; i < 4; i++) {
+        let c = z + 4.5 + i * 6, mov = { eje: 2, o: [0, y + 9.5, c], A: 0.92, T: 2.9 - i * 0.12, f: i * 0.27 + R() * 0.1 };
+        pon({ t: "caja", p: [0, y + 1.45, c], m: [1.05, 1.05, 0.8], mov, mat: "golpe", golpe: 13 }), pon({ t: "caja", p: [0, y + 5.9, c], m: [0.16, 3.5, 0.16], mov, mat: "poste" }), ruta2.push({ x: 0, z: c - 2.4, r: 1.2 }, { x: 0, z: c + 1.8, r: 1.4 });
+      }
+      est.push([0, y + 2.9, z + 13.5]), z += 27;
+    },
+    pasarelas() {
+      let xs = [-4.6, 0, 4.6];
+      for (let x of xs)
+        piso(1.7, 17, x), piso(3.4, 3, x, z + 17 / 2 - 1.5, y + 0.02, "borde");
+      xs.forEach((x, i) => {
+        for (let k of [0.27, 0.76]) pon({ t: "caja", p: [x, y + 1.1, z + 17 * k], m: [0.55, 0.55, 0.55], mov: { d: [3.2, 0, 0], T: 3 + i * 0.3, f: R() }, mat: "golpe", golpe: 8 });
+      }), ruta2.push({ x: NaN, z: z + 0.6, p: xs, r: 0.7 }, { x: NaN, z: z + 17 / 2, r: 0.9 }, { x: NaN, z: z + 17 - 0.5, r: 0.9 }), est.push([4.6, y + 1.3, z + 17 / 2]), z += 17;
+    },
+    islas() {
+      z += 2.4;
+      for (let i = 0; i < 4; i++) {
+        let s = pon({ t: "caja", p: [0, y - 0.5, z + 1.9], m: [2, 0.5, 1.9], mov: { d: [i % 2 ? -3.4 : 3.4, 0, 0], T: 5.6 - i * 0.3, f: i * 0.2 }, mat: "movil" });
+        ruta2[ruta2.length - 1].j = !0, ruta2.push({ x: 0, z: z + 3.2, s, r: 1.1 }), i === 2 && est.push([-5.6, y + 1.9, z + 1.9]), z += 3.8 + 2.3;
+      }
+      ruta2[ruta2.length - 1].j = !0, z += 0.1;
+    },
+    troncos() {
+      let th = Math.atan2(6.2, 22), L3 = Math.hypot(22, 6.2), cs = Math.cos(th), sn = Math.sin(th);
+      pon({ t: "caja", p: [0, y + 6.2 / 2 - 0.5 * cs, z + 22 / 2 + 0.5 * sn], m: [6.4, 0.5, L3 / 2 + 0.15], r: [0, -th, 0], mat: "p" + col % 3 });
+      for (let x of [-6.75, 6.75]) pon({ t: "caja", p: [x, y + 6.2 / 2 + 0.2, z + 22 / 2], m: [0.35, 0.9, L3 / 2], r: [0, -th, 0], mat: "borde" });
+      let e2 = 0.58, ab = (k) => [0, y + 6.2 * k + e2 * cs, z + 22 * k - e2 * sn];
+      for (let i = 0; i < 3; i++) {
+        let a = ab(1.12), b = ab(-0.12);
+        pon({ t: "tubo", p: [[-3.9, 0, 3.9][i], a[1], a[2]], m: [0.56, 1.8, 0.56], r: [0, 0, Math.PI / 2], mov: { d: [0, b[1] - a[1], b[2] - a[2]], ida: !0, T: 5.4, f: i * 0.333 + R() * 0.06 }, mat: "tronco", golpe: 5 });
+      }
+      ruta2.push({ x: -3, z: z + 6, r: 2 }, { x: 3, z: z + 14, r: 2 }, { x: 0, z: z + 22, r: 2 }), y += 6.2, z += 22, piso(13.5, 6), est.push([-5.2, y + 1.2, z + 3]), ruta2.push({ x: 0, z: z + 5, r: 3 }), z += 6;
+    },
+    puertas() {
+      for (let f = 0; f < 3; f++) {
+        piso(15, 9);
+        let c = z + 6, xs = [-5.4, -1.8, 1.8, 5.4], buenas = /* @__PURE__ */ new Set();
+        for (; buenas.size < 2 - +(f === 2); ) buenas.add(Math.floor(R() * 4));
+        for (let x of [-7.25, -3.6, 0, 3.6, 7.25]) pon({ t: "caja", p: [x, y + 2, c], m: [0.32, 2, 0.45], mat: "poste" });
+        pon({ t: "caja", p: [0, y + 4.3, c], m: [7.6, 0.38, 0.5], mat: "borde" }), xs.forEach((x, i) => pon({ t: "caja", p: [x, y + 1.95, c], m: [1.48, 1.95, 0.22], mat: buenas.has(i) ? "falsa" : "puerta", id: buenas.has(i) ? -2 : void 0 })), ruta2.push({ x: NaN, z: c - 1.3, p: xs, r: 0.8 }, { x: NaN, z: c + 1.6, r: 1 }), z += 9;
+      }
+    },
+    discos() {
+      z += 1.2;
+      let xs = [0, 3, -2.4, 0];
+      xs.forEach((x, i) => {
+        let c = z + 3.7;
+        pon({ t: "tubo", p: [x, y - 0.5, c], m: [3.7, 0.5, 3.7], mov: { eje: 1, w: (i % 2 ? -1 : 1) * (0.95 + i * 0.12) }, mat: "disco" }), (i === 1 || i === 2) && pon({ t: "caja", p: [x, y + 0.7, c], m: [3.3, 0.25, 0.25], mov: { eje: 1, w: (i % 2 ? 1 : -1) * 1.1, f: R(), o: [x, y + 0.7, c] }, mat: "golpe", golpe: 8 }), ruta2[ruta2.length - 1].j = !0, ruta2.push({ x: x + (xs[i + 1] - x || 0) * 0.3, z: c + 2.7, r: 1 }), i === 1 && est.push([x + 2.6, y + 1.1, c]), z += 7.4 + 1.15;
+      }), ruta2[ruta2.length - 1].j = !0;
+    },
+    pistones() {
+      piso(6.4, 26);
+      for (let i = 0; i < 5; i++) {
+        let c = z + 3.8 + i * 4.6, k = i % 2 ? 1 : -1;
+        pon({ t: "caja", p: [k * 5.4, y + 1.25, c], m: [2.5, 1.2, 1.05], mov: { d: [-k * 2.9, 0, 0], T: 2.7 - i * 0.1, f: i * 0.31 }, mat: "golpe", golpe: 11 }), ruta2.push({ x: k * -1.7, z: c - 1.9, r: 0.9 }, { x: k * -1.7, z: c + 1.5, r: 1.1 });
+      }
+      est.push([2.6, y + 1.1, z + 3.8 + 4.6 * 2]), z += 26;
+    },
+    trampolin() {
+      piso(12, 7);
+      for (let x of [-3.6, 0, 3.6]) pon({ t: "tubo", p: [x, y + 0.1, z + 5], m: [1.5, 0.22, 1.5], mat: "rebota", salto: 16.6 });
+      ruta2.push({ x: NaN, z: z + 2, p: [-3.6, 0, 3.6], r: 1 }, { x: NaN, z: z + 5, r: 0.7 }), est.push([0, y + 6.2, z + 6]), z += 9.2, y += 4.2, piso(12, 8), ruta2.push({ x: 0, z: z + 6, r: 3 }), z += 8;
+    },
+    molino() {
+      piso(14, 12);
+      let c = z + 6;
+      pon({ t: "tubo", p: [0, y + 1.4, c], m: [0.9, 1.4, 0.9], mat: "poste" });
+      let f = R();
+      for (let k of [0, 0.25]) pon({ t: "caja", p: [0, y + 1.3, c], m: [5, 1, 0.22], mov: { eje: 1, w: 1.05, f: f + k, o: [0, y + 1.3, c] }, mat: "golpe", golpe: 7 });
+      est.push([0, y + 3.6, c]), ruta2.push({ x: 5.9, z: c - 4.6, r: 0.8 }, { x: 6.1, z: c + 3, r: 0.8 }, { x: 4, z: c + 5, r: 1.6 }), z += 12;
+    },
+    meta() {
+      piso(15, 18, 0, z, y, "meta"), arcos.push({ z: z + 8, y, w: 15 }), ruta2.push({ x: 0, z: z + 13, r: 3 });
+    }
+  };
+  for (let t of ["salida", ...tramos, "meta"])
+    t !== "salida" ? check.push([0, y, z + (t === "islas" || t === "discos" ? -1.6 : 1.4)]) : check.push([0, 0, 4]), T3[t](), col++, ["giros", "islas", "discos", "pasarelas", "martillos", "pistones"].includes(t) && t !== tramos.at(-1) && (piso(10, 5, 0, z, y, "borde"), ruta2.push({ x: 0, z: z + 3.6, r: 2.4 }), z += 5);
+  let e3 = est.length > 3 ? [est[0], est[Math.floor(est.length / 2)], est[est.length - 1]] : est;
+  return { id, nombre, tipo: "carrera", pista: pista2, tema, sol, ruta: ruta2, check, meta: z + 8, fondo: -11, est: e3, limite: 110, ancho: 16, y1: y, arcos };
+}, LOSETA = 1.42, PISOS = 3, CAE_MS = 820, losetas = () => {
+  let sol = [], id = 0;
+  for (let k = 0; k < PISOS; k++) for (let q = -5; q <= 5; q++) for (let r = -5; r <= 5; r++)
+    Math.abs(q + r) > 5 || sol.push({ t: "tubo", p: [(q + r / 2) * LOSETA * 1.79, -k * 6.5 - 0.3, r * LOSETA * 1.55], m: [LOSETA * 0.97, 0.3, LOSETA * 0.97], mat: "loseta" + k, id: id++ });
+  return { id: "losetas", nombre: "Piso Falso", tipo: "losetas", pista: "Cada loseta que pisas se cae. Aguanta m\xE1s que los dem\xE1s.", tema: 3, sol, ruta: [], check: [], meta: 0, fondo: -21, est: [], limite: 95, ancho: 24, y1: 0, arcos: [] };
+}, HAZ = {
+  caramelo: (n2) => carrera("caramelo", "Pista Caramelo", "Brinca las barras y no conf\xEDes en las islas que se mueven.", 0, n2, ["giros", "islas", "puertas", "martillos"]),
+  fabrica: (n2) => carrera("fabrica", "F\xE1brica de Golpes", "Pasa cuando el pist\xF3n se esconda. El trampol\xEDn te sube.", 1, n2, ["pistones", "trampolin", "discos", "molino", "pasarelas"]),
+  cumbre: (n2) => carrera("cumbre", "La Cumbre", "Hay troncos que bajan rodando y puertas que no abren.", 2, n2, ["puertas", "troncos", "discos", "martillos", "troncos"]),
+  losetas
+}, RONDAS2 = Object.keys(HAZ), crearPista = (id, semilla) => HAZ[id](semilla), salida = (p, i, n2) => p.tipo === "losetas" ? [Math.sin(i / n2 * 6.283) * 6.2, 0.05, Math.cos(i / n2 * 6.283) * 6.2] : [(i % 6 - 2.5) * 2.1, 0.05, 7.4 - Math.floor(i / 6) * 2.6], puntoDe = (p, z) => {
+  let k = 0;
+  return p.check.forEach((c, i) => {
+    z >= c[2] - 0.5 && (k = i);
+  }), k;
+}, nuevaCabeza = (nivel) => ({ i: 0, x: (Math.random() - 0.5) * 6, z0: 0, atora: 0, puerta: -1, lado: Math.random() * 2 - 1, calma: 0, meta: -1, nivel, fuera: [] }), peligro = (L3, c, dx, dz, t, brinca) => {
+  let peor = 0;
+  for (let q of L3)
+    if (!(!q.s.golpe || Math.abs(q.s.p[2] - c.z) > q.rad + 16)) {
+      for (let u of [0.12, 0.26, 0.4, 0.56]) {
+        posa(q, t + u);
+        let x = c.x + dx * 7.6 * u, z = c.z + dz * 7.6 * u, y = c.y + (brinca ? 9.4 * u - 12 * u * u : 0);
+        if (toca(q, x, y + 0.5, z, 0.5 + 0.22) || toca(q, x, y + 1.15, z, 0.5 + 0.15)) {
+          peor = 1;
+          break;
+        }
+      }
+      if (posa(q, t), peor) return !0;
+    }
+  return !1;
+}, esquiva = (L3, c, o, b, t) => {
+  for (let s of b.lado > 0 ? [1, -1] : [-1, 1]) for (let [x, z] of [[0.75, 0.65], [1, 0]]) {
+    let nx = c.x + x * s * 4;
+    if (Math.abs(nx) < 6 && !peligro(L3, c, x * s, z, t, !1))
+      return o.x = x * s, o.z = z, b.lado = s * Math.abs(b.lado), !0;
+  }
+  return !1;
+}, piensa2 = (p, L3, c, b, t, dt) => {
+  let o = { x: 0, z: 0, salta: !1, clava: !1 }, w = p.ruta[Math.min(b.i, p.ruta.length - 1)];
+  for (; b.i > 0 && c.z < p.ruta[b.i - 1].z - 7; ) b.i--;
+  if (w = p.ruta[Math.min(b.i, p.ruta.length - 1)], w.p && b.puerta !== b.i) {
+    b.puerta = b.i;
+    let l = w.p.filter((x) => !b.fuera.includes(x));
+    l.length || (l = w.p, b.fuera = []), b.x = l[Math.floor(Math.random() * l.length)];
+  }
+  let r = w.r ?? 1, tx = Number.isNaN(w.x) ? b.x : w.x + b.lado * Math.max(0, r - 0.7) * 0.8, tz = w.z;
+  w.s !== void 0 && (tx = posa(L3[w.s], t + 0.25).c[0], tz = w.z, posa(L3[w.s], t));
+  let dx = tx - c.x, dz = tz - c.z, d = Math.hypot(dx, dz);
+  if (d < Math.max(0.55, r * 0.7) || c.z > w.z + 0.3 && !w.j && Math.abs(dx) < r + 1.5) {
+    if (w.j) {
+      let n2 = p.ruta[b.i + 1], ok = !0, ax = n2?.x ?? 0;
+      if (n2?.s !== void 0 ? (ax = posa(L3[n2.s], t + 0.55).c[0], ok = Math.abs(ax - c.x) < 2.4, posa(L3[n2.s], t)) : n2 && Number.isNaN(n2.x) && (ax = c.x), c.piso && ok) {
+        o.salta = !0, b.i++;
+        let l = Math.hypot(ax - c.x, n2.z - c.z) || 1;
+        o.x = (ax - c.x) / l, o.z = (n2.z - c.z) / l;
+      } else (w.s !== void 0 || d > 0.3) && (o.x = dx * 0.8, o.z = dz * 0.8);
+      return o;
+    }
+    b.i < p.ruta.length - 1 && (b.i++, w.p === void 0 && !Number.isNaN(w.x) && (b.fuera = []));
+  }
+  if (o.x = dx / (d || 1), o.z = dz / (d || 1), b.calma = Math.max(0, b.calma - dt), d < 1.2 && w.s !== void 0 && (o.x *= d, o.z *= d), c.piso && b.calma <= 0 && peligro(L3, c, o.x, o.z, t, !1))
+    if (Math.random() < [0, 0.12, 0.04, 0.012][b.nivel]) b.calma = 0.5;
+    else if (!peligro(L3, c, o.x, o.z, t, !0) && Math.random() < 0.5) o.salta = !0;
+    else {
+      if (p.ruta[b.i].r >= 2 && esquiva(L3, c, o, b, t)) return o;
+      peligro(L3, c, 0, 0, t, !1) ? (o.z = -1, o.x *= 0.3) : o.x = o.z = 0;
+    }
+  if (c.z > b.z0 + 0.25 ? (b.z0 = c.z, b.atora = 0) : b.atora += dt, c.z < b.z0 - 5 && (b.z0 = c.z), b.atora > 1 && Number.isNaN(w.x)) {
+    b.fuera.push(b.x), b.atora = 0, b.z0 = c.z - 0.3;
+    for (let i = b.i; i >= 0; i--) if (p.ruta[i].p) {
+      b.i = i, b.puerta = -1;
+      break;
+    }
+  } else b.atora > 4 && (b.atora = 0, b.calma = 1.6, o.salta = !0, b.lado = Math.random() * 2 - 1);
+  let f = o.salta || !c.piso || w.j ? 1 : [0, 0.84, 0.92, 0.985][b.nivel];
+  return o.x *= f, o.z *= f, o;
+}, piensaLosetas = (p, c, b, viva, dt) => {
+  let o = { x: 0, z: 0, salta: !1, clava: !1 }, n2 = p.sol.length / PISOS, k = Math.max(0, Math.min(PISOS - 1, Math.round(-c.y / 6.5)));
+  b.calma -= dt;
+  let m = p.sol[b.meta], dm = m ? Math.hypot(m.p[0] - c.x, m.p[2] - c.z) : 0;
+  if (!m || !viva(b.meta) || Math.floor(b.meta / n2) !== k || dm < 0.5 || b.calma < -2.5) {
+    let mejor = -1e9, el = -1;
+    for (let i = k * n2; i < (k + 1) * n2; i++) {
+      if (!viva(i)) continue;
+      let s2 = p.sol[i], d2 = Math.hypot(s2.p[0] - c.x, s2.p[2] - c.z);
+      if (d2 < 1.2 || d2 > 4.2) continue;
+      let v2 = 0;
+      for (let j = k * n2; j < (k + 1) * n2; j++) viva(j) && Math.hypot(p.sol[j].p[0] - s2.p[0], p.sol[j].p[2] - s2.p[2]) < 3 && v2++;
+      let x = v2 * [0, 0.3, 0.7, 1][b.nivel] - d2 * (b.nivel === 3 ? 1.6 : 1.1) + Math.random() * [0, 6, 3, 1.6][b.nivel];
+      x > mejor && (mejor = x, el = i);
+    }
+    b.meta = el, b.calma = 0;
+  }
+  let s = p.sol[b.meta];
+  if (!s) return o;
+  let dx = s.p[0] - c.x, dz = s.p[2] - c.z, d = Math.hypot(dx, dz) || 1, v = [0, 0.5, 0.46, 0.42][b.nivel];
+  if (o.x = dx / d * v, o.z = dz / d * v, c.piso) {
+    let ax = c.x + dx / d * 1.5, az = c.z + dz / d * 1.5, hay = !1;
+    for (let i = k * n2; i < (k + 1) * n2; i++) if (viva(i) && Math.hypot(p.sol[i].p[0] - ax, p.sol[i].p[2] - az) < LOSETA) {
+      hay = !0;
+      break;
+    }
+    (!hay || b.nivel === 3 && Math.random() < 0.02) && (o.salta = !0, o.x = dx / d, o.z = dz / d);
+  }
+  return o;
+}, armaPista = (p) => armar(p.sol);
+
+// server/games/tropezon.ts
+var PUNTOS = [100, 80, 66, 55, 46, 38, 31, 25, 20, 15, 11, 8], cache = /* @__PURE__ */ new Map(), pista = (s) => {
+  let q = s.rondas[s.r], k = q.id + q.sem, c = cache.get(k);
+  if (!c) {
+    let p = crearPista(q.id, q.sem);
+    c = { p, L: armaPista(p) }, cache.size > 40 && cache.delete(cache.keys().next().value), cache.set(k, c);
+  }
+  return c;
+}, r2 = (x) => Math.round(x * 100) / 100, e = (c, sem) => [r2(c.x), r2(c.y), r2(c.z), r2(c.a), r2(Math.hypot(c.vx, c.vz)), (c.piso ? 1 : 0) | (c.tumbo > 0 ? 2 : 0) | (c.clava > 0 ? 4 : 0), sem], listo = (u) => u.fin > 0 || u.muerto > 0 || u.fuera, arranca = (c, now, espera) => {
+  let s = c.s;
+  s.fase = "corre", s.t0 = now + espera, s.cae = {}, s.gano = {}, s.sim = 0, s.tabla = [];
+  let { p } = pista(s);
+  s.hasta = s.t0 + p.limite * 1e3, s.orden = baraja(c.jug.map((j) => j.pid)), s.u = Object.fromEntries(c.jug.map((j) => {
+    let q = salida(p, s.orden.indexOf(j.pid), c.jug.length), k = nuevoCuerpo(...q);
+    return p.tipo === "losetas" && (k.a = Math.atan2(-q[0], -q[2])), [j.pid, { e: e(k, 0), c: j.bot ? k : void 0, b: j.bot ? nuevaCabeza(j.bot) : void 0, ck: 0, fin: 0, muerto: 0, fuera: s.salio.includes(j.pid), est: 0, sem: 0 }];
+  }));
+}, vista = (c, now) => {
+  let s = c.s;
+  return { k: "ronda", ...s.rondas[s.r], r: s.r, n: s.rondas.length, fase: s.fase, falta: s.t0 - now, resta: s.hasta - now, pts: s.pts, cae: s.cae, orden: s.orden, tabla: s.tabla, u: Object.fromEntries(Object.entries(s.u).map(([k, u]) => [k, { e: u.e, fin: u.fin, muerto: u.muerto, fuera: u.fuera, est: u.est, ck: u.ck }])) };
+}, cierra3 = (c, now) => {
+  let s = c.s, { p } = pista(s), doble = s.r === s.rondas.length - 1 && s.rondas.length > 1 ? 2 : 1, sup = p.tipo === "losetas", vale = (pid) => {
+    let u = s.u[pid];
+    return u.fuera ? -1e9 : sup ? u.muerto || 1e9 : u.fin ? 1e9 - u.fin : u.e[2];
+  }, l = c.jug.map((j) => j.pid).sort((a, b) => vale(b) - vale(a));
+  s.tabla = l.map((pid, i) => {
+    let u = s.u[pid], lugar = l.findIndex((q) => vale(q) === vale(pid)), g2 = u.fuera ? 0 : c.jug.length === 1 && sup ? Math.min(100, Math.round((u.muerto || p.limite * 1e3) / 500)) : PUNTOS[lugar] ?? 5;
+    !sup && !u.fin && (g2 = Math.round(g2 * 0.4));
+    let est = 0;
+    for (let k = 0; k < 3; k++) u.est & 1 << k && est++;
+    return g2 = (g2 + (u.fuera ? 0 : est * 10)) * doble, s.pts[pid] += g2, { pid, lugar: i + 1, g: g2, t: sup ? u.muerto : u.fin, est };
+  }), s.fase = "tabla", s.hasta = now + 6500, c.todos({ k: "tabla", tabla: s.tabla, pts: s.pts, doble: doble > 1, resta: 6500, ultima: s.r === s.rondas.length - 1 });
+}, llega = (c, pid, now) => {
+  let s = c.s, u = s.u[pid];
+  u.fin = now - s.t0;
+  let n2 = Object.values(s.u).filter((x) => x.fin).length;
+  c.todos({ k: "meta", pid, t: u.fin, pos: n2 }), n2 === 1 && (s.hasta = Math.min(s.hasta, now + 3e4), c.todos({ k: "resta", ms: s.hasta - now })), revisa(c, now);
+}, muere2 = (c, pid, now) => {
+  let s = c.s, u = s.u[pid];
+  listo(u) || (u.muerto = Math.max(1, now - s.t0), c.todos({ k: "muere", pid, quedan: c.jug.filter((j) => !listo(s.u[j.pid])).length }), revisa(c, now));
+}, revisa = (c, now) => {
+  let s = c.s;
+  if (s.fase !== "corre") return;
+  let v = c.jug.filter((j) => !listo(s.u[j.pid])), sup = pista(s).p.tipo === "losetas", h = s.hasta;
+  !v.length || sup && v.length === 1 && c.jug.length > 1 ? h = now + 1400 : v.every((j) => j.bot) && (h = Math.min(h, now + (sup ? 9e3 : 15e3))), h < s.hasta && (s.hasta = h, c.todos({ k: "resta", ms: h - now }));
+}, pisa = (c, ids, now) => {
+  let s = c.s, l = [];
+  for (let i of ids) s.cae[i] === void 0 && now > s.t0 && (s.cae[i] = now - s.t0, l.push([i, s.cae[i]]));
+  l.length && c.todos({ k: "cae", l });
+}, tropezon = {
+  crear(jug, op, now) {
+    let n2 = [1, 3, 5].includes(+op.n) ? +op.n : 3, car = baraja(RONDAS2.filter((x) => x !== "losetas")), s = { rondas: (n2 === 1 ? [RONDAS2.includes(op.ronda) ? op.ronda : Math.random() < 0.3 ? "losetas" : car[0]] : n2 === 3 ? [car[0], "losetas", car[1]] : [car[0], "losetas", car[1], "losetas", car[2]]).map((id) => ({ id, sem: Math.floor(Math.random() * 1e6) })), r: 0, pts: Object.fromEntries(jug.map((j) => [j.pid, 0])), ult: 0, sucio: !1, salio: [] };
+    return arranca({ s, jug }, now, 8500), s;
+  },
+  msg(c, pid, m, now) {
+    let s = c.s, u = s.u[pid];
+    if (!u || s.fase !== "corre" || m.r !== s.r) return;
+    let { p } = pista(s);
+    if (m.k === "e" && Array.isArray(m.e) && m.e.length === 7 && m.e.every(Number.isFinite))
+      u.e = m.e, s.sucio = !0, p.tipo === "carrera" && m.e[1] > -2 && (u.ck = Math.max(u.ck, puntoDe(p, m.e[2]))), Array.isArray(m.p) && pisa(c, m.p.slice(0, 8).filter((i) => Number.isInteger(i) && i >= 0 && i < p.sol.length), now);
+    else {
+      if (listo(u) || now < s.t0) return;
+      if (m.k === "meta" && p.tipo === "carrera" && u.e[2] > p.meta - 3 && now - s.t0 > p.meta / 12 * 1e3) llega(c, pid, now);
+      else if (m.k === "muere" && p.tipo === "losetas") muere2(c, pid, now);
+      else if (m.k === "est" && p.est[m.i] && !(u.est & 1 << m.i) && Math.hypot(u.e[0] - p.est[m.i][0], u.e[2] - p.est[m.i][2]) < 7)
+        u.est |= 1 << m.i, c.todos({ k: "est", pid, i: m.i });
+      else if (m.k === "empuja") {
+        let v = s.u[m.a];
+        if (!v || listo(v) || Math.hypot(v.e[0] - u.e[0], v.e[2] - u.e[2]) > 4) return;
+        let a = u.e[3], x = Math.sin(a), z = Math.cos(a);
+        v.c ? v.c.inmune <= 0 && Object.assign(v.c, { vx: x * 8, vz: z * 8, vy: 5, tumbo: 0.7, inmune: 1.2, piso: !1 }) : c.a(m.a, { k: "empujon", de: pid, x, z }), c.todos({ k: "golpe", pid: m.a, de: pid });
+      }
+    }
+  },
+  tick(c, now) {
+    let s = c.s;
+    if (s.fase === "fin") return;
+    if (s.fase === "tabla") {
+      if (now < s.hasta) return;
+      if (s.r + 1 >= s.rondas.length) {
+        s.fase = "fin";
+        let l = [...c.jug].sort((a, b) => s.pts[b.pid] - s.pts[a.pid]);
+        return c.fin(l.map((j) => {
+          let pos = 1 + l.filter((q) => s.pts[q.pid] > s.pts[j.pid]).length;
+          return { pid: j.pid, pos, pts: s.pts[j.pid], gano: pos === 1 && s.pts[j.pid] > 0, mejor: s.pts[j.pid] };
+        }));
+      }
+      return s.r++, arranca(c, now, 6e3), c.todos(vista(c, now));
+    }
+    if (now > s.hasta) return cierra3(c, now);
+    let { p, L: L3 } = pista(s), t = (now - s.t0) / 1e3;
+    if (t > 0) {
+      s.sim < t - 0.4 && (s.sim = t - 0.05);
+      let viva = (i) => s.cae[i] === void 0 || now - s.t0 < s.cae[i] + CAE_MS, nuevas = [];
+      if (p.tipo === "losetas" && t > 40) {
+        let k = Math.floor((t - 40) * 3);
+        for (let i = 0; i < k && i < p.sol.length; i++) {
+          let id = (i * 137 + 11) % p.sol.length;
+          s.cae[id] === void 0 && nuevas.push(id);
+        }
+      }
+      for (; s.sim + 1 / 60 <= t; ) {
+        s.sim += 1 / 60;
+        for (let j of c.jug) {
+          let u = s.u[j.pid];
+          if (!u.c || !u.b || u.muerto) continue;
+          let q = u.c;
+          if (u.fin) {
+            pasoCuerpo(q, { x: 0, z: 0, salta: q.piso && Math.random() < 0.03, clava: !1 }, L3, s.sim, 1 / 60, (x) => x.id !== -2);
+            continue;
+          }
+          if (p.tipo === "losetas")
+            pasoCuerpo(q, t < 0.4 ? { x: 0, z: 0, salta: !1, clava: !1 } : piensaLosetas(p, q, u.b, viva, 1 / 60), L3, s.sim, 1 / 60, (x) => viva(x.id)), q.pisa >= 0 && nuevas.push(q.pisa), q.y < p.fondo && muere2(c, j.pid, now);
+          else {
+            if (s.sim < 0.15 + (3 - j.bot) * 0.25) continue;
+            pasoCuerpo(q, piensa2(p, L3, q, u.b, s.sim, 1 / 60), L3, s.sim, 1 / 60, (x) => x.id !== -2), q.y > -2 && (u.ck = Math.max(u.ck, puntoDe(p, q.z)));
+            let k = p.check[u.ck];
+            (q.y < p.fondo || q.y < k[1] - 9) && (Object.assign(q, nuevoCuerpo(k[0] + Math.random() * 3 - 1.5, k[1] + 1.2, k[2])), u.sem++), p.est.forEach((x, i) => {
+              !(u.est & 1 << i) && Math.hypot(q.x - x[0], q.y + 0.8 - x[1], q.z - x[2]) < 1.5 && (u.est |= 1 << i, c.todos({ k: "est", pid: j.pid, i }));
+            }), q.z > p.meta && llega(c, j.pid, now);
+          }
+        }
+      }
+      for (let j of c.jug) {
+        let u = s.u[j.pid];
+        u.c && !u.muerto && (u.e = e(u.c, u.sem), s.sucio = !0);
+      }
+      nuevas.length && pisa(c, [...new Set(nuevas)], now);
+    }
+    s.sucio && now - s.ult > 70 && (s.ult = now, s.sucio = !1, c.todos({ k: "e", a: Object.fromEntries(c.jug.filter((j) => !s.u[j.pid].fuera && !s.u[j.pid].muerto).map((j) => [j.pid, s.u[j.pid].e])) }));
+  },
+  sale(c, pid, now) {
+    let s = c.s, u = s.u[pid];
+    s.salio.push(pid), u && !u.fuera && (u.fuera = !u.fin, c.todos({ k: "fuera", pid }), revisa(c, now));
+  },
+  vista: (c, _p, now) => vista(c, now)
+};
+
+// shared/hoyos.ts
+var A = 0.42, G2 = 0.16, hoyo = (n2, par, tee, copa, f, guia, y = { tee: 0, copa: 0 }) => {
+  let sol = [], zonas = [], est = [];
+  f({
+    /** x, z al centro; w y l son medidas completas; `y` es la altura de arriba. */
+    piso: (x, z, w, l, y2 = 0, mat = "pasto", o = {}) => sol.push({ t: "caja", p: [x, y2 - 0.3, z], m: [w / 2, 0.3, l / 2], mat, ...o }),
+    muro(pts, y2 = 0) {
+      for (let i = 1; i < pts.length; i++) {
+        let [a, b] = pts[i - 1], [c, d] = pts[i], l = Math.hypot(c - a, d - b);
+        sol.push({ t: "caja", p: [(a + c) / 2, y2 + A / 2 - 0.1, (b + d) / 2], m: [G2, A / 2 + 0.1, l / 2 + G2], r: [Math.atan2(c - a, d - b), 0, 0], mat: "barda" });
+      }
+    },
+    pon: (s) => sol.push(s),
+    rampa(x, z, w, l, y0, y1, mat = "rampa") {
+      let h = y1 - y0, th = Math.atan2(h, l), L3 = Math.hypot(h, l);
+      sol.push({ t: "caja", p: [x, (y0 + y1) / 2 - 0.3 * Math.cos(th), z + 0.3 * Math.sin(th)], m: [w / 2, 0.3, L3 / 2], r: [0, -th, 0], mat });
+    },
+    zona: (z) => zonas.push(z),
+    est: (x, z, y2 = 0) => est.push([x, y2 + 0.55, z])
+  });
+  let x0 = 1e9, z0 = 1e9, x1 = -1e9, z1 = -1e9;
+  for (let s of sol) {
+    let r = Math.hypot(s.m[0], s.m[2]) * (s.mat === "pasto" ? 0.75 : 0.5);
+    x0 = Math.min(x0, s.p[0] - r), x1 = Math.max(x1, s.p[0] + r), z0 = Math.min(z0, s.p[2] - r), z1 = Math.max(z1, s.p[2] + r);
+  }
+  return { n: n2, par, tee: [tee[0], y.tee + 0.17, tee[1]], copa: [copa[0], y.copa, copa[1]], sol, zonas, est, guia: guia.map(([a, b, c = 0]) => [a, c, b]), fondo: Math.min(y.tee, y.copa) - 1.6, deco: [], caja: [x0, z0, x1, z1] };
+}, tubo = (x, z, r, h, mat, o = {}) => ({ t: "tubo", p: [x, h / 2, z], m: [r, h / 2, r], mat, ...o }), HOYOS = [
+  hoyo("Calentando la sart\xE9n", 2, [0, 1.2], [0, 13], (h) => {
+    h.piso(0, 7.5, 5, 15), h.muro([[-2.5, 0], [2.5, 0], [2.5, 15], [-2.5, 15], [-2.5, 0]]), h.pon(tubo(0, 6.5, 0.7, 0.8, "tope", { b: 1.15 })), h.pon(tubo(-1.5, 9.5, 0.45, 0.8, "tope", { b: 1.15 })), h.pon(tubo(1.5, 9.5, 0.45, 0.8, "tope", { b: 1.15 })), h.est(0, 8), h.est(-1.9, 5), h.est(1.9, 11);
+  }, [[0, 1.2], [1.6, 6.5], [0, 9.5], [0, 13]]),
+  hoyo("El codo", 2, [0, 1.2], [9.5, 11], (h) => {
+    h.piso(0, 6.5, 4, 13), h.piso(7, 11, 10, 4), h.muro([[-2, 0], [2, 0], [2, 9], [12, 9], [12, 13], [0.6, 13], [-2, 10.4], [-2, 0]]), h.pon({ t: "caja", p: [6, 0.2, 10.1], m: [0.25, 0.35, 1], mat: "bloque" }), h.piso(8.2, 12.2, 1.8, 1.3, 0.012, "arena", { freno: 5 }), h.est(-1.3, 6), h.est(4, 11.9), h.est(11.2, 9.8);
+  }, [[0, 1.2], [0, 10.6], [9.5, 11]]),
+  hoyo("Molino de viento", 3, [0, 1.2], [0, 18], (h) => {
+    h.piso(0, 10, 5, 20), h.muro([[-2.5, 0], [2.5, 0], [2.5, 20], [-2.5, 20], [-2.5, 0]]);
+    for (let k of [-1, 1]) h.pon({ t: "caja", p: [k * 1.57, 0.9, 9.5], m: [0.93, 0.9, 1.1], mat: "ladrillo" });
+    h.pon({ t: "caja", p: [0, 2.6, 9.5], m: [1.6, 1.2, 1.1], mat: "ladrillo" });
+    for (let f of [0, 0.25]) h.pon({ t: "caja", p: [0, 2.35, 8.15], m: [2.25, 0.3, 0.08], mov: { eje: 2, w: 1.25, f, o: [0, 2.35, 8.15] }, mat: "aspa" });
+    h.pon({ t: "caja", p: [-1.3, 0.25, 14.5], m: [0.9, 0.3, 0.2], r: [0.5, 0, 0], mat: "bloque" }), h.est(0, 9.5), h.est(1.9, 14.4), h.est(-1.9, 17.6);
+  }, [[0, 1.2], [0, 9.5], [0, 18]]),
+  hoyo("Clavado al vac\xEDo", 3, [0, 1.2], [0, 18.4], (h) => {
+    h.piso(0, 3, 4, 6), h.rampa(0, 7.5, 4, 3, 0, 1.1), h.muro([[-2, 6], [-2, 0], [2, 0], [2, 6]]), h.piso(0, 16.2, 6.4, 8.4), h.muro([[-3.2, 12.4], [-3.2, 20.4], [3.2, 20.4], [3.2, 12.4]]), h.pon(tubo(-1.7, 16.6, 0.5, 0.8, "tope", { b: 1.15 })), h.pon(tubo(1.7, 16.6, 0.5, 0.8, "tope", { b: 1.15 })), h.est(0, 10.6, 1.35), h.est(-2.5, 19.6), h.est(2.5, 14);
+  }, [[0, 1.2], [0, 18.4]]),
+  hoyo("Pinball", 3, [-3.2, 1.2], [0, 15.5], (h) => {
+    h.piso(0, 9, 9, 18), h.muro([[-4.5, 0], [4.5, 0], [4.5, 16], [2.5, 18], [-2.5, 18], [-4.5, 16], [-4.5, 0]]), h.muro([[-1.9, 0], [-1.9, 5]]);
+    for (let [x, z, r] of [[0, 8, 0.7], [-2.4, 10.4, 0.6], [2.4, 10.4, 0.6], [0, 12.6, 0.55], [3, 6.2, 0.5], [-3.2, 13.8, 0.4], [3.2, 13.8, 0.4]]) h.pon(tubo(x, z, r, 0.9, "tope", { b: 1.35 }));
+    h.pon({ t: "caja", p: [1.4, 0.25, 4.2], m: [1.5, 0.25, 0.16], mov: { eje: 1, w: 1.5, o: [1.4, 0.25, 4.2] }, mat: "aspa" }), h.est(2.9, 1.5), h.est(0, 10.3), h.est(-3.7, 16);
+  }, [[-3.2, 1.2], [-3, 7.4], [-1.2, 11.6], [0, 15.5]]),
+  hoyo("Carrusel", 3, [0, 1.2], [0, 18.6], (h) => {
+    h.piso(0, 3, 4, 6), h.muro([[-2, 6], [-2, 0], [2, 0], [2, 6]]), h.pon({ t: "tubo", p: [0, -0.3, 9.95], m: [3.9, 0.3, 3.9], mov: { eje: 1, w: 0.8 }, mat: "disco" }), h.pon({ t: "caja", p: [0, 0.25, 9.95], m: [2.6, 0.25, 0.2], mov: { eje: 1, w: 0.8, o: [0, 0.25, 9.95] }, mat: "aspa" }), h.piso(0, 17.2, 5, 6.7), h.muro([[-2.5, 14], [-2.5, 20.5], [2.5, 20.5], [2.5, 14]]), h.est(3, 9.95), h.est(-3, 9.95), h.est(0, 15.4);
+  }, [[0, 1.2], [0, 6], [2.9, 9.9], [0, 13.9], [0, 18.6]]),
+  hoyo("Ca\xF1er\xEDas", 3, [0, 1.2], [6, 14.5], (h) => {
+    h.piso(0, 5, 7, 10), h.muro([[-3.5, 0], [3.5, 0], [3.5, 10], [-3.5, 10], [-3.5, 0]]), h.piso(6, 13.5, 5.4, 6, 0), h.muro([[3.3, 10.5], [8.7, 10.5], [8.7, 16.5], [3.3, 16.5], [3.3, 10.5]]), h.piso(-4.6, 14, 4.6, 5.4, 0), h.muro([[-6.9, 11.3], [-2.3, 11.3], [-2.3, 16.7], [-6.9, 16.7], [-6.9, 11.3]]);
+    for (let x of [-2.4, 0, 2.4]) h.pon({ t: "tubo", p: [x, 0.62, 9.3], m: [0.62, 0.62, 0.62], r: [0, Math.PI / 2, 0], mat: "tuberia" });
+    let boca = (x, sal, d, v) => h.zona({ t: "tubo", p: [x, 0.3, 8.55], m: [0.42, 0.5, 0.2], sal, d, v });
+    boca(-2.4, [-4.6, 0.3, 12.1], [0.25, 0, 1], 5), boca(0, [8, 0.3, 11.2], [-0.2, 0, 1], 3.2), boca(2.4, [0, 0.3, 6.8], [-0.3, 0, -1], 5), h.zona({ t: "tubo", p: [-4.6, 0.3, 15.9], m: [0.55, 0.5, 0.35], sal: [4.2, 0.3, 14.5], d: [1, 0, 0], v: 3.6 }), h.pon({ t: "tubo", p: [-4.6, 0.62, 16.6], m: [0.62, 0.4, 0.62], r: [0, Math.PI / 2, 0], mat: "tuberia" });
+    for (let [x, z] of [[-1.2, 5.5], [1.2, 5.5]]) h.pon(tubo(x, z, 0.4, 0.8, "tope", { b: 1.1 }));
+    h.est(3, 3), h.est(-6.2, 14), h.est(8, 15.8);
+  }, [[0, 1.2], [0, 8.5], [8, 11.2], [6, 14.5]]),
+  hoyo("Barredoras", 3, [0, 1.2], [0, 21], (h) => {
+    h.piso(0, 11.5, 5, 23), h.muro([[-2.5, 0], [2.5, 0], [2.5, 23], [-2.5, 23], [-2.5, 0]]);
+    for (let i = 0; i < 3; i++) h.pon({ t: "caja", p: [0, 0.3, 6 + i * 4.4], m: [1.05, 0.32, 0.22], mov: { d: [1.3, 0, 0], T: 3.4 - i * 0.4, f: i * 0.33 }, mat: "aspa" });
+    h.zona({ t: "turbo", p: [0, 0.3, 2.9], m: [0.7, 0.5, 0.7], d: [0, 0, 1] }), h.piso(0, 18.6, 2.2, 1, 0.012, "arena", { freno: 5 }), h.est(-2, 8.2), h.est(2, 12.6), h.est(0, 17);
+  }, [[0, 1.2], [0, 21]]),
+  hoyo("La monta\xF1a", 4, [0, 1.2], [6.6, 4], (h) => {
+    h.piso(0, 3, 4, 6), h.rampa(0, 8, 4, 4, 0, 1.4), h.piso(0, 12, 4, 4, 1.4), h.muro([[-2, 6], [-2, 0], [2, 0], [2, 6]]), h.muro([[2, 10], [2, 10.05]], 1.4), h.muro([[-2, 10], [-2, 14], [6.6, 14], [8.6, 12], [8.6, 10]], 1.4), h.piso(5.3, 12, 6.6, 4, 1.4), h.muro([[2, 10], [4.6, 10]], 1.4), h.rampa(6.6, 8.6, 4, 2.8, 2.3, 1.4), h.piso(6.6, 4.3, 4, 5.8, 2.3), h.muro([[4.6, 7.2], [4.6, 1.4], [8.6, 1.4], [8.6, 7.2]], 2.3);
+    for (let x of [-2, 2]) h.pon({ t: "caja", p: [x, 0.85, 8], m: [G2, 0.4, 2.12], r: [0, -Math.atan2(1.4, 4), 0], mat: "barda" });
+    for (let x of [4.6, 8.6]) h.pon({ t: "caja", p: [x, 2, 8.6], m: [G2, 0.4, 1.5], r: [0, Math.atan2(0.9, 2.8), 0], mat: "barda" });
+    h.pon({ ...tubo(3.4, 12, 0.55, 0.8, "tope", { b: 1.15 }), p: [3.4, 1.8, 12] }), h.est(-1.4, 13.3, 1.4), h.est(5, 11, 1.4), h.est(5.2, 2.2, 2.3);
+  }, [[0, 1.2], [0, 6], [0, 10, 1.4], [0, 12, 1.4], [6.6, 12, 1.4], [6.6, 10, 1.4], [6.6, 7.2, 2.3], [6.6, 4, 2.3]], { tee: 0, copa: 2.3 })
+], falta = (H, x, z, y = 0) => {
+  let d = porGuia(H, x, z, y);
+  for (let q of H.zonas) if (q.t === "tubo") {
+    let a = Math.hypot(x - q.p[0], z - q.p[2]);
+    a < 6 && (d = Math.min(d, a + 1 + porGuia(H, q.sal[0], q.sal[2], q.sal[1])));
+  }
+  return d;
+}, porGuia = (H, x, z, y) => {
+  let g2 = H.guia, mejor = 1e9;
+  for (let i = 1; i < g2.length; i++) {
+    let [ax, ay, az] = g2[i - 1], [bx, by, bz] = g2[i], dx = bx - ax, dz = bz - az, l2 = dx * dx + dz * dz, u = Math.max(0, Math.min(1, ((x - ax) * dx + (z - az) * dz) / l2)), r = Math.hypot(x - ax - dx * u, z - az - dz * u) * 1.05 + Math.sqrt(l2) * (1 - u) + Math.max(0, Math.abs(y - ay - (by - ay) * u) - 0.4) * 12;
+    for (let j = i + 1; j < g2.length; j++) r += Math.hypot(g2[j][0] - g2[j - 1][0], g2[j][2] - g2[j - 1][2]);
+    mejor = Math.min(mejor, r);
+  }
+  return Math.min(mejor, Math.abs(y - H.copa[1]) < 0.5 && Math.hypot(x - H.copa[0], z - H.copa[2]) < 2.5 ? Math.hypot(x - H.copa[0], z - H.copa[2]) : 1e9);
+}, hacia = (a, f) => [Math.sin(a) * f, 0, Math.cos(a) * f];
+
+// server/games/golf.ts
+var TOPE = 8, L2 = HOYOS.map((h) => armar(h.sol)), arranca2 = (c, now, espera) => {
+  let s = c.s, H = HOYOS[s.hoyos[s.h]];
+  s.fase = "juega", s.t0 = now + espera, s.hasta = s.t0 + 8e4, s.orden = [], s.tabla = [], s.b = Object.fromEntries(c.jug.map((j) => [j.pid, { p: [...H.tee], n: 0, est: 0, mov: 0, dentro: !1, fin: s.salio.includes(j.pid), fuera: s.salio.includes(j.pid), bT: s.t0 + 600 + Math.random() * 3500, bK: 0, bM: 1e9, bV: [0, 0, 1], ult: null, extra: 0 }]));
+}, vista2 = (c, now) => {
+  let s = c.s;
+  return { k: "hoyo", id: s.hoyos[s.h], pares: s.hoyos.map((i) => HOYOS[i].par), h: s.h, n: s.hoyos.length, fase: s.fase, falta: s.t0 - now, resta: s.hasta - now, pts: s.pts, total: s.total, tarjeta: s.tarjeta, tabla: s.tabla, b: Object.fromEntries(Object.entries(s.b).map(([k, b]) => [k, { p: b.p, n: b.n, est: b.est, dentro: b.dentro, fin: b.fin, fuera: b.fuera, tiro: b.mov > now ? b.ult : null }])) };
+}, tira2 = (c, pid, v, t, now) => {
+  let s = c.s, i = s.hoyos[s.h], b = s.b[pid], r = simula(HOYOS[i], L2[i], b.p, v, t, b.est), de = b.p;
+  b.n++, b.ult = { de, v, t }, r.agua ? b.n++ : b.p = [r.x, r.y, r.z], r.dentro ? (b.dentro = b.fin = !0, s.orden.push(pid), s.orden.length === 1 && (b.extra = 10)) : b.n >= TOPE && (b.fin = !0), b.est = r.est, b.mov = s.t0 + r.t * 1e3 + (r.agua ? 700 : 0), b.bT = b.mov + 500 + Math.random() * 1800, b.bK = 0, b.bM = 1e9, c.todos({ k: "tiro", pid, de, v, t, p: b.p, n: b.n, dentro: r.dentro, agua: r.agua, est: b.est, fin: b.fin, dur: r.t - t, primero: b.extra > 0 }), revisa2(c, now);
+}, revisa2 = (c, now) => {
+  let s = c.s;
+  if (s.fase !== "juega") return;
+  let v = c.jug.filter((j) => !s.b[j.pid].fin), ult = Math.max(now, ...Object.values(s.b).map((b) => b.mov)), h = s.hasta;
+  v.length ? v.every((j) => j.bot) && (h = Math.min(h, ult + 9e3)) : h = ult + 1300, h < s.hasta && (s.hasta = h, c.todos({ k: "resta", ms: h - now }));
+}, puntos = (par, n2, dentro2) => dentro2 ? n2 === 1 ? 150 : Math.max(10, 60 + (par - n2) * 20) : 0, cierra4 = (c, now) => {
+  let s = c.s, H = HOYOS[s.hoyos[s.h]];
+  s.tabla = c.jug.map((j) => {
+    let b = s.b[j.pid], est = 0;
+    for (let k = 0; k < 3; k++) b.est & 1 << k && est++;
+    let g2 = b.fuera ? 0 : puntos(H.par, b.n, b.dentro) + est * 15 + b.extra, n2 = b.dentro ? b.n : TOPE;
+    return s.pts[j.pid] += g2, s.total[j.pid] += n2, s.tarjeta[j.pid].push(b.dentro ? b.n : 0), { pid: j.pid, g: g2, n: b.dentro ? b.n : 0, est, extra: b.extra };
+  }).sort((a, b) => b.g - a.g), s.fase = "tabla", s.hasta = now + 6e3, c.todos({ k: "tabla", tabla: s.tabla, pts: s.pts, total: s.total, tarjeta: s.tarjeta, resta: 6e3, ultima: s.h === s.hoyos.length - 1 });
+}, golf = {
+  crear(jug, op, now) {
+    let n2 = [3, 6, 9].includes(+op.n) ? +op.n : 6, ceros = () => Object.fromEntries(jug.map((j) => [j.pid, 0])), s = { hoyos: n2 === 9 ? HOYOS.map((_, i) => i) : [0, ...baraja(HOYOS.map((_, i) => i).slice(1)).slice(0, n2 - 1)].sort((a, b) => a - b), h: 0, pts: ceros(), total: ceros(), tarjeta: Object.fromEntries(jug.map((j) => [j.pid, []])), salio: [] };
+    return arranca2({ s, jug }, now, 5500), s;
+  },
+  msg(c, pid, m, now) {
+    let s = c.s, b = s.b[pid];
+    if (m.k !== "tiro" || !b || b.fin || s.fase !== "juega" || m.h !== s.h || now < s.t0 - 300 || now < b.mov - 400) return;
+    let a = +m.a, f = +m.f, t = +m.t, T3 = (now - s.t0) / 1e3;
+    [a, f, t].every(Number.isFinite) && tira2(c, pid, hacia(a, Math.max(0.6, Math.min(17, f))), Math.max(0, Math.min(T3 + 0.3, Math.max(T3 - 2, t))), now);
+  },
+  tick(c, now) {
+    let s = c.s;
+    if (s.fase === "fin") return;
+    if (s.fase === "tabla") {
+      if (now < s.hasta) return;
+      if (s.h + 1 >= s.hoyos.length) {
+        s.fase = "fin";
+        let l = [...c.jug].sort((a, b) => s.pts[b.pid] - s.pts[a.pid]);
+        return c.fin(l.map((j) => {
+          let pos = 1 + l.filter((q) => s.pts[q.pid] > s.pts[j.pid]).length;
+          return { pid: j.pid, pos, pts: s.pts[j.pid], gano: pos === 1 && s.pts[j.pid] > 0, mejor: s.pts[j.pid] };
+        }));
+      }
+      return s.h++, arranca2(c, now, 4200), c.todos(vista2(c, now));
+    }
+    if (now > s.hasta) return cierra4(c, now);
+    let cuota = 5, i = s.hoyos[s.h], H = HOYOS[i];
+    for (let j of c.jug) {
+      let b = s.b[j.pid];
+      if (!j.bot || b.fin || now < b.bT) continue;
+      let K = [0, 7, 16, 36][j.bot], t = (b.bT + 1200 - s.t0) / 1e3;
+      for (; b.bK < K && cuota > 0; ) {
+        cuota--, b.bK++;
+        let an = Math.random() < 0.4 ? Math.atan2(H.copa[0] - b.p[0], H.copa[2] - b.p[2]) + (Math.random() - 0.5) * 0.5 : Math.random() * 6.283, v = hacia(an, 1.5 + Math.random() * 15), r = simula(H, L2[i], b.p, v, t, b.est), d = r.dentro ? -1 : r.agua ? 60 : falta(H, r.x, r.z, r.y);
+        d < b.bM && (b.bM = d, b.bV = v);
+      }
+      if (b.bK >= K && now >= b.bT + 1200) {
+        let e2 = [0, 0.07, 0.03, 8e-3][j.bot] * (Math.random() * 2 - 1), a = Math.atan2(b.bV[0], b.bV[2]) + e2;
+        tira2(c, j.pid, hacia(a, Math.hypot(b.bV[0], b.bV[2]) * (1 + e2)), t, now);
+      }
+    }
+  },
+  sale(c, pid, now) {
+    let s = c.s, b = s.b[pid];
+    s.salio.push(pid), b && !b.fin && (b.fin = b.fuera = !0, c.todos({ k: "fuera", pid }), revisa2(c, now));
+  },
+  vista: (c, _p, now) => vista2(c, now)
+};
+
+// shared/palabras-dibujo.ts
+var D = "airplane=avi\xF3n|aeroplano;alarm clock=despertador;ambulance=ambulancia;angel=\xE1ngel;ant=hormiga;anvil=yunque;apple=manzana;axe=hacha;backpack=mochila;banana=pl\xE1tano|banana;barn=granero;baseball bat=bate;basket=canasta|cesta;basketball=bal\xF3n de basquetbol|basquetbol|baloncesto|pelota de basquetbol;bat=murci\xE9lago;bathtub=tina|ba\xF1era;bear=oso;beard=barba;bed=cama;bee=abeja;bicycle=bicicleta|bici;binoculars=binoculares|prism\xE1ticos;bird=p\xE1jaro|ave;birthday cake=pastel|pastel de cumplea\xF1os|torta|tarta;book=libro;bowtie=mo\xF1o|corbat\xEDn|pajarita;brain=cerebro;bread=pan;bridge=puente;broccoli=br\xF3coli;broom=escoba;bucket=cubeta|balde|cubo;bus=autob\xFAs|cami\xF3n|bus;butterfly=mariposa;cactus=cactus|nopal;calculator=calculadora;calendar=calendario;camel=camello;camera=c\xE1mara;campfire=fogata|hoguera;candle=vela;cannon=ca\xF1\xF3n;car=coche|carro|auto|autom\xF3vil;carrot=zanahoria;castle=castillo;cat=gato;cell phone=celular|tel\xE9fono|m\xF3vil;chair=silla;chandelier=candelabro|candil;church=iglesia;clock=reloj;cloud=nube;coffee cup=caf\xE9|taza de caf\xE9|taza;compass=br\xFAjula;computer=computadora|ordenador;cookie=galleta;cow=vaca;crab=cangrejo;crocodile=cocodrilo;crown=corona;cruise ship=crucero|barco;diamond=diamante;dog=perro;dolphin=delf\xEDn;donut=dona|rosquilla;door=puerta;dragon=drag\xF3n;drill=taladro;drums=bater\xEDa|tambores;duck=pato;dumbbell=mancuerna|pesa;ear=oreja;elephant=elefante;envelope=sobre|carta;eye=ojo;eyeglasses=lentes|gafas|anteojos;face=cara|rostro;fan=ventilador;feather=pluma;fence=cerca|valla;fire hydrant=hidrante;fireplace=chimenea;firetruck=cami\xF3n de bomberos|bomberos;fish=pez|pescado;flamingo=flamenco|flamingo;flashlight=linterna;flip flops=chanclas|sandalias;flower=flor;flying saucer=ovni|platillo volador;foot=pie;fork=tenedor;frog=rana;frying pan=sart\xE9n;giraffe=jirafa;grapes=uvas;guitar=guitarra;hamburger=hamburguesa;hammer=martillo;hand=mano;harp=arpa;hat=sombrero;headphones=aud\xEDfonos|auriculares;hedgehog=erizo;helicopter=helic\xF3ptero;helmet=casco;horse=caballo;hospital=hospital;hot air balloon=globo aerost\xE1tico|globo;hot dog=hot dog|perro caliente;hourglass=reloj de arena;house=casa;house plant=maceta|planta;hurricane=hurac\xE1n;ice cream=helado|nieve;jacket=chamarra|chaqueta;kangaroo=canguro;key=llave;knife=cuchillo;ladder=escalera;lantern=farol;laptop=laptop|port\xE1til;leaf=hoja;light bulb=foco|bombilla;lighthouse=faro;lightning=rayo|rel\xE1mpago;lion=le\xF3n;lipstick=l\xE1piz labial|labial;lobster=langosta;lollipop=paleta|paleta de dulce;mailbox=buz\xF3n;map=mapa;megaphone=meg\xE1fono;mermaid=sirena;microphone=micr\xF3fono;microwave=microondas;monkey=mono|chango;moon=luna;mosquito=mosquito|mosco;motorbike=moto|motocicleta;mountain=monta\xF1a;mouse=rat\xF3n;moustache=bigote;mouth=boca;mug=tarro;mushroom=hongo|seta;necklace=collar;nose=nariz;octopus=pulpo;onion=cebolla;owl=b\xFAho|lechuza|tecolote;paintbrush=pincel|brocha;palm tree=palmera|palma;panda=panda|oso panda;pants=pantal\xF3n|pantalones;paper clip=clip;parachute=paraca\xEDdas;parrot=perico|loro;peanut=cacahuate|cacahuete|man\xED;pear=pera;pencil=l\xE1piz;penguin=ping\xFCino;piano=piano;pig=cerdo|puerco|cochino;pillow=almohada;pineapple=pi\xF1a;pizza=pizza;police car=patrulla;popsicle=paleta de hielo;potato=papa|patata;rabbit=conejo;raccoon=mapache;radio=radio;rain=lluvia;rainbow=arco\xEDris;rake=rastrillo;rhinoceros=rinoceronte;roller coaster=monta\xF1a rusa;rollerskates=patines;sailboat=velero|barco de vela;sandwich=s\xE1ndwich;saw=serrucho|sierra;saxophone=saxof\xF3n;scissors=tijeras;scorpion=escorpi\xF3n|alacr\xE1n;screwdriver=desarmador|destornillador;sea turtle=tortuga;shark=tibur\xF3n;sheep=oveja|borrego;shoe=zapato;shovel=pala;skateboard=patineta;skull=calavera|cr\xE1neo;skyscraper=rascacielos|edificio;snail=caracol;snake=serpiente|v\xEDbora;snowflake=copo de nieve;snowman=mu\xF1eco de nieve;soccer ball=bal\xF3n|bal\xF3n de futbol|pelota;sock=calcet\xEDn;spider=ara\xF1a;spoon=cuchara;squirrel=ardilla;stairs=escalones|escaleras;star=estrella;stethoscope=estetoscopio;stop sign=alto|se\xF1al de alto|stop;strawberry=fresa;submarine=submarino;suitcase=maleta;sun=sol;swan=cisne;sword=espada;syringe=jeringa;t-shirt=playera|camiseta;table=mesa;teapot=tetera;teddy-bear=oso de peluche|osito|peluche;television=televisi\xF3n|tele|televisor;tennis racquet=raqueta;tent=tienda de campa\xF1a|casa de campa\xF1a;The Eiffel Tower=torre eiffel;tiger=tigre;toaster=tostador|tostadora;toilet=excusado|inodoro|escusado;tooth=diente|muela;toothbrush=cepillo de dientes;tornado=tornado|remolino;tractor=tractor;traffic light=sem\xE1foro;train=tren;tree=\xE1rbol;trumpet=trompeta;umbrella=paraguas|sombrilla;vase=florero|jarr\xF3n;violin=viol\xEDn;washing machine=lavadora;watermelon=sand\xEDa;whale=ballena;wheel=rueda|llanta;windmill=molino|molino de viento;wine bottle=botella;wine glass=copa;wristwatch=reloj de pulsera;zebra=cebra", DIBUJOS = D.split(";").map((x) => {
+  let [en, es] = x.split("="), [n2, ...a] = es.split("|");
+  return { en, n: n2, a };
+}), EXTRAS = "taco|tacos;tamal;pi\xF1ata;mariachi;lucha libre|luchador;vampiro;fantasma;bruja;pirata;ninja;robot;astronauta;extraterrestre|alien;cohete;planeta;volc\xE1n;isla;desierto;cascada;playa;bosque;f\xFAtbol|futbol;boxeo;nataci\xF3n;karaoke;concierto;cine|pel\xEDcula;videojuego;selfie;wifi;contrase\xF1a;superh\xE9roe;princesa;rey;payaso;mago;doctor|m\xE9dico;bombero;chef|cocinero;maestra|profesora;polic\xEDa;ladr\xF3n;boda;cumplea\xF1os;navidad;halloween;d\xEDa de muertos;pir\xE1mide;estatua de la libertad;dinosaurio;unicornio;gorila;koala;pavo real;medusa;foca;hipop\xF3tamo;gallina;gusano;pulga;esqueleto;coraz\xF3n;huella;sombra;espejo;puente colgante;elevador;escalera el\xE9ctrica;sem\xE1foro;tesoro;mapa del tesoro;ancla;br\xFAjula;telescopio;microscopio;im\xE1n;bomba;ajedrez;dado|dados;carta|cartas;rompecabezas;columpio;resbaladilla|tobog\xE1n;papalote|cometa;yoyo;trompo;canicas;burbujas;chicle;palomitas;sushi;espagueti;huevo frito|huevo;aguacate;elote;chile;lim\xF3n;queso;salchicha;sopa;hielo;chocolate;malteada;siesta;pesadilla;dormir;bailar;llorar;estornudar;pescar;saltar la cuerda;tropezar;dieta;resfriado;ascensor;eclipse;terremoto;inundaci\xF3n;invierno;primavera;luna llena;estrella fugaz;arena movediza;caja fuerte;banco;gasolinera;aeropuerto;biblioteca;circo;zool\xF3gico;cementerio;casa embrujada;casa del \xE1rbol;alfombra m\xE1gica;l\xE1mpara m\xE1gica;varita m\xE1gica;bola de cristal;caballo de Troya;hombre lobo;zombi|zombie;momia;dentista;peluquero;cartero;astillero;buzo;surfista;equilibrista;ventr\xEDlocuo;espantap\xE1jaros;reno;colibr\xED;ajolote;chapul\xEDn|saltamontes;alebrije;nopal;sarape;trajinera;metro;taxi;gr\xFAa;excavadora;globo terr\xE1queo;enchufe;control remoto;pila|bater\xEDa;candado;calcetines rotos;pa\xF1al;chup\xF3n;biber\xF3n;carriola;anillo;corbata;cintur\xF3n;botas;bufanda;guantes;traje de ba\xF1o".split(";").map((x) => {
+  let [n2, ...a] = x.split("|");
+  return { n: n2, a };
+}), llano = (s) => s.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[^a-z0-9 ]/g, " ").replace(/\s+/g, " ").trim();
+
+// server/ojo.ts
+var import_node_fs2 = __toESM(require("node:fs")), import_node_path2 = __toESM(require("node:path")), import_node_zlib2 = __toESM(require("node:zlib")), N = 14, O = 4, D2 = null, datos = () => {
+  if (D2) return D2;
+  let f = [import_node_path2.default.join(process.cwd(), "data/garabatos.json.gz"), import_node_path2.default.join(__dirname, "../data/garabatos.json.gz")].find((p) => import_node_fs2.default.existsSync(p)), j = JSON.parse(import_node_zlib2.default.gunzipSync(import_node_fs2.default.readFileSync(f)).toString()), b = (s) => {
+    let x = Buffer.from(s, "base64");
+    return x.buffer.slice(x.byteOffset, x.byteOffset + x.length);
+  };
+  return D2 = { h: j.h, W1: new Int8Array(b(j.w1)), s1: new Float32Array(b(j.s1)), b1: new Float32Array(b(j.b1)), W2: new Int8Array(b(j.w2)), s2: new Float32Array(b(j.s2)), b2: new Float32Array(b(j.b2)), m: j.m };
+}, rasgos = (d) => {
+  let x0 = 1e9, x1 = -1e9, y0 = 1e9, y1 = -1e9;
+  for (let s of d) for (let i = 0; i < s.length; i += 2)
+    x0 = Math.min(x0, s[i]), x1 = Math.max(x1, s[i]), y0 = Math.min(y0, s[i + 1]), y1 = Math.max(y1, s[i + 1]);
+  let k = (N - 2) / Math.max(x1 - x0, y1 - y0, 1e-6), ox = N / 2 - (x0 + x1) / 2 * k, oy = N / 2 - (y0 + y1) / 2 * k, g2 = new Float32Array(O * N * N);
+  for (let s of d) for (let i = 2; i < s.length; i += 2) {
+    let X = s[i - 2] * k + ox, Y = s[i - 1] * k + oy, dx = s[i] * k + ox - X, dy = s[i + 1] * k + oy - Y, L3 = Math.hypot(dx, dy);
+    if (!L3) continue;
+    let n2 = Math.max(1, Math.ceil(L3 / 0.35)), w = L3 / n2, a = (Math.atan2(dy, dx) / Math.PI * O % O + O) % O, a0 = Math.floor(a), fa = a - a0;
+    for (let q = 0; q < n2; q++) {
+      let px = X + dx * (q + 0.5) / n2 - 0.5, py = Y + dy * (q + 0.5) / n2 - 0.5, fx = Math.floor(px), fy = Math.floor(py), ux = px - fx, uy = py - fy;
+      for (let e2 = 0; e2 < 8; e2++) {
+        let x = fx + (e2 & 1), y = fy + (e2 >> 1 & 1);
+        x < 0 || x >= N || y < 0 || y >= N || (g2[(a0 + (e2 >> 2)) % O * N * N + y * N + x] += w * (e2 & 1 ? ux : 1 - ux) * (e2 & 2 ? uy : 1 - uy) * (e2 & 4 ? fa : 1 - fa));
+      }
+    }
+  }
+  let t = 0;
+  for (let i = 0; i < g2.length; i++)
+    g2[i] = Math.min(1.5, g2[i]), t += g2[i] * g2[i];
+  t = Math.sqrt(t) + 1e-6;
+  for (let i = 0; i < g2.length; i++) g2[i] = g2[i] / t * 10;
+  return g2;
+}, mira = (d) => {
+  let { h, W1, s1, b1, W2, s2, b2 } = datos(), x = rasgos(d), n2 = x.length, m = b2.length, a = new Float32Array(h), o = new Float32Array(m);
+  for (let i = 0; i < h; i++) {
+    let v = 0;
+    for (let j = 0; j < n2; j++) v += x[j] * W1[i * n2 + j];
+    a[i] = Math.max(0, v * s1[i] + b1[i]);
+  }
+  for (let i = 0; i < m; i++) {
+    let v = 0;
+    for (let j = 0; j < h; j++) v += a[j] * W2[i * h + j];
+    o[i] = v * s2[i] + b2[i];
+  }
+  return o;
+};
+
+// server/games/garabato.ts
+var CASA = "casa", LETRA = /[a-zñáéíóúü]/i, COLORES = ["#1d1b26", "#2456d6", "#d1344b", "#137a4a", "#7a35c9", "#b8560f"], mascara = (s) => s.pal ? [...s.pal.n].map((x, i) => LETRA.test(x) ? s.ve.includes(i) ? x : "_" : x).join("") : "", quien = (s) => s.turnos[s.i], pub4 = (s, now) => ({ k: "estado", i: s.i, n: s.turnos.length, de: quien(s), fase: s.fase, resta: s.hasta - now, dur: s.dur, mas: mascara(s), ya: s.ya, pts: s.pts, casa: s.casa, pal: s.fase === "muestra" ? s.pal?.n : void 0 }), avisa = (c, now) => {
+  let s = c.s;
+  c.todos(pub4(s, now)), s.fase === "elige" && c.a(quien(s), { k: "ops", l: s.ops.map((o) => o.n) }), s.fase === "dibuja" && c.a(quien(s), { k: "palabra", p: s.pal.n });
+}, saca = (s, conBots) => {
+  let l = [];
+  for (; l.length < 3; ) {
+    let deExtra = !conBots && !s.casa && Math.random() < 0.4, i = Math.floor(Math.random() * (deExtra ? EXTRAS : DIBUJOS).length), x = (deExtra ? EXTRAS : DIBUJOS)[i], q = { n: x.n, a: x.a, i: deExtra ? -1 : i };
+    !s.usadas.includes(q.n) && !l.some((o) => o.n === q.n) && l.push(q);
+  }
+  return l;
+}, turno = (c, now) => {
+  let s = c.s;
+  for (; s.i < s.turnos.length && !s.casa && !c.jug.some((j) => j.pid === quien(s) && (j.bot || j.ok)); ) s.i++;
+  if (s.i >= s.turnos.length)
+    return s.fase = "fin", c.todos(pub4({ ...s, i: s.turnos.length - 1 }, now)), c.fin(puestos(c.jug.map((j) => ({ pid: j.pid, pts: s.pts[j.pid] }))).map((p) => ({ ...p, mejor: p.pts })));
+  s.tr = [], s.np = 0, s.ya = {}, s.ve = [], s.plan = [], s.dichas = [], s.pal = null, s.aciertos = 0, s.ops = saca(s, c.jug.some((j) => j.bot));
+  let b = c.jug.find((j) => j.pid === quien(s))?.bot;
+  s.fase = "elige", s.hasta = now + (s.casa ? 900 : b ? 2600 : 12e3), (s.casa || b) && (s.ops = s.ops.filter((o) => o.i >= 0).slice(0, 1)), avisa(c, now);
+}, empieza = (c, k, now) => {
+  let s = c.s, seg = s.dur;
+  s.pal = s.ops[k] ?? s.ops[0], s.usadas.push(s.pal.n), s.fase = "dibuja", s.hasta = now + seg;
+  let b = c.jug.find((j) => j.pid === quien(s))?.bot;
+  if (s.casa || b) {
+    let d = azar(datos().m[s.pal.i]), col = azar(COLORES), tot2 = d.reduce((n2, t2) => n2 + t2.length / 2 + 5, 0), paso2 = Math.min(150, seg * 0.55 / tot2), t = now + 900, y1 = 0, x1 = 0;
+    for (let q of d) for (let i = 0; i < q.length; i += 2)
+      x1 = Math.max(x1, q[i]), y1 = Math.max(y1, q[i + 1]);
+    let e2 = 2.35, ox = 500 - x1 * e2 / 2, oy = 350 - y1 * e2 / 2;
+    d.forEach((q, j) => {
+      for (let i = 0; i < q.length; i += 2)
+        s.plan.push({ t, k: i ? 1 : 0, x: Math.round(ox + q[i] * e2), y: Math.round(oy + q[i + 1] * e2), c: col }), t += paso2;
+      t += paso2 * 5 + (j ? 0 : 60);
+    });
+  }
+  for (let j of c.jug) j.bot && (s.bot[j.pid] = now + seg * [0, 0.4, 0.3, 0.2][j.bot] * (0.8 + Math.random() * 0.5) + (b ? 5e3 : 0));
+  c.todos({ k: "limpia" }), avisa(c, now);
+}, muestra = (c, now) => {
+  let s = c.s;
+  s.fase = "muestra", s.hasta = now + 5200;
+  let d = quien(s), otros = c.jug.filter((j) => j.pid !== d && (j.bot || j.ok)).length;
+  if (!s.casa && s.aciertos && otros) {
+    let g2 = Math.round(280 * s.aciertos / otros / 10) * 10;
+    s.ya[d] = g2, s.pts[d] += g2;
+  }
+  avisa(c, now);
+}, lejos = (a, b) => {
+  let p = Array.from({ length: b.length + 1 }, (_, i) => i);
+  for (let i = 1; i <= a.length; i++) {
+    let q = [i];
+    for (let j = 1; j <= b.length; j++) q[j] = Math.min(p[j] + 1, q[j - 1] + 1, p[j - 1] + +(a[i - 1] !== b[j - 1]));
+    p = q;
+  }
+  return p[b.length];
+}, sinArt2 = (x) => x.replace(/^(un|una|unos|unas|el|la|los|las) /, ""), dice = (c, pid, txt, now) => {
+  let s = c.s;
+  if (s.fase !== "dibuja" || !s.pal || pid === quien(s) || s.ya[pid] !== void 0 || !c.jug.some((j) => j.pid === pid)) return;
+  let t = sinArt2(llano(txt)), l = [s.pal.n, ...s.pal.a].map(llano);
+  if (!t) return;
+  if (l.some((x) => x === t || x.replace(/ /g, "") === t.replace(/ /g, "") || x.length > 4 && (x + "s" === t || x + "es" === t || x === t + "s"))) {
+    let g2 = Math.round((100 + 300 * Math.max(0, s.hasta - now) / s.dur) / 10) * 10 + (s.aciertos ? 0 : 50);
+    s.aciertos++, s.ya[pid] = g2, s.pts[pid] += g2, c.todos({ k: "bien", pid, g: g2, pts: s.pts, ya: s.ya }), c.a(pid, { k: "palabra", p: s.pal.n }), c.jug.every((j) => j.pid === quien(s) || s.ya[j.pid] !== void 0 || !j.bot && !j.ok) && (s.hasta = Math.min(s.hasta, now + 900), c.todos({ k: "resta", ms: s.hasta - now }));
+    return;
+  }
+  let cerca2 = l.some((x) => x.length > 3 && lejos(x, t) <= (x.length > 7 ? 2 : 1));
+  s.dichas.push(t), c.todos({ k: "dijo", pid, t: txt, ...cerca2 ? { cerca: !0 } : {} });
+}, entero = (x, a, b) => Math.max(a, Math.min(b, Math.round(+x) || 0)), garabato = {
+  crear(jug, op, now) {
+    datos();
+    let solo = jug.length === 1, n2 = [1, 2, 3].includes(+op.n) ? +op.n : 2, seg = [45, 60, 80].includes(+op.seg) ? +op.seg : 60, s = { turnos: solo ? Array(8).fill(CASA) : Array.from({ length: n2 }, () => baraja(jug.map((j) => j.pid))).flat(), i: 0, dur: (solo ? 40 : seg) * 1e3, pts: Object.fromEntries(jug.map((j) => [j.pid, 0])), usadas: [], bot: {}, casa: solo, solo, ult: 0, tr: [], np: 0, ya: {}, ve: [], plan: [], dichas: [], pal: null, aciertos: 0, fase: "elige", hasta: now + 3200, ops: [] };
+    return s.i = -1, s;
+  },
+  msg(c, pid, m, now) {
+    let s = c.s, mio = quien(s) === pid;
+    if (m.k === "a") return dice(c, pid, String(m.t ?? "").replace(new RegExp("\\p{C}", "gu"), "").trim().slice(0, 40), now);
+    if (mio) {
+      if (m.k === "elige" && s.fase === "elige" && s.ops[m.i]) return empieza(c, m.i, now);
+      if (s.fase === "dibuja") {
+        if (m.k === "t" && Array.isArray(m.p) && m.p.length >= 2 && m.p.length <= 160 && m.p.length % 2 === 0 && s.np < 9e3) {
+          let p = m.p.map((x, i) => entero(x, -20, i % 2 ? 720 : 1020)), c0 = /^#[0-9a-f]{6}$/i.test(m.c) ? m.c : "#1d1b26", w = entero(m.w, 2, 60);
+          return s.np += p.length / 2, m.r ? s.tr.push({ c: c0, w, p: p.slice(0, 2), r: 1 }) : m.n || !s.tr.length || s.tr[s.tr.length - 1].r ? s.tr.push({ c: c0, w, p }) : s.tr[s.tr.length - 1].p.push(...p), c.todos({ k: "t", de: pid, n: m.n || m.r ? 1 : 0, r: m.r ? 1 : 0, c: c0, w, p });
+        }
+        if (m.k === "borra")
+          return s.tr = [], s.np = 0, c.todos({ k: "limpia", de: pid });
+        if (m.k === "atras")
+          return s.tr.pop(), c.todos({ k: "atras", de: pid });
+      }
+    }
+  },
+  tick(c, now) {
+    let s = c.s;
+    if (s.fase === "fin") return;
+    if (now >= s.hasta)
+      return s.fase === "elige" && s.i >= 0 ? empieza(c, Math.floor(Math.random() * s.ops.length), now) : s.fase === "dibuja" ? muestra(c, now) : (s.i++, turno(c, now));
+    if (s.fase !== "dibuja") return;
+    if (s.plan.length && now - s.ult > 90) {
+      s.ult = now;
+      let ac = [], n2 = 0, col = "", suelta2 = () => {
+        ac.length && c.todos({ k: "t", de: quien(s), n: n2, r: 0, c: col, w: 9, p: ac }), ac = [];
+      };
+      for (; s.plan.length && s.plan[0].t <= now; ) {
+        let q = s.plan.shift();
+        col = q.c, q.k ? (ac.length || (n2 = 0), s.tr[s.tr.length - 1].p.push(q.x, q.y), ac.push(q.x, q.y)) : (suelta2(), n2 = 1, s.tr.push({ c: q.c, w: 9, p: [q.x, q.y] }), ac = [q.x, q.y]);
+      }
+      suelta2();
+    }
+    let u = 1 - (s.hasta - now) / s.dur, letras = [...s.pal.n].map((x, i) => LETRA.test(x) ? i : -1).filter((i) => i >= 0), tope = letras.length < 4 ? 1 : letras.length > 8 ? 3 : 2, toca2 = u > 0.82 ? 3 : u > 0.65 ? 2 : u > 0.45 ? 1 : 0;
+    s.ve.length < Math.min(tope, toca2) && (s.ve.push(azar(letras.filter((i) => !s.ve.includes(i)))), c.todos({ k: "pista", mas: mascara(s) }));
+    for (let j of c.jug) {
+      if (!j.bot || j.pid === quien(s) || s.ya[j.pid] !== void 0 || now < s.bot[j.pid]) continue;
+      s.bot[j.pid] = now + [0, 9e3, 6200, 4200][j.bot] * (0.7 + Math.random() * 0.7);
+      let d = s.tr.filter((t) => !t.r && t.c !== "#ffffff" && t.p.length >= 4).map((t) => t.p);
+      if (!d.length || d.reduce((n2, t) => n2 + t.length, 0) < 16) break;
+      let o = mira(d), mas = mascara(s), l = DIBUJOS.map((x, i) => ({ x, v: o[i] })).filter(({ x }) => x.n.length === mas.length && !s.dichas.includes(sinArt2(llano(x.n))) && [...x.n].every((q, i) => mas[i] === "_" ? LETRA.test(q) : mas[i] === q)).sort((a, b) => b.v - a.v);
+      if (!l.length) break;
+      let e2 = l.slice(0, [0, 6, 4, 2][j.bot]), w = e2.map((q) => Math.exp((q.v - e2[0].v) * 0.8)), tot2 = w.reduce((a, b) => a + b, 0), r = Math.random() * tot2, k = 0;
+      for (; k < e2.length - 1 && (r -= w[k]) > 0; ) k++;
+      dice(c, j.pid, e2[k].x.n, now);
+      break;
+    }
+  },
+  sale(c, pid, now) {
+    let s = c.s;
+    quien(s) === pid && (s.fase === "elige" || s.fase === "dibuja") && (s.pal ? muestra(c, now) : (s.i++, turno(c, now)));
+  },
+  vista(c, pid, now) {
+    let s = c.s, sabe = !!pid && (pid === quien(s) || s.ya[pid] !== void 0);
+    return { ...pub4(s, now), tr: s.tr, ops: pid === quien(s) && s.fase === "elige" ? s.ops.map((o) => o.n) : void 0, palabra: sabe ? s.pal?.n : void 0 };
+  }
+};
+
 // server/salas.ts
-var LOGICA = { ajedrez, carreras, cultura, abismo, bomba, royale }, BOTS = ["Canela", "Tuerca", "Pixel", "Do\xF1a Chispa", "Rayito", "Topo", "Clavito", "Mostaza", "Nube", "Pancho", "Lupe", "Cometa", "Biznaga", "\xD1o\xF1o", "Trueno", "Chamoy", "Pinole", "Tlacuache", "Tornillo", "Canica", "Bolillo", "Chicharra", "Rel\xE1mpago", "Matraca", "Pepita"], PILS = ["caballero", "maga", "barbaro", "picaro", "encapuchada", "huesos", "nigromante", "vikingo"], KS = ["k_rojo", "k_azul", "k_lima", "k_rosa", "k_negro", "k_cobre", "k_oro"], EJ = ["sombra", "jade", "hielo", "infernal", "solar"], Sala = class _Sala {
+var LOGICA = { ajedrez, carreras, cultura, abismo, bomba, royale, tropezon, golf, garabato }, BOTS = ["Canela", "Tuerca", "Pixel", "Do\xF1a Chispa", "Rayito", "Topo", "Clavito", "Mostaza", "Nube", "Pancho", "Lupe", "Cometa", "Biznaga", "\xD1o\xF1o", "Trueno", "Chamoy", "Pinole", "Tlacuache", "Tornillo", "Canica", "Bolillo", "Chicharra", "Rel\xE1mpago", "Matraca", "Pepita"], PILS = ["caballero", "maga", "barbaro", "picaro", "encapuchada", "huesos", "nigromante", "vikingo"], KS = ["k_rojo", "k_azul", "k_lima", "k_rosa", "k_negro", "k_cobre", "k_oro"], EJ = ["sombra", "jade", "hielo", "infernal", "solar"], Sala = class _Sala {
   constructor(cod, juego2) {
     this.cod = cod;
     this.juego = juego2;
@@ -19398,7 +20269,7 @@ var LOGICA = { ajedrez, carreras, cultura, abismo, bomba, royale }, BOTS = ["Can
     return { cod: this.cod, juego: this.juego, publica: this.publica, estado: this.estado, n: this.jug.length, max: this.info.max, esp: this.esp.size, host: this.jug.find((j) => j.pid === this.host)?.nombre ?? "", jug: this.jug.map((j) => ({ nombre: j.nombre, avatar: j.avatar, marco: j.marco })) };
   }
   pub() {
-    return { cod: this.cod, juego: this.juego, publica: this.publica, solo: this.solo, estado: this.estado, host: this.host, op: this.op, jug: this.jug, esp: [...this.esp].map(([pid, e]) => ({ pid, ...e })), res: this.res };
+    return { cod: this.cod, juego: this.juego, publica: this.publica, solo: this.solo, estado: this.estado, host: this.host, op: this.op, jug: this.jug, esp: [...this.esp].map(([pid, e2]) => ({ pid, ...e2 })), res: this.res };
   }
   avisa() {
     this.todos({ t: "sala", s: this.pub() });
@@ -19440,7 +20311,7 @@ var LOGICA = { ajedrez, carreras, cultura, abismo, bomba, royale }, BOTS = ["Can
   termina(p) {
     if (this.estado !== "juega") return;
     this.estado = "fin", this.tFin = Date.now();
-    let n2 = this.jug.length, UMB = { ajedrez: 0, carreras: 1, cultura: 5e3, abismo: 2800, bomba: 8, royale: 3 };
+    let n2 = this.jug.length, UMB = { ajedrez: 0, carreras: 1, cultura: 5e3, abismo: 2800, bomba: 8, royale: 3, tropezon: 150, golf: 250, garabato: 900 };
     n2 === 1 && (p[0].gano = p[0].pts >= UMB[this.juego]);
     let empate = n2 > 1 && p.every((x) => x.pos === 1) && !p.some((x) => x.gano);
     this.res = [...p].sort((a, b) => a.pos - b.pos).map((x) => {
@@ -19457,8 +20328,8 @@ var LOGICA = { ajedrez, carreras, cultura, abismo, bomba, royale }, BOTS = ["Can
     for (let [pid, t] of this.lejos) now - t > (this.estado === "juega" ? 3e4 : 12e3) && this.sale(pid);
     if (this.estado === "juega" && this.s) try {
       this.L.tick?.(this.ctx(), now);
-    } catch (e) {
-      console.error("tick", this.juego, e);
+    } catch (e2) {
+      console.error("tick", this.juego, e2);
     }
     this.cons.size ? this.vacia = 0 : this.vacia ||= now;
   }
@@ -19586,7 +20457,7 @@ var tPub = 0, publica = (forzar = !1) => {
   return c;
 }, limpiaOp = (o) => {
   let r = {};
-  if (o && typeof o == "object") for (let k of ["min", "color", "nivel", "pista", "vueltas", "n", "cats", "diaria", "rel"]) k in o && (r[k] = k === "cats" ? Array.isArray(o[k]) ? o[k].slice(0, 20).map(String) : [] : typeof o[k] == "object" ? void 0 : o[k]);
+  if (o && typeof o == "object") for (let k of ["min", "color", "nivel", "pista", "vueltas", "n", "cats", "diaria", "rel", "ronda", "seg"]) k in o && (r[k] = k === "cats" ? Array.isArray(o[k]) ? o[k].slice(0, 20).map(String) : [] : typeof o[k] == "object" ? void 0 : o[k]);
   return r.diaria && (r.dia = hoy()), r;
 }, fuera = (c, abandono = !0) => {
   if (c.lejana) pubInst(c.lejana, { k: "in", cod: c.sala, pid: c.pid, inst: INST, m: { t: "salir" } });
@@ -19666,8 +20537,8 @@ var tPub = 0, publica = (forzar = !1) => {
       return;
     case "iniciar":
       if (soy) {
-        let e = s.empieza();
-        e && c.manda({ t: "aviso", m: e });
+        let e2 = s.empieza();
+        e2 && c.manda({ t: "aviso", m: e2 });
       }
       return;
   }
@@ -19778,7 +20649,7 @@ wss.on("connection", (ws) => {
     } catch {
       return;
     }
-    !m || typeof m != "object" || (cola = cola.then(() => maneja(c, m)).catch((e) => console.error("msg", m.t, e)));
+    !m || typeof m != "object" || (cola = cola.then(() => maneja(c, m)).catch((e2) => console.error("msg", m.t, e2)));
   }), ws.on("close", () => {
     if (clis.delete(c), porPid.get(c.pid) === c)
       if (porPid.delete(c.pid), c.lejana) pubInst(c.lejana, { k: "in", cod: c.sala, pid: c.pid, inst: INST, m: { t: "cae" } });

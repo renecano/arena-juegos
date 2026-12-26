@@ -1,0 +1,9 @@
+<body style="margin:0;overflow:hidden"><div id="e" style="position:fixed;inset:0"></div><script type="module">
+// Mirador de pistas y hoyos sin partida: ?p=caramelo&z=20 | ?h=2 ; &d= distancia &a= altura &t= segundos
+import * as T from 'three';import '@fontsource/dela-gothic-one/latin-400.css';import {crearEscena} from '/src/three/escena.ts';import {crearMundo,crearAmbiente,TEMAS,arco} from '/src/three/juguete.ts';import {crearPista} from '/shared/pistas.ts';import {HOYOS} from '/shared/hoyos.ts'
+const q=new URLSearchParams(location.search),n=(k,d)=>q.has(k)?+q.get(k):d;localStorage.calidad=q.get('q')||'alta';await document.fonts.load("40px 'Dela Gothic One'")
+const E=crearEscena(document.getElementById('e'),{fov:n('fov',52),brillo:[.16,.5,1],lejos:900,trazo:{umbral:.13,lejos:110}}),{cam,s}=E,t=n('t',3)
+if(q.has('h')){const H=HOYOS[n('h',0)],c=H.caja,M=crearMundo(H.sol,H.est,TEMAS[4],H.copa);s.add(M.grupo);const A=await crearAmbiente(E,TEMAS[4],{caja:c,y:H.fondo+.35});M.posa(t);const cx=(c[0]+c[2])/2,cz=(c[1]+c[3])/2,d=n('d',19);cam.position.set(cx+n('x',0),d*.75,cz-d*.8);cam.lookAt(cx,0,cz);cam.updateMatrixWorld();A.update(.016,t,new T.Vector3(cx,0,cz))}
+else{const p=crearPista(q.get('p')||'caramelo',n('s',5)),TE=TEMAS[p.tema],M=crearMundo(p.sol,p.est,TE);s.add(M.grupo);for(const [i,a] of p.arcos.entries()){const g=arco(a.w,i?'META':'SALIDA',i?'#ff3d6e':'#8b5cff');g.position.set(0,a.y,a.z);s.add(g)}const L=p.tipo==='losetas',A=await crearAmbiente(E,TE,{caja:L?[-14,-14,14,14]:[-8,0,8,p.meta],y:L?-16:0});M.posa(t);const z=n('z',0),y=n('y',0);cam.position.set(n('x',0),y+n('a',6.5),z-n('d',10));cam.lookAt(0,y+n('m',1),z+6);cam.updateMatrixWorld();for(let i=0;i<30;i++)A.update(.1,t,new T.Vector3(0,y,z+8))}
+E.dibuja();window.info=E.r.info.render;window.ok=1
+</script>

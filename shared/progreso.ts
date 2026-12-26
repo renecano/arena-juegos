@@ -38,7 +38,7 @@ export const LOGROS: Logro[] = [
   { id: 'primera', nombre: 'Primer paso', desc: 'Termina tu primera partida', monedas: 50, ok: p => tot(p, 'j') >= 1 },
   { id: 'gana10', nombre: 'Racha seria', desc: 'Gana 10 partidas', monedas: 150, ok: p => tot(p, 'g') >= 10 },
   { id: 'gana50', nombre: 'Imparable', desc: 'Gana 50 partidas', monedas: 500, ok: p => tot(p, 'g') >= 50 },
-  { id: 'todos', nombre: 'Curiosidad total', desc: 'Juega los cinco juegos', monedas: 200, ok: p => Object.values(p.stats).filter(x => x!.j > 0).length >= 5 },
+  { id: 'todos', nombre: 'Curiosidad total', desc: 'Juega cinco juegos distintos', monedas: 200, ok: p => Object.values(p.stats).filter(x => x!.j > 0).length >= 5 },
   { id: 'rey', nombre: 'Jaque al reino', desc: 'Gana 5 batallas de ajedrez', monedas: 200, ok: p => g(p, 'ajedrez') >= 5 },
   { id: 'piloto', nombre: 'Asfalto en la sangre', desc: 'Gana 5 carreras', monedas: 200, ok: p => g(p, 'carreras') >= 5 },
   { id: 'isla', nombre: 'Último en pie', desc: 'Gana una partida de Isla Brava', monedas: 200, ok: p => g(p, 'royale') >= 1 },
@@ -46,6 +46,10 @@ export const LOGROS: Logro[] = [
   { id: 'sabio', nombre: 'Enciclopedia con patas', desc: 'Haz 9,000 puntos en Sabelotodo', monedas: 250, ok: p => (p.stats.cultura?.mejor ?? 0) >= 9000 },
   { id: 'fondo', nombre: 'Fosa de las Marianas', desc: 'Baja de 5,000 metros en Abismo', monedas: 300, ok: p => (p.stats.abismo?.mejor ?? 0) >= 5000 },
   { id: 'mecha', nombre: 'Pulso de hielo', desc: 'Acierta 20 palabras en una partida de Mecha Corta', monedas: 200, ok: p => (p.stats.bomba?.mejor ?? 0) >= 20 },
+  { id: 'tropiezo', nombre: 'Pies de plomo', desc: 'Gana 3 partidas de Tropezón', monedas: 200, ok: p => g(p, 'tropezon') >= 3 },
+  { id: 'corona', nombre: 'No me tiran', desc: 'Haz 350 puntos en una partida de Tropezón', monedas: 300, ok: p => (p.stats.tropezon?.mejor ?? 0) >= 350 },
+  { id: 'sarten', nombre: 'Mano de sartén', desc: 'Haz 600 puntos en una partida de Sartenazo', monedas: 300, ok: p => (p.stats.golf?.mejor ?? 0) >= 600 },
+  { id: 'artista', nombre: 'De museo', desc: 'Haz 1,500 puntos en una partida de Garabato', monedas: 300, ok: p => (p.stats.garabato?.mejor ?? 0) >= 1500 },
   { id: 'oro', nombre: 'Medalla al cuello', desc: 'Llega a la liga Oro', monedas: 250, ok: p => p.maxTrofeos >= 600 },
   { id: 'diamante', nombre: 'Bajo presión', desc: 'Llega a la liga Diamante', monedas: 800, ok: p => p.maxTrofeos >= 1200 },
   { id: 'constante', nombre: 'Costumbre', desc: 'Entra 7 días seguidos', monedas: 300, ok: p => p.racha >= 7 },
@@ -57,6 +61,7 @@ const M: Mision[] = [
   { id: 'aj', texto: 'Gana una batalla en Campo de Reyes', meta: 1, monedas: 80, xp: 50, juego: 'ajedrez', tipo: 'gana' }, { id: 'ca', texto: 'Corre 2 carreras', meta: 2, monedas: 60, xp: 40, juego: 'carreras', tipo: 'juega' },
   { id: 'ro', texto: 'Juega 2 partidas de Isla Brava', meta: 2, monedas: 70, xp: 50, juego: 'royale', tipo: 'juega' },
   { id: 'cu', texto: 'Juega 2 rondas de Sabelotodo', meta: 2, monedas: 60, xp: 40, juego: 'cultura', tipo: 'juega' }, { id: 'ab', texto: 'Haz una inmersión en Abismo', meta: 1, monedas: 50, xp: 30, juego: 'abismo', tipo: 'juega' }, { id: 'bo', texto: 'Juega 2 partidas de Mecha Corta', meta: 2, monedas: 60, xp: 40, juego: 'bomba', tipo: 'juega' },
+  { id: 'tz', texto: 'Juega 2 partidas de Tropezón', meta: 2, monedas: 70, xp: 50, juego: 'tropezon', tipo: 'juega' }, { id: 'go', texto: 'Juega una ronda de Sartenazo', meta: 1, monedas: 60, xp: 40, juego: 'golf', tipo: 'juega' }, { id: 'ga', texto: 'Juega una partida de Garabato', meta: 1, monedas: 60, xp: 40, juego: 'garabato', tipo: 'juega' },
 ]
 export const hash = (s: string) => { let h = 2166136261; for (const c of s) h = Math.imul(h ^ c.charCodeAt(0), 16777619); return h >>> 0 }
 export const misionesDe = (dia: string) => { const a = [...M], r: Mision[] = []; let h = hash('m' + dia); while (r.length < 3) { r.push(a.splice(h % a.length, 1)[0]); h = Math.imul(h, 16807) >>> 0 } return r }

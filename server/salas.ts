@@ -7,7 +7,10 @@ import { cultura } from './games/cultura'
 import { abismo } from './games/abismo'
 import { bomba } from './games/bomba'
 import { royale } from './games/royale'
-export const LOGICA: Record<JuegoId, Juego> = { ajedrez, carreras, cultura, abismo, bomba, royale }
+import { tropezon } from './games/tropezon'
+import { golf } from './games/golf'
+import { garabato } from './games/garabato'
+export const LOGICA: Record<JuegoId, Juego> = { ajedrez, carreras, cultura, abismo, bomba, royale, tropezon, golf, garabato }
 
 export interface Con { pid: string, inst: string, manda(m: object): void }
 export interface Meta { cod: string, juego: JuegoId, publica: boolean, estado: string, n: number, max: number, esp: number, host: string, jug: { nombre: string, avatar: string, marco: string }[] }
@@ -67,7 +70,7 @@ export class Sala {
   }
   termina(p: Puesto[]) {
     if (this.estado !== 'juega') return
-    this.estado = 'fin'; this.tFin = Date.now(); const n = this.jug.length, UMB: Record<JuegoId, number> = { ajedrez: 0, carreras: 1, cultura: 5000, abismo: 2800, bomba: 8, royale: 3 }
+    this.estado = 'fin'; this.tFin = Date.now(); const n = this.jug.length, UMB: Record<JuegoId, number> = { ajedrez: 0, carreras: 1, cultura: 5000, abismo: 2800, bomba: 8, royale: 3, tropezon: 150, golf: 250, garabato: 900 }
     if (n === 1) p[0].gano = p[0].pts >= UMB[this.juego]
     const empate = n > 1 && p.every(x => x.pos === 1) && !p.some(x => x.gano)
     this.res = [...p].sort((a, b) => a.pos - b.pos).map(x => { const j = this.jug.find(q => q.pid === x.pid)!; return { ...x, nombre: j.nombre, avatar: j.avatar, marco: j.marco, bot: j.bot } })

@@ -85,7 +85,7 @@ const premia = (c: Cli, d: Premio) => {
 // ---------- Salas
 const LETRAS = 'ABCDEFGHJKLMNPQRSTUVWXYZ'
 const codigo = () => { let c; do c = Array.from({ length: 4 }, () => LETRAS[Math.floor(Math.random() * LETRAS.length)]).join(''); while (salas.has(c)); return c }
-const limpiaOp = (o: any) => { const r: Record<string, any> = {}; if (o && typeof o === 'object') for (const k of ['min', 'color', 'nivel', 'pista', 'vueltas', 'n', 'cats', 'diaria', 'rel']) if (k in o) r[k] = k === 'cats' ? (Array.isArray(o[k]) ? o[k].slice(0, 20).map(String) : []) : typeof o[k] === 'object' ? undefined : o[k]; if (r.diaria) r.dia = hoy(); return r }
+const limpiaOp = (o: any) => { const r: Record<string, any> = {}; if (o && typeof o === 'object') for (const k of ['min', 'color', 'nivel', 'pista', 'vueltas', 'n', 'cats', 'diaria', 'rel', 'ronda', 'seg']) if (k in o) r[k] = k === 'cats' ? (Array.isArray(o[k]) ? o[k].slice(0, 20).map(String) : []) : typeof o[k] === 'object' ? undefined : o[k]; if (r.diaria) r.dia = hoy(); return r }
 const fuera = (c: Cli, abandono = true) => {
   if (c.lejana) pubInst(c.lejana, { k: 'in', cod: c.sala, pid: c.pid, inst: INST, m: { t: 'salir' } })
   else { const s = salas.get(c.sala); if (s) saleDe(s, c, abandono) }

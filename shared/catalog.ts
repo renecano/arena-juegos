@@ -12,17 +12,20 @@ export const EJERCITOS: Ejercito[] = [
   { id: 'solar', nombre: 'Imperio Solar', desc: 'Oro macizo y púrpura imperial', precio: 3500, nivel: 15, metal: 0xe6b04a, metal2: 0xf6cf76, borde: 0x7a2fa0, tela: 0x4c1a78, tela2: 0xf4ead2, oro: 0xffd76a, brillo: 0xffd04a, ojos: 0x2a1040, barba: 0x3a2618, peloReina: 0x2b1a12, caballo: 0xefe6d2, crin: 0xe0b45c, estola: 0xffd76a },
 ]
 
-export type JuegoId = 'ajedrez' | 'carreras' | 'cultura' | 'abismo' | 'bomba' | 'royale'
+export type JuegoId = 'ajedrez' | 'carreras' | 'cultura' | 'abismo' | 'bomba' | 'royale' | 'tropezon' | 'golf' | 'garabato'
 export interface JuegoInfo { id: JuegoId, nombre: string, lema: string, desc: string, min: number, max: number, color: string, color2: string }
 export const JUEGOS: Record<JuegoId, JuegoInfo> = {
   ajedrez: { id: 'ajedrez', nombre: 'Campo de Reyes', lema: 'Ajedrez en el campo de batalla', desc: 'Dieciséis guerreros de carne y acero por bando. Cada captura es un duelo y suma al marcador.', min: 2, max: 2, color: '#e8b04a', color2: '#7a2314' },
   carreras: { id: 'carreras', nombre: 'Rueda Suelta', lema: 'Carreras con personajes y poderes', desc: 'Derrapa, carga el turbo y suelta el poder de tu piloto en el peor momento para los demás.', min: 1, max: 6, color: '#ff5d3b', color2: '#ffb52e' },
   royale: { id: 'royale', nombre: 'Isla Brava', lema: 'Battle royale: 16 caen, uno sale', desc: 'Elige dónde aterrizar, abre cofres, junta armas y no dejes que te alcance la tormenta. Cada personaje trae su poder.', min: 1, max: 16, color: '#4be08a', color2: '#0f5f7d' },
+  tropezon: { id: 'tropezon', nombre: 'Tropezón', lema: 'Carrera de obstáculos a empujones', desc: 'Corre, brinca y échate clavados entre martillos, troncos y pisos que se caen. Tres rondas, y la última vale doble.', min: 1, max: 12, color: '#ff7ac6', color2: '#5a2bd6' },
+  golf: { id: 'golf', nombre: 'Sartenazo', lema: 'Minigolf a golpe de sartén', desc: 'Nueve hoyos con molinos, rampas y tuberías. Todos tiran a la vez: junta estrellas y métela en menos golpes.', min: 1, max: 8, color: '#9be22d', color2: '#0f6b4f' },
+  garabato: { id: 'garabato', nombre: 'Garabato', lema: 'Dibuja rápido, adivina primero', desc: 'Uno dibuja y los demás escriben qué es. Los bots también dibujan, y de verdad miran lo que haces.', min: 1, max: 10, color: '#4cc3ff', color2: '#e8485e' },
   cultura: { id: 'cultura', nombre: 'Sabelotodo', lema: 'Cultura general de verdad general', desc: 'Historia, ciencia, IA, finanzas, literatura, geografía y más. Responde rápido y encadena rachas.', min: 1, max: 12, color: '#8b5cff', color2: '#ff4fa0' },
   abismo: { id: 'abismo', nombre: 'Abismo', lema: 'La respuesta más rara gana', desc: 'Siete preguntas abiertas. Lo que todos dicen apenas te moja; lo que nadie recuerda te hunde hasta 7,000 metros.', min: 1, max: 12, color: '#1fd0c4', color2: '#0b3d91' },
   bomba: { id: 'bomba', nombre: 'Mecha Corta', lema: 'Palabras contra la bomba', desc: 'Escribe una palabra que contenga la sílaba antes de que explote. El último en pie gana.', min: 1, max: 10, color: '#ffd23f', color2: '#e0334c' },
 }
-export const ORDEN: JuegoId[] = ['ajedrez', 'royale', 'carreras', 'cultura', 'abismo', 'bomba']
+export const ORDEN: JuegoId[] = ['ajedrez', 'tropezon', 'golf', 'garabato', 'royale', 'carreras', 'cultura', 'abismo', 'bomba']
 
 export interface Piloto { id: string, nombre: string, poder: string, desc: string, modelo: string, precio: number, nivel: number, color: string, vel: number, ace: number, giro: number, peso: number, recarga: number, arma?: string[] }
 /** vel, ace, giro y peso van de 1 a 5. */
