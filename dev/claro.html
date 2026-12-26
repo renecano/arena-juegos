@@ -1,0 +1,5 @@
+<body style="margin:0;background:#445"><div id="l" style="position:fixed;inset:0"></div><script type="module">
+// El claro de Baraja Viva sin partida, para revisar el escenario.
+import {crearEscena} from '/src/three/escena.ts';import {crearClaro} from '/src/three/claro.ts'
+const E=crearEscena(document.getElementById('l'),{fov:38,brillo:[.16,.5,1],lejos:220,trazo:{fuerza:0,vivo:1.08}}),C=await crearClaro(E);await new Promise(r=>setTimeout(r,2500));const v=(new URLSearchParams(location.search).get('v')||'0,8.4,11.6,0,.3,.2').split(',').map(Number);E.cam.position.set(...v.slice(0,3));E.cam.lookAt(...v.slice(3));for(let i=0;i<20;i++)C.update(.05,i*.05);E.dibuja();window.info=E.r.info.render;window.ok=1
+</script>

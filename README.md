@@ -5,6 +5,7 @@ Plataforma de juegos en el navegador, para una persona o en línea, con niveles,
 | Juego | De qué va |
 | --- | --- |
 | **Campo de Reyes** | Ajedrez 3D en un campo de batalla: cada pieza es un guerrero y cada captura, un duelo. Con marcador, reloj y rival de 3 niveles. |
+| **Baraja Viva** | Duelo de cartas para 2: pones la tarjeta, el personaje sale de ella en 3D y pelea con su propio movimiento. 28 cartas, 4 barajas y bots de 3 niveles. |
 | **Tropezón** | Carrera de obstáculos en 3D para 12: barras giratorias, puertas falsas, troncos y losetas que se caen. De 1 a 5 rondas; la última vale doble. |
 | **Sartenazo** | Minigolf a sartenazos en 9 hoyos. Todos tiran a la vez, con estrellas por juntar y tarjeta de golpes. |
 | **Garabato** | Uno dibuja y los demás adivinan. Los bots dibujan y también miran de verdad lo que haces. |

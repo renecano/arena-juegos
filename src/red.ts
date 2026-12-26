@@ -2,7 +2,7 @@ import type { Perfil } from '../shared/progreso'
 export interface Asiento { pid: string, nombre: string, avatar: string, marco: string, nivel: number, trofeos: number, bot: number, ok: boolean, listo: boolean, eq: { ejercito: string, piloto: string, kart: string, aspecto?: string } }
 export interface SalaPub { cod: string, juego: any, publica: boolean, solo: boolean, estado: 'espera' | 'juega' | 'fin', host: string, op: any, jug: Asiento[], esp: { pid: string, nombre: string, avatar: string }[], res: any }
 type M = Record<string, any>
-const INTENTOS = 20
+const INTENTOS = 45
 class Red extends EventTarget {
   ws: WebSocket | null = null; p: Perfil | null = null; sala: SalaPub | null = null; lista = false; estado: 'conecta' | 'ok' | 'cae' = 'conecta'; private espera = 800; private quiere = ''; private quiereVer = false; private relevo = 0; cola: M[] = []; nombre = ''; private relevando = false; private busca = ''; private buscaVer = false; private vueltas = 0
   on(t: string, f: (m: any) => void) { const g = (e: Event) => f((e as CustomEvent).detail); this.addEventListener(t, g); return () => this.removeEventListener(t, g) }
@@ -16,18 +16,18 @@ class Red extends EventTarget {
     // Hay varias copias del servidor y cada sala vive en una: si caemos en otra, se vuelve a intentar hasta dar con ella
     let perfil: M | null = null
     const ws = new WebSocket(`${location.protocol === 'https:' ? 'wss' : 'ws'}://${location.host}/api/ws`); if (!sustituye) this.ws = ws
-    ws.onopen = () => { const s = this.sala, cod = s?.cod || this.quiere, ver = s ? !s.jug.some(j => j.pid === this.p?.id) : this.quiereVer; if (cod && cod !== this.busca) { this.busca = cod; this.vueltas = 0 } this.buscaVer = ver; ws.send(JSON.stringify({ t: 'hola', ficha: localStorage.getItem('ficha') ?? undefined, nombre: this.nombre || undefined, sala: cod || undefined, ver })) }
+    ws.onopen = () => { const s = this.sala, cod = s?.cod || this.quiere, ver = s ? !s.jug.some(j => j.pid === this.p?.id) : this.quiereVer; if (cod && cod !== this.busca) { this.busca = cod; this.vueltas = 0 } this.buscaVer = ver; ws.send(JSON.stringify({ t: 'hola', ficha: localStorage.getItem('ficha') ?? undefined, nombre: this.nombre || undefined, sala: cod || undefined, ver, v: this.vueltas || undefined })) }
     ws.onmessage = e => {
       const m = JSON.parse(e.data)
       if (sustituye) {
         // La conexión nueva solo releva a la vieja cuando ya encontró la sala
         if (m.t === 'perfil' && this.sala) { perfil = m; return }
-        if (m.t === 'nosala' && ++this.vueltas < INTENTOS) { this.aparta(ws); setTimeout(() => this.conecta(true), 150); return }
+        if (m.t === 'nosala' && ++this.vueltas < INTENTOS) { this.aparta(ws); setTimeout(() => this.conecta(true), 80); return }
         this.suelta(); if (m.t === 'nosala') { ws.close(); return }
         const v = this.ws; this.ws = ws; sustituye = false; this.relevando = false; if (v && v !== ws) { v.onclose = null; v.onmessage = null; v.close() }
         if (perfil) this.llega(perfil)
       }
-      if (ws === this.ws && m.t === 'nosala' && this.busca && ++this.vueltas < INTENTOS) { this.quiere = this.busca; this.quiereVer = this.buscaVer; if (this.vueltas === 2) this.emite('buscando'); this.lista = false; clearTimeout(this.relevo); this.aparta(ws); setTimeout(() => this.conecta(), 100); return }
+      if (ws === this.ws && m.t === 'nosala' && (!m.no || this.sala) && this.busca && ++this.vueltas < INTENTOS) { this.quiere = this.busca; this.quiereVer = this.buscaVer; if (this.vueltas === 2) this.emite('buscando'); this.lista = false; clearTimeout(this.relevo); this.aparta(ws); setTimeout(() => this.conecta(), this.vueltas < 3 ? 100 : 30); return }
       if (ws !== this.ws || (this.relevando && m.t === 'otra')) return
       this.llega(m)
     }
