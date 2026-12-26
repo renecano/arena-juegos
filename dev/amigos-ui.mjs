@@ -1,0 +1,27 @@
+// Amigos, invitar y chat por la interfaz con dos navegadores; deja capturas en /tmp/am_*.png. Necesita npm run dev.
+import { abre, jugador } from './lib.mjs'
+const ok = (n, x, e = '') => { console.log(x ? '✓' : '✗ FALLA', n, e); if (!x) process.exitCode = 1 }, b = await abre()
+const entra = async (o, n) => { const p = await jugador(b, o); p.setDefaultTimeout(9000); await p.waitForSelector('.hola input'); await p.fill('.hola input', n); await p.keyboard.press('Enter'); await p.waitForSelector('.barra'); return p }
+const ve = (p, s, o = {}) => p.locator(s, o).first().waitFor({ timeout: 9000 }).then(() => true, () => false)
+try {
+  const a = await entra({}, 'Ana'); await a.click('nav >> text=Amigos'); await a.waitForTimeout(500); await a.click('text=Mandar mi enlace'); await a.waitForTimeout(300)
+  const url = await a.evaluate(() => navigator.clipboard.readText()); await a.screenshot({ path: '/tmp/am_vacio.png' })
+  const l = await entra({ w: 390, h: 800, movil: true, url: url.replace(/^https?:\/\/[^/]+/, 'http://localhost:5173') }, 'Lupe'); ok('abrir el enlace deja a los dos como amigos', await ve(l, '.puesto.am', { hasText: 'Ana' }) && await ve(a, '.puesto.am', { hasText: 'Lupe' }))
+  await a.click('[aria-label^="Escribir a Lupe"]'); await a.fill('.plat input', '¿Una de Sabelotodo?'); await a.keyboard.press('Enter'); ok('el mensaje avisa', await ve(l, '.llega', { hasText: 'Sabelotodo' })); await l.screenshot({ path: '/tmp/am_dm_cel.png' })
+  await l.click('.llega >> text=Responder'); await l.fill('.plat input', '¡Va! Invítame'); await l.keyboard.press('Enter'); ok('la respuesta entra a la plática abierta', await ve(a, '.plat .chat-l p', { hasText: 'Invítame' })); await a.screenshot({ path: '/tmp/am_dm.png' })
+  await a.keyboard.press('Escape'); await l.keyboard.press('Escape'); await a.screenshot({ path: '/tmp/am_lista.png' }); await l.screenshot({ path: '/tmp/am_lista_cel.png' })
+  await a.click('.logo'); await a.waitForTimeout(400); ok('la portada enseña quién está', await ve(a, '.am-c', { hasText: 'Lupe' })); await a.screenshot({ path: '/tmp/am_portada.png' })
+  await a.locator('.c-cultura .btn', { hasText: 'Con amigos' }).click(); await a.click('[aria-label="Invitar a Lupe"]'); ok('la invitación sale en el celular', await ve(l, '.llega', { hasText: 'te invita' })); await l.screenshot({ path: '/tmp/am_inv_cel.png' })
+  await l.locator('.llega .btn', { hasText: 'Entrar' }).click(); ok('un toque y está en la sala', await ve(a, '.asiento b', { hasText: 'Lupe' }))
+  await a.fill('.platica input', 'a medio escri'); await l.locator('.btn.enorme').click(); await a.waitForTimeout(400); ok('lo que escribes no se borra si la sala cambia', await a.inputValue('.platica input') === 'a medio escri' && await a.evaluate(() => document.activeElement === document.querySelector('.platica input')))
+  await a.fill('.platica input', 'Suerte, Lupe'); await a.keyboard.press('Enter'); ok('chat de la sala', await ve(l, '.platica .chat-l p', { hasText: 'Suerte' })); await a.screenshot({ path: '/tmp/am_sala.png' }); await l.screenshot({ path: '/tmp/am_sala_cel.png', fullPage: true })
+  await a.click('text=7'); await a.locator('.btn.enorme').click(); await a.waitForSelector('.en-juego'); await l.waitForSelector('.en-juego'); await a.waitForTimeout(1800); await l.click('.ch-b'); await l.fill('.herr .chat input', 'esta me la sé'); await l.keyboard.press('Enter'); ok('burbuja durante la partida', await ve(a, '.burbujas button', { hasText: 'esta me la sé' })); await a.screenshot({ path: '/tmp/am_juego.png' })
+  await a.click('.burbujas button'); ok('tocarla abre el chat', await ve(a, '.herr .chat:not([hidden])')); await a.click('.ch-b'); await l.click('.ch-b')
+  // Un tercero invita en plena partida: pide confirmar antes de abandonar
+  const t = await entra({ url: url.replace(/^https?:\/\/[^/]+/, 'http://localhost:5173') }, 'Toño'); await t.waitForSelector('.puesto.am'); await t.locator('.am-b .btn').click(); await t.screenshot({ path: '/tmp/am_reta.png' }); await t.locator('.reta button', { hasText: 'Mecha' }).click(); ok('invitar desde la lista crea la sala y avisa', await ve(a, '.llega', { hasText: 'Toño te invita' })); await a.screenshot({ path: '/tmp/am_inv_juego.png' })
+  await a.locator('.llega .btn', { hasText: 'Entrar' }).click(); ok('pide confirmar antes de abandonar', await ve(a, '.modal', { hasText: 'Abandonar la partida' })); await a.click('text=Seguir jugando')
+  const lim = Date.now() + 150e3; while (Date.now() < lim && !await a.locator('.resultados').count()) { for (const p of [a, l]) await p.locator('.cu-ops button:not([disabled]), .cu-op:not([disabled])').first().click({ timeout: 250 }).catch(() => {}); await a.waitForTimeout(150) }
+  ok('chat en los resultados', await ve(a, '.res-chat .chat')); await a.fill('.res-chat input', 'otra'); await a.keyboard.press('Enter'); ok('llega', await ve(l, '.res-chat .chat-l p', { hasText: 'otra' })); await l.waitForTimeout(400); await a.screenshot({ path: '/tmp/am_res.png' }); await l.screenshot({ path: '/tmp/am_res_cel.png' })
+  await a.locator('.resultados .btn', { hasText: 'Revancha' }).click(); await a.waitForTimeout(1500); ok('la revancha arranca limpia', !await a.locator('.resultados').count() && await a.locator('.herr .chat[hidden]').count() === 1)
+  for (const [n, p] of [['Ana', a], ['Lupe', l], ['Toño', t]]) ok('sin errores: ' + n, !p.err.length, p.err.slice(0, 3).join(' | '))
+} catch (e) { ok('termina', false, e.message.slice(0, 500)) } finally { await b.close() }

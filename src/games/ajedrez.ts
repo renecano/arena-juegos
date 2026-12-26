@@ -15,7 +15,7 @@ import './ajedrez.css'
 const NOM: Record<string, string> = { p: 'Infante', r: 'Coloso', n: 'Jinete', b: 'Obispo', q: 'Reina', k: 'Rey' }, FICHA: Record<string, string> = { p: 'peón', r: 'torre', n: 'caballo', b: 'alfil', q: 'dama', k: 'rey' }, GL: Record<string, string> = { p: '♟', r: '♜', n: '♞', b: '♝', q: '♛', k: '♚' }, VALOR: Record<string, number> = { p: 1, n: 3, b: 3, r: 5, q: 9, k: 0 }
 const REPOSO: Record<string, string> = { p: 'shieldIdle', r: 'swordIdle', n: 'idle', b: 'idle', q: 'idle', k: 'idle' }, GOLPE: Record<string, [string, number]> = { p: ['slashA', .42], r: ['heavy', .5], n: ['slashA', .45], b: ['cast', .45], q: ['cast', .45], k: ['slashB', .45] }
 const FIN: Record<string, string> = { mate: 'Jaque mate', rendición: 'Rendición', tiempo: 'Se acabó el tiempo', abandono: 'Abandono', ahogado: 'Rey ahogado', repetición: 'Tablas por repetición', acuerdo: 'Tablas de común acuerdo' }
-interface Pieza { g: Guerrero, c: 0 | 1, t: Tipo, sq: string, mano: T.Sprite, viva: boolean }
+interface Pieza { g: Guerrero, fig: T.Group, c: 0 | 1, t: Tipo, sq: string, mano: T.Sprite, viva: boolean }
 
 export const montar: Montar = async e => {
   const s0 = e.sala(), ejer = s0.jug.map(j => EJERCITOS.find(x => x.id === j.eq.ejercito) ?? EJERCITOS[0]) as [Ejercito, Ejercito]
@@ -24,11 +24,23 @@ export const montar: Montar = async e => {
   const semilla = (window as any).__amb ?? [...s0.cod].reduce((a, c) => a * 31 + c.charCodeAt(0) | 0, 7) >>> 0
   let B: Awaited<ReturnType<typeof crearBatalla>>
   try { B = await crearBatalla(E, semilla, ejer) } catch (x) { E.destruye(); throw x }
-  let lado = mio === 1 ? 1 : 0, vivo = true, tactica = false, simbolos = localStorage.getItem('simbolos') !== '0', duelos = localStorage.getItem('duelos') !== '0'
+  let lado = mio === 1 ? 1 : 0, vivo = true, tactica = false, simbolos = localStorage.getItem('simbolos2') === '1', duelos = localStorage.getItem('duelos') !== '0'
   const ctl = new OrbitControls(cam, E.r.domElement); ctl.enablePan = false; ctl.minDistance = 9; ctl.maxDistance = 78; ctl.maxPolarAngle = 1.36; ctl.minPolarAngle = .02; ctl.enableDamping = true; ctl.rotateSpeed = .6
+  const foco1 = new T.DirectionalLight(0xfff1dc, 0); foco1.position.set(1.5, 10, 0); s.add(foco1)
   const base = () => { const a = cam.aspect, d = a < 1 ? Math.min(70, 9 + 23 / a) : a < 1.5 ? 29 : 22; return d }
-  const dens = (s.fog as T.FogExp2).density, encuadra = () => { const sg = lado ? -1 : 1, d = base(); (s.fog as T.FogExp2).density = dens * Math.min(1, 24 / d); const p = tactica ? .03 : cam.aspect < 1 ? .5 : 1.08; ctl.target.set(0, tactica ? 0 : .4, tactica ? 0 : sg * 1.5); cam.position.set(0, Math.cos(p) * d, sg * Math.sin(p) * d); ctl.update() }
-  encuadra(); let tocado = false; ctl.addEventListener('start', () => { tocado = true })
+  const dens = (s.fog as T.FogExp2).density, encuadra = () => {
+    ctl.enabled = !tactica; capa.classList.toggle('cenit', tactica); cam.fov = tactica ? 12 : 38; cam.near = tactica ? 20 : .1; foco1.intensity = tactica ? 2.1 : 0; cam.updateProjectionMatrix(); if (tactica) return cenital()
+    const sg = lado ? -1 : 1, d = base(); (s.fog as T.FogExp2).density = dens * Math.min(1, 24 / d); const p = cam.aspect < 1 ? .5 : 1.08; ctl.target.set(0, .4, sg * 1.5); cam.position.set(0, Math.cos(p) * d, sg * Math.sin(p) * d); ctl.update()
+  }
+  // Desde arriba: lente larga (casi sin perspectiva) y el tablero entero en el hueco que dejan los marcadores
+  const cenital = () => {
+    const W = e.el.clientWidth, H = e.el.clientHeight, sg = lado ? -1 : 1, caja = (q: string) => capa.querySelector(q)!.getBoundingClientRect(), y0 = e.el.getBoundingClientRect().top
+    const lados = matchMedia('(min-width:1081px) and (min-aspect-ratio:3/2)').matches, a = lados ? 6 : caja('.aj-top').bottom - y0 + 6, b = lados ? H - 6 : caja('.aj-m').top - y0 - 6, an = lados ? W - 500 : W - 8
+    const ppu = Math.max(8, Math.min(an, b - a) / (CASA * 8 + 1.3)), d = H / ppu / 2 / Math.tan(cam.fov * Math.PI / 360), z = -sg * ((a + b) / 2 - H / 2) / ppu
+    ;(s.fog as T.FogExp2).density = dens * 24 / d; ctl.target.set(0, 0, z); cam.position.set(0, d, z + sg * d * .002); cam.lookAt(ctl.target)
+  }
+  const capa = h('div', { class: 'aj-capa' })
+  let tocado = false; ctl.addEventListener('start', () => { tocado = true })
   let asp = cam.aspect; const ajusta = () => { if (Math.abs(cam.aspect - asp) > .15) { asp = cam.aspect; encuadra() } }
 
   // --- Piezas
@@ -37,8 +49,8 @@ export const montar: Montar = async e => {
   const aroG = new T.RingGeometry(.78, .84, 40).rotateX(-Math.PI / 2), aroM = COL.map(c => new T.MeshBasicMaterial({ color: c, transparent: true, opacity: .55, depthWrite: false, fog: false }))
   const piezas = new Set<Pieza>(), en = (sq: string) => [...piezas].find(p => p.sq === sq && p.viva), giroDe = (c: number) => c ? 0 : Math.PI
   const pon = async (t: Tipo, c: 0 | 1, sq: string) => {
-    const g = await crearGuerrero(t, ejer[c]), aro = new T.Mesh(aroG, aroM[c]), mano = new T.Sprite(matSigno(t, c)); aro.position.y = .035; g.grupo.position.copy(pos(sq)); g.grupo.rotation.y = giroDe(c); g.grupo.add(aro, mano)
-    g.play(REPOSO[t], { fade: 0 }); g.update(.01); const p: Pieza = { g, c, t, sq, mano, viva: true }; if (!vivo) { g.libera(); return p } piezas.add(p); s.add(g.grupo); return p
+    const g = await crearGuerrero(t, ejer[c]), aro = new T.Mesh(aroG, aroM[c]), mano = new T.Sprite(matSigno(t, c)); mano.renderOrder = 6; aro.position.y = .035; g.grupo.position.copy(pos(sq)); g.grupo.rotation.y = giroDe(c); const fig = new T.Group(); fig.add(...g.grupo.children); g.grupo.add(fig, aro, mano)
+    g.play(REPOSO[t], { fade: 0 }); g.update(.01); const p: Pieza = { g, fig, c, t, sq, mano, viva: true }; if (!vivo) { g.libera(); return p } piezas.add(p); s.add(g.grupo); return p
   }
   const quita = (p: Pieza) => { p.viva = false; piezas.delete(p); s.remove(p.g.grupo); p.g.libera() }
   const arma = async (fen: string) => { const c = new Chess(fen); [...piezas].forEach(quita); await Promise.all(c.board().flat().filter(x => !!x).map(x => pon(x.type as Tipo, x.color === 'w' ? 0 : 1, x.square))) }
@@ -54,18 +66,18 @@ export const montar: Montar = async e => {
   const marca = (sq: string, k: string, y = .03) => { const m = new T.Mesh(cu, MK[k]); m.position.copy(pos(sq)); m.position.y = y; m.renderOrder = 1; marcas.add(m) }
 
   // --- Marcador
-  const jug = (i: number) => e.sala().jug[i] ?? s0.jug[i], capa = h('div', { class: 'aj-capa' })
+  const jug = (i: number) => e.sala().jug[i] ?? s0.jug[i]
   const panel = (i: number) => { const j = jug(i), pts = h('b', { class: 'aj-pts' }, '0'), rel = h('span', { class: 'aj-rel' }), ca = h('span', { class: 'aj-ca' }); const el = h('div', { class: 'aj-p', style: `--e:#${ejer[i].tela.toString(16).padStart(6, '0')};--o:#${ejer[i].oro.toString(16).padStart(6, '0')}` }, avatar(j.avatar, j.marco, 40), h('span', { class: 'crece' }, h('b', {}, j.nombre), h('small', {}, `${i ? 'Negras' : 'Blancas'}, ${ejer[i].nombre}`), ca), h('span', { class: 'aj-n' }, pts, rel)); return { el, pts, rel, ca } }
   const paneles = [panel(0), panel(1)], jugadas = h('ol', { class: 'aj-jug' }), turnoT = h('div', { class: 'aj-turno' }), cartel = h('div', { class: 'aj-cartel', hidden: true }), oferta = h('div', { class: 'aj-oferta', hidden: true })
   const boton = (i: string, t: string, f: (b: HTMLElement) => void, on = false) => { const b = h('button', { class: 'aj-b' + (on ? ' activo' : ''), title: t, 'aria-label': t, onclick: () => { sfx.clic(); f(b) } }, ico(i), h('span', {}, t)); return b }
   const mandos = h('div', { class: 'aj-m' },
     boton('plano', 'Desde arriba', b => { tactica = !tactica; b.classList.toggle('activo', tactica); encuadra(); tocado = false }),
-    boton('persona', 'Símbolos', b => { simbolos = !simbolos; localStorage.setItem('simbolos', simbolos ? '1' : '0'); b.classList.toggle('activo', simbolos) }, simbolos),
+    boton('persona', 'Símbolos', b => { simbolos = !simbolos; localStorage.setItem('simbolos2', simbolos ? '1' : '0'); b.classList.toggle('activo', simbolos) }, simbolos),
     boton('camara', 'Cámara de duelo', b => { duelos = !duelos; localStorage.setItem('duelos', duelos ? '1' : '0'); b.classList.toggle('activo', duelos) }, duelos),
-    boton('giro', 'Girar', () => { lado = 1 - lado; encuadra(); capa.classList.toggle('vuelta', lado === 1) }),
+    boton('giro', 'Girar', () => { lado = 1 - lado; capa.classList.toggle('vuelta', lado === 1); encuadra(); tocado = false }),
     mio >= 0 ? boton('mano', 'Tablas', () => { e.envia({ k: 'tablas' }); aviso('Ofreciste tablas') }) : null,
     mio >= 0 ? boton('bandera', 'Rendirse', b => { if (b.dataset.ya) return e.envia({ k: 'rinde' }); b.dataset.ya = '1'; b.querySelector('span:last-child')!.textContent = '¿Seguro?'; b.classList.add('peligro'); setTimeout(() => { delete b.dataset.ya; b.querySelector('span:last-child')!.textContent = 'Rendirse'; b.classList.remove('peligro') }, 3000) }) : null)
-  capa.append(h('div', { class: 'aj-top' }, paneles[0].el, turnoT, paneles[1].el), jugadas, mandos, cartel, oferta); capa.classList.toggle('vuelta', lado === 1); e.el.append(capa)
+  capa.append(h('div', { class: 'aj-top' }, paneles[0].el, turnoT, paneles[1].el), jugadas, mandos, cartel, oferta); capa.classList.toggle('vuelta', lado === 1); e.el.append(capa); encuadra()
   const flota = (p: T.Vector3, t: string, cl = '') => { const v = p.clone().project(cam); if (v.z > 1) return; const x = h('div', { class: 'aj-fl ' + cl, style: `left:${(v.x + 1) * 50}%;top:${(1 - v.y) * 50}%` }, t); capa.append(x); setTimeout(() => x.remove(), 1500) }
   let tc = 0; const anuncia = (t: string, sub = '', ms = 1500, cl = '') => { cartel.className = 'aj-cartel ' + cl; cartel.replaceChildren(h('b', {}, t), sub ? h('span', {}, sub) : ''); cartel.hidden = false; clearTimeout(tc); if (ms) tc = window.setTimeout(() => cartel.hidden = true, ms) }
 
@@ -91,13 +103,14 @@ export const montar: Montar = async e => {
   const casaDe = (ev: PointerEvent) => {
     const b = E.r.domElement.getBoundingClientRect(); cam.updateMatrixWorld(); nd.set((ev.clientX - b.left) / b.width * 2 - 1, 1 - (ev.clientY - b.top) / b.height * 2); rayo.setFromCamera(nd, cam)
     let suelo = '', cuerpo = ''; if (rayo.ray.intersectPlane(piso, pt)) { const f = Math.floor(pt.x / CASA + 4), r = Math.floor(4 - pt.z / CASA); if (f >= 0 && f < 8 && r >= 0 && r < 8) suelo = 'abcdefgh'[f] + (r + 1) }
+    if (tactica) return { suelo, cuerpo: '' }
     let m = 1e9; for (const p of piezas) for (const y of [.5, 1.1, 1.6]) { cil.set(pt.copy(p.g.grupo.position).setY(y), .36); if (rayo.ray.intersectSphere(cil, pt)) { const d = pt.distanceTo(cam.position); if (d < m) { m = d; cuerpo = p.sq } } }
     return { suelo, cuerpo }
   }
   const decide = ({ suelo, cuerpo }: { suelo: string, cuerpo: string }) => { const leg = (x: string) => sel && legales.some(l => l.to === x), mia = (x: string) => x && en(x)?.c === mio; return leg(suelo) ? suelo : leg(cuerpo) ? cuerpo : mia(cuerpo) ? cuerpo : mia(suelo) ? suelo : '' }
-  let bx = 0, by = 0
-  const baja = (ev: PointerEvent) => { bx = ev.clientX; by = ev.clientY }, sube = (ev: PointerEvent) => { if (Math.hypot(ev.clientX - bx, ev.clientY - by) > 9 || !miTurno()) return; const q = decide(casaDe(ev)); if (!q || q === sel) return elige(''); const l = legales.find(x => x.to === q); if (l) { if (l.pr) corona(sel, q); else mueve(sel, q) } else elige(q) }
-  const pasa = (ev: PointerEvent) => { if (ev.pointerType === 'touch') return; const c = casaDe(ev), q = miTurno() ? decide(c) : ''; foco.visible = !!q; if (q) { const p = pos(q); foco.position.set(p.x, .05, p.z) } E.r.domElement.style.cursor = q ? 'pointer' : 'grab'; const x = en(c.cuerpo || c.suelo); E.r.domElement.title = x ? `${NOM[x.t]} (${FICHA[x.t]})` : '' }
+  let bx = 0, by = 0, senal = '', senalT = 0 // la pieza que se señala enseña su símbolo
+  const baja = (ev: PointerEvent) => { bx = ev.clientX; by = ev.clientY }, sube = (ev: PointerEvent) => { if (Math.hypot(ev.clientX - bx, ev.clientY - by) > 9) return; const c = casaDe(ev); senal = en(c.cuerpo || c.suelo)?.sq ?? ''; senalT = performance.now() + 2200; if (!miTurno()) return; const q = decide(c); if (!q || q === sel) return elige(''); const l = legales.find(x => x.to === q); if (l) { if (l.pr) corona(sel, q); else mueve(sel, q) } else elige(q) }
+  const pasa = (ev: PointerEvent) => { if (ev.pointerType === 'touch') return; const c = casaDe(ev), q = miTurno() ? decide(c) : ''; foco.visible = !!q; if (q) { const p = pos(q); foco.position.set(p.x, .05, p.z) } E.r.domElement.style.cursor = q ? 'pointer' : 'grab'; const x = en(c.cuerpo || c.suelo); senal = x?.sq ?? ''; senalT = Infinity; E.r.domElement.title = x ? `${NOM[x.t]} (${FICHA[x.t]})` : '' }
   const cv = E.r.domElement; cv.addEventListener('pointerdown', baja); cv.addEventListener('pointerup', sube); cv.addEventListener('pointermove', pasa)
 
   // --- Animaciones de combate
@@ -156,12 +169,25 @@ export const montar: Montar = async e => {
     mente.postMessage({ id, fen: v.fen, nivel: b, previas: [] }); setTimeout(() => { if (vivo && !v.fin && v.pgn.length === id && pedido === id + 1) { pedido = 0; piensaBot() } }, 9000)
   }
 
+  // En la vista de arriba cada figura se recuesta de cara a quien mira: se ve entera, no solo el casco
+  const EJE_X = new T.Vector3(1, 0, 0), EJE_Y = new T.Vector3(0, 1, 0), qa = new T.Quaternion(), qb = new T.Quaternion(), RECTO = new T.Quaternion(), lug = new T.Vector3()
+  const TALLA: Record<string, number> = { p: 1.12, r: .98, n: .88, b: 1, q: 1.04, k: 1 }, PERFIL: Record<string, number> = { n: 1.05, r: .25, b: -.2 }
+  const acomoda = (p: Pieza, dt: number) => {
+    const sg = lado ? -1 : 1, y = p.g.grupo.rotation.y, k = 1 - Math.exp(-dt * 12), f = p.fig
+    if (tactica) { qa.setFromAxisAngle(EJE_Y, -y).multiply(qb.setFromAxisAngle(EJE_X, -1.12 * sg)).multiply(qb.setFromAxisAngle(EJE_Y, (lado ? Math.PI : 0) + (PERFIL[p.t] ?? 0))); lug.set(0, .35, sg * CASA * .47).applyAxisAngle(EJE_Y, -y) } else { qa.copy(RECTO); lug.set(0, 0, 0) }
+    f.quaternion.slerp(qa, k); f.position.lerp(lug, k); f.scale.setScalar(f.scale.x + ((tactica ? TALLA[p.t] : 1) - f.scale.x) * k)
+    const m = p.mano; m.visible = p.viva && (simbolos || p.sq === sel && !!sel || p.sq === senal && performance.now() < senalT)
+    if (tactica) { m.position.set(CASA * .33 * sg, 2.4, CASA * .33 * sg).applyAxisAngle(EJE_Y, -y); m.scale.setScalar(.72) } else { m.position.set(0, p.g.altura + .5, 0); m.scale.setScalar(.56) }
+  }
   let tic = 0, ultS = -1
   E.bucle((dt, t) => {
     if (!v) return; ajusta(); for (const f of tw) if (f(dt)) tw.delete(f)
-    B.update(dt, t); for (const p of piezas) { p.g.update(dt); const m = p.mano; m.visible = p.viva && (simbolos || tactica); m.position.y = tactica ? 2.6 : p.g.altura + .5; m.scale.setScalar(tactica ? 1.5 : .56) }
-    const obj = duelo && !tactica ? duelo.p : null, sg = lado ? -1 : 1, d = base(); if (obj) { ctl.target.lerp(pt.copy(obj).setY(.9), 1 - Math.exp(-dt * 3.6)); const dir = cam.position.clone().sub(ctl.target), l = dir.length(); dir.multiplyScalar(1 + (Math.max(8.5, d * .48) - l) / l * (1 - Math.exp(-dt * 2.6))); cam.position.copy(ctl.target).add(dir) } else if (ctl.target.distanceTo(pt.set(0, tactica ? 0 : .4, tactica ? 0 : sg * 1.5)) > .02) { const k = 1 - Math.exp(-dt * 3); ctl.target.lerp(pt, k); if (!tocado) { const p = tactica ? .03 : cam.aspect < 1 ? .5 : 1.08; cam.position.lerp(new T.Vector3(0, Math.cos(p) * d, sg * Math.sin(p) * d), k) } else { const dir = cam.position.clone().sub(ctl.target), l = dir.length(); if (l < d * .9) cam.position.copy(ctl.target).add(dir.multiplyScalar(1 + (d - l) / l * k)) } }
-    ctl.update(); if (t - tic > .1) { tic = t; paneles.forEach((p, i) => { if (!v.limite) { p.rel.textContent = ''; return } const r = v.reloj[i] - (!v.fin && v.turno === i ? Math.max(0, Date.now() + desfase - v.desde) : 0); p.rel.textContent = reloj(r); p.rel.classList.toggle('poco', r < 20e3); const sg = Math.ceil(r / 1000); if (i === mio && v.turno === mio && r < 10e3 && sg !== ultS && !v.fin) { ultS = sg; sfx.tic() } }) }
+    B.update(dt, t); for (const p of piezas) { p.g.update(dt); acomoda(p, dt) }
+    if (tactica) cenital(); else {
+      const obj = duelo ? duelo.p : null, sg = lado ? -1 : 1, d = base(); if (obj) { ctl.target.lerp(pt.copy(obj).setY(.9), 1 - Math.exp(-dt * 3.6)); const dir = cam.position.clone().sub(ctl.target), l = dir.length(); dir.multiplyScalar(1 + (Math.max(8.5, d * .48) - l) / l * (1 - Math.exp(-dt * 2.6))); cam.position.copy(ctl.target).add(dir) } else if (ctl.target.distanceTo(pt.set(0, .4, sg * 1.5)) > .02) { const k = 1 - Math.exp(-dt * 3); ctl.target.lerp(pt, k); if (!tocado) { const p = cam.aspect < 1 ? .5 : 1.08; cam.position.lerp(new T.Vector3(0, Math.cos(p) * d, sg * Math.sin(p) * d), k) } else { const dir = cam.position.clone().sub(ctl.target), l = dir.length(); if (l < d * .9) cam.position.copy(ctl.target).add(dir.multiplyScalar(1 + (d - l) / l * k)) } }
+      ctl.update()
+    }
+    if (t - tic > .1) { tic = t; paneles.forEach((p, i) => { if (!v.limite) { p.rel.textContent = ''; return } const r = v.reloj[i] - (!v.fin && v.turno === i ? Math.max(0, Date.now() + desfase - v.desde) : 0); p.rel.textContent = reloj(r); p.rel.classList.toggle('poco', r < 20e3); const sg = Math.ceil(r / 1000); if (i === mio && v.turno === mio && r < 10e3 && sg !== ultS && !v.fin) { ultS = sg; sfx.tic() } }) }
   })
   if (import.meta.env.DEV) (window as any).__aj = { E, ctl, piezas, casa: (sq: string) => { cam.updateMatrixWorld(); const q = pos(sq).setY(en(sq) ? 1.3 : 0).project(cam), b = cv.getBoundingClientRect(); return [b.left + (q.x + 1) / 2 * b.width, b.top + (1 - q.y) / 2 * b.height] }, get v() { return v }, get libre() { return miTurno() } }
   return {

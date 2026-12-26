@@ -17,6 +17,12 @@ Plataforma de juegos en el navegador, para una persona o en línea, con niveles,
 
 Hay 20 personajes para elegir (Colección, sección Personajes) que se ven en Isla Brava, Tropezón, Sartenazo y Rueda Suelta. La lista está en `ASPECTOS` (`shared/catalog.ts`) y sus modelos en `src/three/aspectos.ts`; `dev/aspectos.html` los enseña todos y `npm run arte aspectos` rehace sus retratos.
 
+## Amigos, invitaciones y chat
+
+- La lista de amigos vive en la ficha firmada de cada quien. Se agrega gente con un enlace o desde su lugar en una sala.
+- Presencia, invitaciones y mensajes privados pasan por `server/amigos.ts`. Entre copias del servidor viajan por `server/kv.ts`: Redis si hay, y si no, el Runtime Cache de Vercel (gratis hasta 1 millón de lecturas y 200 mil escrituras al mes; puede olvidar cosas). Los mensajes se guardan solo en el navegador de cada persona.
+- Pruebas: `npm run servidor && node dev/amigos.mjs` (dos copias del servidor) y `node dev/amigos-ui.mjs` (interfaz, con `npm run dev`).
+
 ## Desarrollo
 
 ```bash

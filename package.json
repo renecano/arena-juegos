@@ -17,6 +17,7 @@
   "dependencies": {
     "@fontsource-variable/bricolage-grotesque": "^5.3.2",
     "@fontsource/dela-gothic-one": "^5.3.1",
+    "@vercel/functions": "^4.0.8",
     "chess.js": "^1.4.0",
     "ioredis": "^6.2.0",
     "three": "^0.188.0",
