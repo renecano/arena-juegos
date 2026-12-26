@@ -1,0 +1,11 @@
+<body style="margin:0;overflow:hidden"><div id="e" style="position:fixed;inset:0"></div><script type="module">
+// Mirador del valle sin partida: ?x= &z= centro, &d= distancia, &a= ángulo de cámara, &o= oscuridad (0 a 1), &q= calidad
+import * as T from 'three';import {crearEscena} from '/src/three/escena.ts';import {crearVistaValle,crearFogata,crearTiznado,crearNodo,crearFarol,crearMonton,crearTrineo,crearTrampa} from '/src/three/valle.ts';import {TRAZO} from '/src/three/valle.ts';import {U} from '/src/three/isla.ts';import {altura,crearValle} from '/shared/brasa.ts'
+const q=new URLSearchParams(location.search),n=(k,d)=>q.has(k)?+q.get(k):d;localStorage.calidad=q.get('q')||'alta'
+const E=crearEscena(document.getElementById('e'),{fov:n('fov',38),brillo:[.32,.6,1],lejos:800,trazo:TRAZO}),{cam,s}=E,I=await crearVistaValle(E),x=n('x',2),z=n('z',3),o=n('o',0),d=n('d',22),a=n('a',.86),f=new T.Vector3(x,altura(x,z)+1,z)
+U.zona.value.set(0,0,n('r',66));U.hueco.value=0;const pon=(g,i,j)=>{g.position.set(i,altura(i,j),j);s.add(g)}
+if(q.has('cosas')){pon(crearFogata(),x,z);pon(crearTiznado(),x+2.6,z+1);pon(crearFarol(),x-3,z+1);pon(crearMonton(),x+4.5,z);pon(crearTrineo(),x-5,z);pon(crearTrampa(),x+1,z+3);['lena','piedra','fibra','comida'].forEach((t,i)=>pon(crearNodo(t),x-4+i*2.6,z+3.4))}
+else for(const c of crearValle().nodos)pon(crearNodo(c.t),c.x,c.z)
+cam.position.set(x,f.y+Math.sin(a)*d,z+Math.cos(a)*d);cam.lookAt(f);cam.updateMatrixWorld();for(let i=0;i<30;i++)I.update(.05,2+i*.05,f,o,q.has('cosas')?[{x,z,k:1}]:[],null);s.fog.near=d+14-o*6;s.fog.far=d+120-o*62
+E.r.info.autoReset=false;E.r.info.reset();E.dibuja();window.info=E.r.info.render;window.ok=1
+</script>
