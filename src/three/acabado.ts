@@ -40,19 +40,22 @@ varying vec4 vMat; varying vec4 vCol;
 #else
 uniform vec4 uMat; uniform float uEsc;
 #endif
-float acTipo; float acAlto; float acHueco; vec4 acMat; float acAO;
+float acTipo; float acAlto; float acHueco; float acCerca=1.; vec4 acMat; float acAO;
 vec4 acLee(vec3 q){ vec3 n=abs(vNr); return n.y>n.x&&n.y>n.z?texture2D(uRel,q.xz):n.x>n.z?texture2D(uRel,q.zy):texture2D(uRel,q.xy); }
-void acMide(){
+vec2 acUv(vec3 q){ vec3 n=abs(vNr); return n.y>n.x&&n.y>n.z?q.xz:n.x>n.z?q.zy:q.xy; }
+// Punto de media: dos hebras inclinadas por columna.
+float acPunto(vec2 p){ float x=fract(p.x),k=abs(x-.5)*2.; return sqrt(max(0.,sin(3.14159*fract(p.y+k*.55))))*sqrt(max(0.,sin(3.14159*k))); }
+void acMide(vec3 desp){
   #ifdef ACAB_VERTICE
-  acMat=vMat; acTipo=floor(vMat.b*15.+.5); acAO=vCol.a; vec3 q=vRep;
+  acMat=vMat; acTipo=floor(vMat.b*15.+.5); acAO=vCol.a; vec3 q=vRep+desp;
   #else
-  acMat=uMat; acTipo=uMat.b; acAO=1.; vec3 q=vRep*uEsc;
+  acMat=uMat; acTipo=uMat.b; acAO=1.; vec3 q=(vRep+desp)*uEsc;
   #endif
   float t=acTipo; acHueco=1.;
-  if(t<.5){ acAlto=acLee(q*2.6).r*.007; }
+  if(t<.5){ acAlto=acLee(q*2.6).r*.007*smoothstep(.12,.4,acMat.g); }
   else if(t<1.5){ vec4 a=acLee(q*2.2); acAlto=a.g*.006+a.r*.012; acHueco=.72+.28*a.g; }
   else if(t<2.5){ vec4 a=acLee(q*2.3); acAlto=a.b*.0045; acHueco=.76+.24*a.b; }
-  else if(t<3.5){ vec4 a=acLee(q*1.05); acAlto=a.b*.017+a.r*.01; acHueco=.62+.38*a.b; }
+  else if(t<3.5){ float a=acPunto(acUv(q)*vec2(17.,21.)); acAlto=a*.011+acLee(q*2.).r*.006; acHueco=.58+.42*a; }
   else if(t<4.5){ vec4 a=acLee(q*vec3(1.7,1.2,1.7)); acAlto=a.a*.034; acHueco=.5+.85*a.a; }
   else if(t<5.5){ vec4 a=acLee(q*1.25); acAlto=a.g*.014+a.r*.004; acHueco=.55+.45*a.g; }
   else if(t<6.5){ vec4 a=acLee(q*1.5); acAlto=a.r*.007; acMat.g=clamp(acMat.g+(a.r-.5)*.3,.06,1.); acHueco=.92+.08*a.r; }
@@ -62,10 +65,10 @@ void acMide(){
   else { acAlto=acLee(q*2.1).r*.022; }
 }`
 const ANTES = `#include <common>${COMUN}`
-interface Op { escala?: number, borde?: number, vertice?: boolean, relieve?: boolean, mat?: readonly number[] }
+interface Op { escala?: number, borde?: number, vertice?: boolean, relieve?: boolean, fino?: boolean, mat?: readonly number[] }
 const mete = (m: T.MeshStandardMaterial, o: Op) => {
-  const { escala = 1, borde = .3, vertice = false, relieve: conRel = true } = o, uM = { value: new T.Vector4(...(o.mat ?? [0, .5, 0]), 0) }, uE = { value: escala }, antes = m.onBeforeCompile
-  m.defines = { ...m.defines, ...(vertice ? { ACAB_VERTICE: '' } : {}), ...(conRel ? { ACAB_RELIEVE: '' } : {}) }
+  const { escala = 1, borde = .3, vertice = false, relieve: conRel = true, fino = false } = o, uM = { value: new T.Vector4(...(o.mat ?? [0, .5, 0]), 0) }, uE = { value: escala }, antes = m.onBeforeCompile
+  m.defines = { ...m.defines, ...(vertice ? { ACAB_VERTICE: '' } : {}), ...(conRel ? { ACAB_RELIEVE: '' } : {}), ...(fino ? { ACAB_FINO: '' } : {}) }
   m.onBeforeCompile = (s, r) => {
     antes.call(m, s, r); s.uniforms.uRel = { value: relieve() }; s.uniforms.uMat = uM; s.uniforms.uEsc = uE
     s.vertexShader = s.vertexShader.replace('#include <common>', `#include <common>
@@ -84,10 +87,17 @@ vRep=position*vec3(length(modelMatrix[0].xyz),length(modelMatrix[1].xyz),length(
 #ifdef ACAB_VERTICE
 vMat=_mat; vCol=_col;
 #endif`)
-    s.fragmentShader = s.fragmentShader.replace('#include <common>', ANTES)
+    // Luz continua: el vinil no lleva la sombra en dos tonos de los demás materiales.
+    s.fragmentShader = s.fragmentShader.replace('#include <lights_physical_pars_fragment>', T.ShaderChunk.lights_physical_pars_fragment.replace(/float escalon\(float x\)\{[^}]*\}/, 'float escalon(float x){return x;}')).replace('#include <common>', ANTES)
       .replace('#include <color_fragment>', `#include <color_fragment>
 #ifdef ACAB_RELIEVE
-acMide();
+#ifdef ACAB_FINO
+acMide(dFdx(vRep)); float acPx=acAlto; acMide(dFdy(vRep)); float acPy=acAlto;
+#endif
+acMide(vec3(0.));
+#ifdef ACAB_FINO
+acPx-=acAlto; acPy-=acAlto;
+#endif
 #else
   #ifdef ACAB_VERTICE
   acMat=vMat; acAO=vCol.a; acTipo=floor(vMat.b*15.+.5);
@@ -99,23 +109,29 @@ acMide();
 #ifdef ACAB_VERTICE
 diffuseColor.rgb*=pow(vCol.rgb,vec3(2.2));
 #endif
-{ float cerca=1.-smoothstep(.006,.03,length(fwidth(vRep))); diffuseColor.rgb*=mix(1.,acHueco,cerca); acAlto*=cerca; }
+{ acCerca=1.-smoothstep(.006,.03,length(fwidth(vRep))); float cerca=acCerca; diffuseColor.rgb*=mix(1.,acHueco,cerca); acAlto*=cerca; }
 vec3 acBri=vec3(0.);
 if(acTipo>8.5){ vec3 g=vRep*(acTipo<9.5?26.:40.),c=floor(g); float h=fract(sin(dot(c,vec3(12.9,78.2,37.7)))*43758.5),l=length(fract(g)-.5); float e=step(acTipo<9.5?.86:.95,h)*smoothstep(.34,.05,l); acBri=mix(diffuseColor.rgb,vec3(1.),.65)*e*(acTipo<9.5?2.4:.7); }`)
       .replace('#include <roughnessmap_fragment>', 'float roughnessFactor=acMat.g;').replace('#include <metalnessmap_fragment>', 'float metalnessFactor=acMat.r;')
       .replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>
 #ifdef ACAB_RELIEVE
-{ vec3 px=dFdx(vViewPosition),py=dFdy(vViewPosition); float hx=dFdx(acAlto),hy=dFdy(acAlto); vec3 r1=cross(py,normal),r2=cross(normal,px); float de=dot(px,r1); vec3 gr=sign(de)*(hx*r1+hy*r2); normal=normalize(abs(de)*normal+gr); }
+{ vec3 px=dFdx(vViewPosition),py=dFdy(vViewPosition); 
+#ifdef ACAB_FINO
+float hx=acPx*acCerca,hy=acPy*acCerca;
+#else
+float hx=dFdx(acAlto),hy=dFdy(acAlto);
+#endif
+ vec3 r1=cross(py,normal),r2=cross(normal,px); float de=dot(px,r1); vec3 gr=sign(de)*(hx*r1+hy*r2); normal=normalize(abs(de)*normal+gr); }
 #endif`)
-      .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\ntotalEmissiveRadiance+=diffuseColor.rgb*acMat.a*1.7+acBri;')
+      .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\ntotalEmissiveRadiance+=diffuseColor.rgb*acMat.a*1.05+acBri; diffuseColor.rgb*=1.-acMat.a*.82;')
       .replace('#include <aomap_fragment>', '#include <aomap_fragment>\nreflectedLight.indirectDiffuse*=acAO; reflectedLight.indirectSpecular*=acAO; reflectedLight.directDiffuse*=mix(1.,acAO,.45); reflectedLight.directSpecular*=acAO;')
       .replace('#include <opaque_fragment>', `{ float fr=1.-max(0.,dot(normalize(vViewPosition),normal)); outgoingLight+=(diffuseColor.rgb*1.1+.03)*pow(fr,2.6)*${borde.toFixed(2)}*acAO*(1.-acMat.r*.6)*vec3(1.12,1.,.94); }\n#include <opaque_fragment>`)
   }
-  const previo = m.customProgramCacheKey(); m.customProgramCacheKey = () => `acab${borde}${vertice}${conRel}` + previo; m.userData.acabado = true
+  const previo = m.customProgramCacheKey(); m.customProgramCacheKey = () => `acab${borde}${vertice}${conRel}${fino}` + previo; m.userData.acabado = true
   if (!m.envMap) { m.envMap = estudio(); m.envMapIntensity = .75 } return m
 }
 /** Pone el acabado sobre un material que ya existe. `escala` agranda (menos de 1) o achica el relieve. */
 export const acabar = <M extends T.MeshStandardMaterial>(m: M, tipo: Acabado, o: { escala?: number, borde?: number, relieve?: boolean } = {}): M => { const t = TIPOS[tipo]; m.metalness = t[0]; m.roughness = t[1]; mete(m, { ...o, mat: t }); return m }
 export const acabado = (tipo: Acabado, o: { color?: T.ColorRepresentation, escala?: number, borde?: number, relieve?: boolean } & Omit<T.MeshStandardMaterialParameters, 'color'> = {}) => { const { escala, borde, relieve: r, ...p } = o; return acabar(new T.MeshStandardMaterial(p), tipo, { escala, borde, relieve: r }) }
-/** Material de los personajes: color, metal, relieve y sombra de contacto vienen en cada vértice. */
-export const acabadoPersonaje = (conRelieve = true) => mete(new T.MeshStandardMaterial(), { vertice: true, relieve: conRelieve, borde: .34 })
+/** Material de los personajes: color, metal, relieve y sombra de contacto vienen en cada vértice. `fino` cuida el relieve de cerca (escaparate). */
+export const acabadoPersonaje = (conRelieve = true, fino = false) => mete(new T.MeshStandardMaterial(), { vertice: true, relieve: conRelieve, fino, borde: .34 })

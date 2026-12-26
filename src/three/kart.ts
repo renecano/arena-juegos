@@ -1,9 +1,7 @@
 import * as T from 'three'
 import * as BGU from 'three/addons/utils/BufferGeometryUtils.js'
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js'
-import { clone } from 'three/addons/utils/SkeletonUtils.js'
-import { loadGlb } from './kit'
-import { modeloDe, vestir } from './aspectos'
+import { armarPersonaje } from './aspectos'
 import type { Piloto } from '../../shared/catalog'
 
 type G = T.BufferGeometry
@@ -23,16 +21,15 @@ const hazGeos = () => {
     rin: une([tubo(.2, .28, 0, 0, 0), ...Array.from({ length: 5 }, (_, i) => new T.BoxGeometry(.34, .15, .05).translate(0, .1, 0).rotateX(i / 5 * Math.PI * 2))]),
   }
 }
-const ESCONDE = /Sword|Shield|Axe|Mug|Staff|Wand|book|Crossbow|Knife|Throw|Blade|Quiver|Cape|Arrow|Bow/i
 export interface KartVis { grupo: T.Group, cuerpo: T.Group, burbuja: T.Mesh, piloto: T.Object3D, pose(n: string, una?: boolean): void, pinta(d: { v: number, giro: number, slip: number, y: number, pitch: number, dt: number, turbo: boolean, escudo: boolean, fant: boolean, trompo: number, salto: number }): void }
 export const crearKart = async (p: Piloto, color: string, aspecto?: string): Promise<KartVis> => {
-  geos ??= hazGeos(); const g = geos, src = await loadGlb(modeloDe(p, aspecto)), c = new T.Color(color), oro = color === '#ffc93c', cob = color === '#c8743a', neg = color === '#16181d'
+  geos ??= hazGeos(); const g = geos, ropa = await armarPersonaje(p, aspecto, { sentado: true }), c = new T.Color(color), oro = color === '#ffc93c', cob = color === '#c8743a', neg = color === '#16181d'
   const pint = new T.MeshPhysicalMaterial({ color: c, roughness: neg ? .55 : oro || cob ? .18 : .32, metalness: oro || cob ? .95 : .1, clearcoat: neg ? .1 : 1, clearcoatRoughness: .08 }), osc = new T.MeshStandardMaterial({ color: 0x1d2026, roughness: .7 }), cro = new T.MeshStandardMaterial({ color: 0xdfe4ea, metalness: .75, roughness: .25 }), ace = new T.MeshBasicMaterial({ color: new T.Color(p.color).multiplyScalar(1.6) }), gom = new T.MeshStandardMaterial({ color: 0x17181b, roughness: .9 })
   const grupo = new T.Group(), cuerpo = new T.Group(), malla = (x: G, m: T.Material, pa: T.Object3D = cuerpo) => { const o = new T.Mesh(x, m); o.castShadow = true; o.receiveShadow = true; pa.add(o); return o }
   malla(g.pint, pint); malla(g.osc, osc); malla(g.cro, cro); malla(g.ace, ace); grupo.add(cuerpo)
   const rued = [[-.98, .38, 1.05], [.98, .38, 1.05], [-1.0, .42, -.98], [1.0, .42, -.98]].map(([x, y, z], i) => { const e = new T.Group(), r = new T.Group(); e.position.set(x, y, z); malla(g.rued, gom, r); malla(g.rin, cro, r); r.scale.setScalar(i > 1 ? 1.12 : 1); r.scale.x *= i > 1 ? 1.3 : 1; e.add(r); cuerpo.add(e); return { e, r } })
-  const pil = clone(src.scene), ropa = vestir(pil, aspecto, true); pil.traverse(o => { if ((o as T.Mesh).isMesh) { if (ESCONDE.test(o.name)) o.visible = false; o.castShadow = true; o.frustumCulled = false } }); pil.scale.setScalar(.68); pil.position.set(0, .44, -.36); cuerpo.add(pil)
-  const mix = new T.AnimationMixer(pil), C = new Map(src.animations.map(a => [a.name, a])); let act: T.AnimationAction | null = null
+  const pil = ropa.raiz; pil.scale.setScalar(.68); pil.position.set(0, .44, -.36); cuerpo.add(pil)
+  const mix = new T.AnimationMixer(pil), C = new Map(ropa.clips.map(a => [a.name, a])); let act: T.AnimationAction | null = null
   const pose = (n: string, una = false) => { const k = C.get(n); if (!k) return; const a = mix.clipAction(k); if (a === act) return; a.reset(); if (una) { a.setLoop(T.LoopOnce, 1); a.clampWhenFinished = true } a.fadeIn(.2).play(); act?.fadeOut(.2); act = a }; pose('sit')
   const burbuja = new T.Mesh(new T.SphereGeometry(1.9, 24, 16), new T.MeshBasicMaterial({ color: 0x6fc4ff, transparent: true, opacity: .28, depthWrite: false, blending: T.AdditiveBlending })); burbuja.position.y = .8; burbuja.visible = false; grupo.add(burbuja)
   const fuegos = [-.3, .3].map(x => { const f = new T.Mesh(new T.ConeGeometry(.13, 1.2, 10).rotateX(-Math.PI / 2).translate(0, 0, -.6), new T.MeshBasicMaterial({ color: new T.Color(2.4, 1.1, .3), transparent: true, opacity: .85, blending: T.AdditiveBlending, depthWrite: false })); f.position.set(x, .62, -1.8); f.visible = false; cuerpo.add(f); return f })

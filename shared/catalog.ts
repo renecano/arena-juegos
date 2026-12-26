@@ -12,12 +12,13 @@ export const EJERCITOS: Ejercito[] = [
   { id: 'solar', nombre: 'Imperio Solar', desc: 'Oro macizo y púrpura imperial', precio: 3500, nivel: 15, metal: 0xe6b04a, metal2: 0xf6cf76, borde: 0x7a2fa0, tela: 0x4c1a78, tela2: 0xf4ead2, oro: 0xffd76a, brillo: 0xffd04a, ojos: 0x2a1040, barba: 0x3a2618, peloReina: 0x2b1a12, caballo: 0xefe6d2, crin: 0xe0b45c, estola: 0xffd76a },
 ]
 
-export type JuegoId = 'ajedrez' | 'carreras' | 'cultura' | 'abismo' | 'bomba' | 'royale' | 'tropezon' | 'golf' | 'garabato' | 'brasa'
+export type JuegoId = 'ajedrez' | 'carreras' | 'cultura' | 'abismo' | 'bomba' | 'royale' | 'tropezon' | 'golf' | 'garabato' | 'brasa' | 'cartas'
 export interface JuegoInfo { id: JuegoId, nombre: string, lema: string, desc: string, min: number, max: number, color: string, color2: string }
 export const JUEGOS: Record<JuegoId, JuegoInfo> = {
   ajedrez: { id: 'ajedrez', nombre: 'Campo de Reyes', lema: 'Ajedrez en el campo de batalla', desc: 'Dieciséis guerreros de carne y acero por bando. Cada captura es un duelo y suma al marcador.', min: 2, max: 2, color: '#e8b04a', color2: '#7a2314' },
   carreras: { id: 'carreras', nombre: 'Rueda Suelta', lema: 'Carreras con personajes y poderes', desc: 'Derrapa, carga el turbo y suelta el poder de tu piloto en el peor momento para los demás.', min: 1, max: 6, color: '#ff5d3b', color2: '#ffb52e' },
   royale: { id: 'royale', nombre: 'Isla Brava', lema: 'Battle royale: 16 caen, uno sale', desc: 'Elige dónde aterrizar, abre cofres, junta armas y no dejes que te alcance la tormenta. Cada personaje trae su poder.', min: 1, max: 16, color: '#4be08a', color2: '#0f5f7d' },
+  cartas: { id: 'cartas', nombre: 'Baraja Viva', lema: 'Cartas que se salen de la tarjeta', desc: 'Duelo de cartas en un tronco del bosque. Pones la tarjeta, el personaje salta de ella y pelea con su propio movimiento. Son 28, cada uno con su poder.', min: 2, max: 2, color: '#ffc91f', color2: '#7a35e8' },
   brasa: { id: 'brasa', nombre: 'Última Brasa', lema: 'Sobrevive tres noches de helada', desc: 'Doce viajeros en un valle helado y una brasa cada quien. Junta leña, fabrica lo tuyo, prende fogatas y cuídate de los demás, del hambre y de los tiznados.', min: 1, max: 12, color: '#ff9a3c', color2: '#1c2f6b' },
   tropezon: { id: 'tropezon', nombre: 'Tropezón', lema: 'Carrera de obstáculos a empujones', desc: 'Corre, brinca y échate clavados entre martillos, troncos y pisos que se caen. Tres rondas, y la última vale doble.', min: 1, max: 12, color: '#ff7ac6', color2: '#5a2bd6' },
   golf: { id: 'golf', nombre: 'Sartenazo', lema: 'Minigolf a golpe de sartén', desc: 'Nueve hoyos con molinos, rampas y tuberías. Todos tiran a la vez: junta estrellas y métela en menos golpes.', min: 1, max: 8, color: '#9be22d', color2: '#0f6b4f' },
@@ -26,7 +27,7 @@ export const JUEGOS: Record<JuegoId, JuegoInfo> = {
   abismo: { id: 'abismo', nombre: 'Abismo', lema: 'La respuesta más rara gana', desc: 'Siete preguntas abiertas. Lo que todos dicen apenas te moja; lo que nadie recuerda te hunde hasta 10,935 metros, con cofres, criaturas y metas en el camino.', min: 1, max: 12, color: '#1fd0c4', color2: '#0b3d91' },
   bomba: { id: 'bomba', nombre: 'Mecha Corta', lema: 'Palabras contra la bomba', desc: 'Escribe una palabra que contenga la sílaba antes de que explote. El último en pie gana.', min: 1, max: 10, color: '#ffd23f', color2: '#e0334c' },
 }
-export const ORDEN: JuegoId[] = ['ajedrez', 'brasa', 'tropezon', 'golf', 'garabato', 'royale', 'carreras', 'cultura', 'abismo', 'bomba']
+export const ORDEN: JuegoId[] = ['ajedrez', 'cartas', 'brasa', 'tropezon', 'golf', 'garabato', 'royale', 'carreras', 'cultura', 'abismo', 'bomba']
 
 /** Juegos donde sale el personaje de cada quien; en los de `CON_PODER` además cuenta el poder del piloto. */
 export const CON_PERSONAJE: JuegoId[] = ['carreras', 'royale', 'brasa', 'tropezon', 'golf'], CON_PODER: JuegoId[] = ['carreras', 'royale', 'brasa']
