@@ -10,11 +10,12 @@ import { HALLAZGOS, RAREZA, ZONAS } from '../shared/abismo'
 import { nivelDe, ligaDe, LIGAS, LOGROS, misionesDe, type Perfil } from '../shared/progreso'
 import { METAS_DE, PAGA_META } from '../shared/metas'
 import { PODERES } from '../shared/isla'
+import { OFICIOS } from '../shared/brasa'
 import { CATEGORIAS } from '../shared/categorias'
 import type { Pantalla, Montar } from './juego'
 
 const app = document.getElementById('app')!
-const cargar: Record<JuegoId, () => Promise<{ montar: Montar }>> = { ajedrez: () => import('./games/ajedrez'), carreras: () => import('./games/carreras'), cultura: () => import('./games/cultura'), abismo: () => import('./games/abismo'), bomba: () => import('./games/bomba'), royale: () => import('./games/royale'), tropezon: () => import('./games/tropezon'), golf: () => import('./games/golf'), garabato: () => import('./games/garabato') }
+const cargar: Record<JuegoId, () => Promise<{ montar: Montar }>> = { ajedrez: () => import('./games/ajedrez'), carreras: () => import('./games/carreras'), cultura: () => import('./games/cultura'), abismo: () => import('./games/abismo'), bomba: () => import('./games/bomba'), royale: () => import('./games/royale'), tropezon: () => import('./games/tropezon'), golf: () => import('./games/golf'), garabato: () => import('./games/garabato'), brasa: () => import('./games/brasa') }
 const p = () => red.p as Perfil
 let vista = 'jugar', limpiezas: (() => void)[] = []
 const oye = (t: string, f: (m: any) => void) => limpiezas.push(red.on(t, f))
@@ -42,7 +43,7 @@ const pinta = () => {
 // ---------- Portada
 const crea = (juego: JuegoId, o: object) => red.envia({ t: 'crear', juego, ...o })
 const solo = (j: JuegoId) => {
-  const pick = (n: number, extra: object = {}) => { m.cierra(); crea(j, { solo: true, ya: true, nivel: n, bots: j === 'ajedrez' ? 1 : j === 'carreras' ? 5 : j === 'royale' ? 15 : j === 'tropezon' ? 9 : 3, op: extra }) }
+  const pick = (n: number, extra: object = {}) => { m.cierra(); crea(j, { solo: true, ya: true, nivel: n, bots: j === 'ajedrez' ? 1 : j === 'carreras' ? 5 : j === 'royale' ? 15 : j === 'brasa' ? 11 : j === 'tropezon' ? 9 : 3, op: extra }) }
   const op: any = {}
   const m = modal(JUEGOS[j].nombre, h('p', { class: 'sub' }, j === 'ajedrez' ? 'Elige qué tan duro pega tu rival.' : 'Elige el nivel de los bots.'),
     j === 'carreras' ? selector('Pista', ['Azar', 'Valle Real', 'Neón', 'Volcán'].map((t, i) => [i - 1, t]), -1, v => op.pista = v) : null,
@@ -171,7 +172,7 @@ let C: ReturnType<typeof comun> | null = null
 const opciones = (s: SalaPub) => {
   const soy = s.host === p().id, op = (o: object) => red.envia({ t: 'op', op: o }), r: Node[] = []
   if (s.juego === 'ajedrez') r.push(selector('Reloj', [[0, 'Sin reloj'], [3, '3 min'], [5, '5 min'], [10, '10 min'], [15, '15 min']], s.op.min ?? 10, v => op({ min: v }), soy))
-  if (s.juego === 'royale') r.push(selector('Rellenar con bots', [[0, 'No'], [1, 'Fáciles'], [2, 'Medios'], [3, 'Difíciles']], s.op.rel ?? 2, v => op({ rel: v }), soy))
+  if (s.juego === 'royale' || s.juego === 'brasa') r.push(selector('Rellenar con bots', [[0, 'No'], [1, 'Fáciles'], [2, 'Medios'], [3, 'Difíciles']], s.op.rel ?? 2, v => op({ rel: v }), soy))
   if (s.juego === 'carreras') r.push(selector('Pista', [[-1, 'Azar'], [0, 'Valle Real'], [1, 'Neón'], [2, 'Volcán']], s.op.pista ?? -1, v => op({ pista: v }), soy), selector('Vueltas', [1, 2, 3, 5].map(x => [x, String(x)]), s.op.vueltas ?? 3, v => op({ vueltas: v }), soy))
   if (s.juego === 'tropezon') r.push(selector('Rondas', [1, 3, 5].map(x => [x, String(x)]), s.op.n ?? 3, v => op({ n: v }), soy))
   if (s.juego === 'golf') r.push(selector('Hoyos', [3, 6, 9].map(x => [x, String(x)]), s.op.n ?? 6, v => op({ n: v }), soy))
@@ -186,16 +187,16 @@ const vSala = () => {
   return h('div', { class: 'sala', style: `--c:${i.color};--c2:${i.color2}` }, h('img', { class: 'fondo-s', src: `/arte/${s.juego}.webp`, alt: '' }), C.el,
     h('div', { class: 'sala-c' }, h('header', {}, h('h1', {}, i.nombre), h('p', {}, i.desc)),
       h('div', { class: 'invita' }, h('span', { class: 'cod' }, s.cod), h('button', { class: 'btn', onclick: async () => { const d = { title: 'Zafarrancho', text: `Te reto a ${i.nombre}`, url }; if (navigator.share && matchMedia('(pointer: coarse)').matches) navigator.share(d).catch(() => {}); else { await navigator.clipboard.writeText(url).catch(() => {}); aviso('Enlace copiado. Mándalo a quien quieras retar.') } } }, ico('copiar', 18), 'Invitar'), soy && !s.solo ? h('button', { class: 'btn claro', onclick: () => red.envia({ t: 'op', op: {}, publica: !s.publica }) }, s.publica ? 'Pública: cualquiera entra' : 'Privada: solo con enlace') : h('span', { class: 'nota' }, s.publica ? 'Sala pública' : 'Sala privada')),
-      h('div', { class: 'asientos' }, s.jug.map(j => h('div', { class: 'asiento' + (j.listo || j.bot ? ' listo' : '') + (j.ok ? '' : ' lejos') }, avatar(j.avatar, j.marco, 56), h('b', {}, j.nombre), h('small', {}, j.bot ? ['', 'Bot fácil', 'Bot medio', 'Bot difícil'][j.bot] : `Nivel ${j.nivel}, ${ligaDe(j.trofeos).nombre}`), ['carreras', 'royale', 'tropezon', 'golf'].includes(s.juego) ? h('small', { class: 'tag' }, PILOTOS.find(x => x.id === j.eq.piloto)?.nombre) : s.juego === 'ajedrez' ? h('small', { class: 'tag' }, EJERCITOS.find(x => x.id === j.eq.ejercito)?.nombre) : null, j.pid === s.host ? h('span', { class: 'anf' }, 'Anfitrión') : null,
+      h('div', { class: 'asientos' }, s.jug.map(j => h('div', { class: 'asiento' + (j.listo || j.bot ? ' listo' : '') + (j.ok ? '' : ' lejos') }, avatar(j.avatar, j.marco, 56), h('b', {}, j.nombre), h('small', {}, j.bot ? ['', 'Bot fácil', 'Bot medio', 'Bot difícil'][j.bot] : `Nivel ${j.nivel}, ${ligaDe(j.trofeos).nombre}`), ['carreras', 'royale', 'brasa', 'tropezon', 'golf'].includes(s.juego) ? h('small', { class: 'tag' }, PILOTOS.find(x => x.id === j.eq.piloto)?.nombre) : s.juego === 'ajedrez' ? h('small', { class: 'tag' }, EJERCITOS.find(x => x.id === j.eq.ejercito)?.nombre) : null, j.pid === s.host ? h('span', { class: 'anf' }, 'Anfitrión') : null,
         soy && j.bot ? h('span', { class: 'ctl' }, h('button', { onclick: () => red.envia({ t: 'bot', sube: j.pid }) }, 'Nivel'), h('button', { onclick: () => red.envia({ t: 'bot', quita: j.pid }) }, 'Quitar')) : soy && j.pid !== p().id ? h('span', { class: 'ctl' }, h('button', { onclick: () => red.envia({ t: 'saca', pid: j.pid }) }, 'Sacar')) : null)),
         soy && s.jug.length < i.max ? h('button', { class: 'asiento vacio', onclick: () => { sfx.pop(); red.envia({ t: 'bot', nivel: 2 }) } }, ico('mas', 30), 'Añadir bot') : null),
-      yo && ['carreras', 'ajedrez', 'royale', 'tropezon', 'golf'].includes(s.juego) ? elegir(s.juego) : null,
+      yo && ['carreras', 'ajedrez', 'royale', 'brasa', 'tropezon', 'golf'].includes(s.juego) ? elegir(s.juego) : null,
       h('div', { class: 'opciones' }, opciones(s)),
       h('div', { class: 'acciones centro' }, soy && yo ? h('button', { class: 'btn enorme', disabled: falta > 0, onclick: () => red.envia({ t: 'iniciar' }) }, falta ? `Falta ${falta} por entrar` : 'Empezar') : yo ? h('button', { class: 'btn enorme' + (yo.listo ? ' hecho' : ''), onclick: () => { sfx.clic(); red.envia({ t: 'listo' }) } }, yo.listo ? 'Listo, esperando' : 'Estoy listo') : h('button', { class: 'btn enorme', onclick: () => red.envia({ t: 'sentar' }) }, 'Sentarme a jugar'))))
 }
 const elegir = (juego: string) => {
   const pil = juego !== 'ajedrez', l = (pil ? PILOTOS : EJERCITOS).filter(x => GRATIS.includes(x.id) || p().items.includes(x.id)), act = pil ? p().equipo.piloto : p().equipo.ejercito, pre = pil ? 'pi_' : 'ej_'
-  return h('div', { class: 'elegir' }, l.map(x => h('button', { class: x.id === act ? 'activo' : '', onclick: () => { sfx.pop(); red.envia({ t: 'equipar', id: x.id }) } }, h('img', { src: `/arte/${pre}${x.id}.webp`, alt: '' }), h('b', {}, x.nombre), 'poder' in x ? juego !== 'tropezon' && juego !== 'golf' && h('small', { title: juego === 'royale' ? PODERES[x.poder]?.desc : x.desc }, x.poder) : null)))
+  return h('div', { class: 'elegir' }, l.map(x => h('button', { class: x.id === act ? 'activo' : '', onclick: () => { sfx.pop(); red.envia({ t: 'equipar', id: x.id }) } }, h('img', { src: `/arte/${pre}${x.id}.webp`, alt: '' }), h('b', {}, x.nombre), 'poder' in x ? juego !== 'tropezon' && juego !== 'golf' && h('small', { title: juego === 'royale' ? PODERES[x.poder]?.desc : juego === 'brasa' ? OFICIOS[x.poder]?.desc : x.desc }, juego === 'brasa' ? OFICIOS[x.poder]?.n : x.poder) : null)))
 }
 const abreJuego = async (v: any) => {
   quitaJuego(); limpia(); modoJuego = true; const s = red.sala!, j = s.juego as JuegoId, yo = ++montando
@@ -219,7 +220,7 @@ const resultados = (s: SalaPub, premio?: any) => {
   document.querySelector('.resultados')?.remove(); if (!s.res) return
   const yo = s.res.find((r: any) => r.pid === p().id), soy = s.host === p().id, emp = s.res.length > 1 && !s.res.some((r: any) => r.gano) && s.res.every((r: any) => r.pos === 1)
   const tit = !yo ? (emp ? 'Empate' : `Gana ${s.res[0].nombre}`) : emp ? 'Empate' : s.res.length === 1 ? 'Partida terminada' : yo.gano ? '¡Victoria!' : yo.pos <= 3 && s.res.length > 3 ? `${['', 'Primer', 'Segundo', 'Tercer'][yo.pos]} lugar` : 'Será la próxima'
-  const u = (r: any) => s.juego === 'abismo' ? `${num(r.pts)} m` : s.juego === 'carreras' ? (r.pts ? `${(r.pts / 1000).toFixed(2)} s` : 'No llegó') : s.juego === 'royale' ? `${r.pts} ${r.pts === 1 ? 'eliminado' : 'eliminados'}` : s.juego === 'bomba' ? `${r.pts} palabras` : `${num(r.pts)} pts`
+  const u = (r: any) => s.juego === 'abismo' ? `${num(r.pts)} m` : s.juego === 'carreras' ? (r.pts ? `${(r.pts / 1000).toFixed(2)} s` : 'No llegó') : s.juego === 'royale' || s.juego === 'brasa' ? `${r.pts} ${r.pts === 1 ? 'eliminado' : 'eliminados'}` : s.juego === 'bomba' ? `${r.pts} palabras` : `${num(r.pts)} pts`
   const n = nivelDe(p().xp)
   const e = h('div', { class: 'resultados' }, h('div', { class: 'res-c', style: `--c:${JUEGOS[s.juego as JuegoId].color}` }, h('h1', {}, tit),
     h('ol', {}, s.res.map((r: any) => h('li', { class: r.pid === p().id ? 'yo' : '' }, h('span', { class: 'lugar' }, r.pos), avatar(r.avatar, r.marco, 38), h('b', { class: 'crece' }, r.nombre), h('span', {}, u(r))))),
