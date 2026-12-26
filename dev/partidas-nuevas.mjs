@@ -2,6 +2,7 @@
 // npx esbuild dev/partidas-nuevas.mjs --bundle --platform=node --format=esm --external:ws | node --input-type=module (U=wss://… para el sitio en vivo)
 import WebSocket from 'ws'
 import { HOYOS, falta, hacia } from '../shared/hoyos'
+import { crearValle } from '../shared/brasa'
 import { armar, simula, FUERZA } from '../shared/fisica'
 const ok = (n, x, e = '') => console.log(x ? '✓' : '✗ FALLA', n, e)
 const cli = nom => new Promise(r => { const w = new WebSocket(process.env.U || 'ws://localhost:8787'), c = { w, h: {}, n: {}, e: m => w.send(JSON.stringify(m)), on: () => {} }; w.on('open', () => c.e({ t: 'hola', nombre: nom })); w.on('message', d => { const m = JSON.parse(d); c.h[m.t] = m; if (m.t === 'perfil') { if (m.premio) c.premio = m.premio; c.p = m.p; r(c) } const v = m.t === 'juego' ? m.v : m.t === 'g' ? m.d : null; if (v) { c.n[v.k] = (c.n[v.k] || 0) + 1; c.on(v) } }) })
@@ -38,4 +39,13 @@ const garabato = async () => {
   }
   a.e({ t: 'iniciar' }); await hasta(() => a.premio && b.premio, 175e3); ok('garabato: los trazos llegan y se adivina', ata === 2 && a.n.t > 0 && b.n.t > 0 && a.n.dijo > 0, JSON.stringify(a.n)); ok('garabato: no se filtra la palabra', !fil); fin('garabato: termina', a)
 }
-const q = process.env.J?.split(','); await Promise.all(Object.entries({ golf, tropezon, garabato }).filter(([k]) => !q || q.includes(k)).map(([, f]) => f())); process.exit()
+const brasa = async () => {
+  const { a, b, cod } = await sala('brasa', { rel: 1 }, 0), V = crearValle(), P = {}
+  a.on = v => { if (v.k === 'e') P.a = v.j.find(x => x[0] === a.yo)?.slice(1, 3).map(x => x / 50); if (v.k === 'inv') a.inv = v; if (v.k === 'mueve') { P.a = [v.x, v.z] } if (v.k === 'apl') a.apl = v.n }
+  b.on = v => { if (v.k === 'x' && v.i === b.yo) b.murio = v.w }
+  a.e({ t: 'iniciar' }); await hasta(() => a.h.juego && b.h.juego, 5000); a.yo = a.h.juego.v.yo; b.yo = b.h.juego.v.yo; ok('brasa: se llena con bots', a.h.juego.v.j.length === 12); await hasta(() => a.n.ya, 9000)
+  let fog = 0; const us = {}, it = setInterval(() => { if (!P.a) return; const [x, z] = P.a; let m = 1e9, o, k = -1; V.nodos.forEach((n, i) => { const d = Math.hypot(n.x - x, n.z - z); if (n.t === 'lena' && (us[i] ?? 0) < Date.now() && d < m) { m = d; o = n; k = i } }); if (m > 1.4) a.e({ t: 'g', d: { k: 'm', x: x + (o.x - x) / m * .55, z: z + (o.z - z) / m * .55, a: 0, s: a.inv?.sal ?? 0 } }); else { a.e({ t: 'g', d: { k: 'e' } }); if (!us['t' + k]) us['t' + k] = Date.now(); else if (Date.now() - us['t' + k] > 1300) us[k] = Date.now() + 45e3 } if (a.inv?.inv.lena >= 3 && !fog) { fog = 1; a.e({ t: 'g', d: { k: 'fab', id: 'fogata' } }) } }, 100)
+  a.e({ t: 'g', d: { k: 'fab', id: 'arco' } }); await hasta(() => a.n.nota, 1500); ok('brasa: no fabrica sin material', a.n.nota > 0); await hasta(() => a.n.fog, 40e3); ok('brasa: junta leña y prende fogata', a.n.fog > 0 && a.n.nod > 1); const ex = await entra('Mirón', cod); await hasta(() => ex.h.juego, 3000); ok('brasa: el espectador ve la partida', ex.h.juego?.v?.yo === -1)
+  await hasta(() => a.apl !== undefined || (ex.e({ t: 'g', d: { k: 'apl', i: a.yo } }), false), 1500); ok('brasa: el aplauso del público llega', a.apl !== undefined || a.n.x > 0); b.w.close(); clearInterval(it); await hasta(() => a.n.mom, 45e3); ok('brasa: anochece', a.n.mom > 0); await hasta(() => a.premio, 200e3); fin('brasa: termina', a)
+}
+const q = process.env.J?.split(','); await Promise.all(Object.entries({ golf, tropezon, garabato, brasa }).filter(([k]) => !q || q.includes(k)).map(([, f]) => f())); process.exit()

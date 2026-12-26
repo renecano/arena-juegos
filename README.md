@@ -12,6 +12,7 @@ Plataforma de juegos en el navegador, para una persona o en línea, con niveles,
 | **Sabelotodo** | Cultura general en 14 temas: IA, finanzas, tecnología, literatura, historia, ciencia y más. |
 | **Abismo** | Siete preguntas abiertas: mientras más rara la respuesta, más te hundes (hasta casi 11,000 m), con zonas, cofres y una bitácora de hallazgos. Hay una inmersión diaria igual para todos. |
 | **Isla Brava** | Battle royale de 16 en una isla con 9 lugares: eliges dónde caer, abres cofres, juntas armas y huyes de la tormenta. Los lugares vacíos se llenan con bots. |
+| **Última Brasa** | Supervivencia para 12 en un valle helado: juntas leña, fabricas herramientas, prendes fogatas y aguantas tres noches mientras la helada encoge el mapa. Quien cae puede aplaudir para mandar regalos. |
 | **Mecha Corta** | Escribe una palabra con la sílaba antes de que explote la bomba. |
 
 Hay 20 personajes para elegir (Colección, sección Personajes) que se ven en Isla Brava, Tropezón, Sartenazo y Rueda Suelta. La lista está en `ASPECTOS` (`shared/catalog.ts`) y sus modelos en `src/three/aspectos.ts`; `dev/aspectos.html` los enseña todos y `npm run arte aspectos` rehace sus retratos.
