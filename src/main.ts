@@ -5,7 +5,7 @@ import './style.css'
 import { h, ico, avatar, insignia, moneda, aviso, modal, num, confeti } from './ui'
 import { red, type SalaPub } from './red'
 import { sfx, enMudo, alternaMudo } from './sfx'
-import { JUEGOS, ORDEN, CATALOGO, EJERCITOS, PILOTOS, KARTS, AVATARES, MARCOS, REACCIONES, GRATIS, type JuegoId } from '../shared/catalog'
+import { JUEGOS, ORDEN, CATALOGO, EJERCITOS, PILOTOS, KARTS, AVATARES, MARCOS, REACCIONES, ASPECTOS, RAREZA_ASPECTO, PROPIO, CON_PERSONAJE, CON_PODER, esSuyo, type Aspecto, type JuegoId } from '../shared/catalog'
 import { HALLAZGOS, RAREZA, ZONAS } from '../shared/abismo'
 import { nivelDe, ligaDe, LIGAS, LOGROS, misionesDe, type Perfil } from '../shared/progreso'
 import { METAS_DE, PAGA_META } from '../shared/metas'
@@ -13,6 +13,7 @@ import { PODERES } from '../shared/isla'
 import { OFICIOS } from '../shared/brasa'
 import { CATEGORIAS } from '../shared/categorias'
 import type { Pantalla, Montar } from './juego'
+import type { Probador } from './three/probador'
 
 const app = document.getElementById('app')!
 const cargar: Record<JuegoId, () => Promise<{ montar: Montar }>> = { ajedrez: () => import('./games/ajedrez'), carreras: () => import('./games/carreras'), cultura: () => import('./games/cultura'), abismo: () => import('./games/abismo'), bomba: () => import('./games/bomba'), royale: () => import('./games/royale'), tropezon: () => import('./games/tropezon'), golf: () => import('./games/golf'), garabato: () => import('./games/garabato'), brasa: () => import('./games/brasa') }
@@ -32,7 +33,7 @@ const barra = () => {
       h('button', { class: 'saldo', title: 'Monedas', onclick: () => ir('coleccion') }, moneda(), num(p().monedas)),
       h('button', { class: 'chapa', onclick: () => ir('perfil'), title: `${l.etiqueta}, nivel ${n.nivel}` }, insignia(p().trofeos, 38), h('span', { class: 'chapa-t' }, h('b', {}, p().nombre), h('span', { class: 'xp' }, h('i', { style: `width:${n.resto / n.meta * 100}%` })), h('small', {}, `Nivel ${n.nivel}, ${l.etiqueta}`)), avatar(p().avatar, p().marco, 42))))
 }
-const ir = (v: string) => { vista = v; sfx.clic(); pinta(); scrollTo(0, 0) }
+const ir = (v: string) => { if (v !== 'coleccion') { cierraProbador(); viendo = '' } vista = v; sfx.clic(); pinta(); scrollTo(0, 0) }
 const pinta = () => {
   if (red.sala) return
   limpia(); if (location.hash) history.replaceState(null, '', location.pathname)
@@ -102,10 +103,37 @@ const vRankings = () => {
 }
 
 // ---------- Colección
+let prob: Promise<Probador> | null = null, viendo = ''
+const cierraProbador = () => { prob?.then(x => x.quita()).catch(() => {}); prob = null }
+const miPiloto = () => PILOTOS.find(x => x.id === p().equipo.piloto) ?? PILOTOS[0]
+/** Imagen de cómo se ve alguien: su aspecto o, si no trae, el de su piloto. */
+const retrato = (eq: { piloto: string, aspecto?: string }) => ASPECTOS.some(a => a.id === eq.aspecto) ? `/arte/as_${eq.aspecto!.slice(2)}.webp` : `/arte/pie_${eq.piloto}.webp`
+/** Personajes: escenario 3D a un lado y todos los aspectos al otro. Tocar uno lo prueba; ponérselo o comprarlo es aparte. */
+const vestidor = (nv: number) => {
+  const puesto = p().equipo.aspecto ?? PROPIO; if (!viendo) viendo = puesto
+  const esc = h('div', { class: 'ves-3d' }, h('span', { class: 'nota' }, 'Vistiendo al personaje')), info = h('div', { class: 'ves-i' }), pil = miPiloto()
+  const boton = (a: Aspecto | null, id: string) => {
+    if (id === puesto) return h('button', { class: 'btn hecho', disabled: true }, 'En uso')
+    if (!a || esSuyo(p(), id)) return h('button', { class: 'btn', onclick: () => { sfx.pop(); red.envia({ t: 'equipar', id }) } }, 'Usar')
+    if (a.logro) { const l = LOGROS.find(x => x.id === a.logro)!; return h('div', { class: 'ves-l' }, ico('trofeo', 22), h('span', {}, h('b', {}, `Se gana con el logro «${l.nombre}»`), l.desc)) }
+    return nv < a.nivel ? h('button', { class: 'btn', disabled: true }, ico('candado', 17), `Se abre en el nivel ${a.nivel}`) : h('button', { class: 'btn', onclick: () => red.envia({ t: 'comprar', id }) }, moneda(18), `Comprar por ${num(a.precio)}`)
+  }
+  const cartas = [null, ...ASPECTOS].map(a => {
+    const id = a?.id ?? PROPIO, R = RAREZA_ASPECTO[a?.rareza ?? 0], mio = !a || esSuyo(p(), id)
+    return h('button', { class: 'ves-c' + (id === puesto ? ' puesta' : '') + (mio ? '' : ' ajena'), 'data-id': id, style: `--k:${a ? a.color : pil.color};--r:${R.c}`, 'aria-label': `Ver ${a?.nombre ?? 'Original'}`, onclick: () => { sfx.clic(); viendo = id; muestra(true) } }, h('img', { src: a ? retrato({ piloto: '', aspecto: id }) : retrato({ piloto: pil.id }), alt: '', loading: 'lazy' }), h('b', {}, a?.nombre ?? 'Original'), h('small', {}, id === puesto ? 'En uso' : mio ? 'Tuyo' : a!.logro ? [ico('trofeo', 13), 'Logro'] : nv < a!.nivel ? [ico('candado', 13), `Nivel ${a!.nivel}`] : [moneda(13), num(a!.precio)]))
+  })
+  const muestra = (festeja = false) => {
+    const a = ASPECTOS.find(x => x.id === viendo) ?? null, R = RAREZA_ASPECTO[a?.rareza ?? 0]; for (const c of cartas) c.classList.toggle('activo', c.dataset.id === (a?.id ?? PROPIO))
+    esc.style.setProperty('--k', a?.color ?? pil.color); info.replaceChildren(h('div', {}, a ? h('span', { class: 'ves-r', style: `--r:${R.c}` }, R.n) : null, h('h3', {}, a?.nombre ?? 'Original'), h('p', {}, a?.desc ?? `Como es tu piloto, ${pil.nombre}`)), boton(a, a?.id ?? PROPIO))
+    prob?.then(x => x.pon(a ? { ...pil, color: a.color } : pil, a?.id, festeja)).catch(() => {})
+  }
+  prob ??= import('./three/probador').then(m => m.crearProbador()); prob.then(x => { if (esc.isConnected) esc.replaceChildren(x.el) }).catch(() => { prob = null; esc.replaceChildren(h('span', { class: 'nota' }, 'Tu navegador no pudo abrir la vista 3D')) })
+  muestra(); return h('section', { class: 'vestidor' }, h('h2', {}, 'Personajes'), h('p', { class: 'sub' }, 'Cambian cómo te ves en Isla Brava, Última Brasa, Tropezón, Sartenazo y Rueda Suelta. El poder lo sigue poniendo tu piloto. Toca uno para verlo.'), h('div', { class: 'ves' }, h('div', { class: 'ves-e' }, esc, info), h('div', { class: 'ves-g' }, cartas)))
+}
 const vColeccion = () => {
-  const nv = nivelDe(p().xp).nivel, eq = new Set([p().avatar, p().marco, ...Object.values(p().equipo)])
+  const nv = nivelDe(p().xp).nivel, eq = new Set([p().avatar, p().marco, ...Object.values(p().equipo), p().equipo.aspecto ?? PROPIO])
   const carta = (i: { id: string, nombre: string, precio: number, nivel: number }, muestra: Node, desc?: string, usable = true) => {
-    const mio = GRATIS.includes(i.id) || p().items.includes(i.id), puesto = eq.has(i.id), falta = nv < i.nivel
+    const mio = esSuyo(p(), i.id), puesto = eq.has(i.id), falta = nv < i.nivel
     return h('div', { class: 'carta' + (puesto ? ' puesta' : '') + (mio ? '' : ' ajena') }, h('div', { class: 'muestra' }, muestra), h('b', {}, i.nombre), desc ? h('small', {}, desc) : null,
       mio ? (usable ? h('button', { class: 'btn chico ' + (puesto ? 'hecho' : 'claro'), disabled: puesto, onclick: () => { sfx.pop(); red.envia({ t: 'equipar', id: i.id }) } }, puesto ? 'En uso' : 'Usar') : h('span', { class: 'nota' }, 'Tuya'))
         : h('button', { class: 'btn chico', disabled: falta, onclick: () => red.envia({ t: 'comprar', id: i.id }) }, falta ? [ico('candado', 15), `Nivel ${i.nivel}`] : [moneda(16), num(i.precio)]))
@@ -113,6 +141,7 @@ const vColeccion = () => {
   const hexa = (n: number) => '#' + n.toString(16).padStart(6, '0')
   oye('perfil', () => { const y = scrollY; pinta(); scrollTo(0, y) })
   return h('main', { class: 'ancha' }, h('h1', {}, 'Colección'), h('p', { class: 'sub' }, 'Todo se consigue jugando. Subir de nivel abre piezas nuevas y las monedas las hacen tuyas.'),
+    vestidor(nv),
     h('h2', {}, 'Ejércitos de Campo de Reyes'), h('div', { class: 'cartas grandes' }, EJERCITOS.map(e => carta(e, h('img', { src: `/arte/ej_${e.id}.webp`, alt: '', loading: 'lazy', style: `background:linear-gradient(${hexa(e.tela)},#0a1518)` }), e.desc))),
     h('h2', {}, 'Pilotos de Rueda Suelta'), h('div', { class: 'cartas grandes' }, PILOTOS.map(x => carta(x, h('img', { src: `/arte/pi_${x.id}.webp`, alt: '', loading: 'lazy', style: `background:linear-gradient(${x.color},#0a1518)` }), `${x.poder}: ${x.desc}`))),
     h('h2', {}, 'Pintura del kart'), h('div', { class: 'cartas' }, KARTS.map(x => carta(x, h('span', { class: 'pintura', style: `--c:${x.valor}` })))),
@@ -144,7 +173,7 @@ const salir = () => {
   const m = modal('¿Abandonar la partida?', h('p', { class: 'sub' }, 'Hay más gente jugando. Si te vas ahora cuenta como derrota y puedes perder trofeos.'), h('div', { class: 'acciones' }, h('button', { class: 'btn', onclick: () => m.cierra() }, 'Seguir jugando'), h('button', { class: 'btn claro', onclick: () => { m.cierra(); ya() } }, 'Abandonar')))
 }
 const comun = () => {
-  const s = red.sala!, mias = REACCIONES.filter(r => GRATIS.includes(r.id) || p().items.includes(r.id)), panel = h('div', { class: 'emos', hidden: true }, mias.map(r => h('button', { 'aria-label': r.nombre, onclick: () => { red.envia({ t: 'reac', e: r.id }) } }, r.valor)))
+  const s = red.sala!, mias = REACCIONES.filter(r => esSuyo(p(), r.id)), panel = h('div', { class: 'emos', hidden: true }, mias.map(r => h('button', { 'aria-label': r.nombre, onclick: () => { red.envia({ t: 'reac', e: r.id }) } }, r.valor)))
   const lista = h('div', { class: 'chat-l' }), i = h('input', { maxlength: '140', placeholder: 'Escribe algo', 'aria-label': 'Mensaje', autocomplete: 'off' })
   const cja = h('div', { class: 'chat', hidden: true }, lista, h('form', { onsubmit: (e: Event) => { e.preventDefault(); if (i.value.trim()) red.envia({ t: 'chat', m: i.value }); i.value = '' } }, i, h('button', { class: 'btn chico' }, 'Enviar')))
   i.addEventListener('keydown', e => e.stopPropagation()); i.addEventListener('keyup', e => e.stopPropagation())
@@ -187,19 +216,22 @@ const vSala = () => {
   return h('div', { class: 'sala', style: `--c:${i.color};--c2:${i.color2}` }, h('img', { class: 'fondo-s', src: `/arte/${s.juego}.webp`, alt: '' }), C.el,
     h('div', { class: 'sala-c' }, h('header', {}, h('h1', {}, i.nombre), h('p', {}, i.desc)),
       h('div', { class: 'invita' }, h('span', { class: 'cod' }, s.cod), h('button', { class: 'btn', onclick: async () => { const d = { title: 'Zafarrancho', text: `Te reto a ${i.nombre}`, url }; if (navigator.share && matchMedia('(pointer: coarse)').matches) navigator.share(d).catch(() => {}); else { await navigator.clipboard.writeText(url).catch(() => {}); aviso('Enlace copiado. Mándalo a quien quieras retar.') } } }, ico('copiar', 18), 'Invitar'), soy && !s.solo ? h('button', { class: 'btn claro', onclick: () => red.envia({ t: 'op', op: {}, publica: !s.publica }) }, s.publica ? 'Pública: cualquiera entra' : 'Privada: solo con enlace') : h('span', { class: 'nota' }, s.publica ? 'Sala pública' : 'Sala privada')),
-      h('div', { class: 'asientos' }, s.jug.map(j => h('div', { class: 'asiento' + (j.listo || j.bot ? ' listo' : '') + (j.ok ? '' : ' lejos') }, avatar(j.avatar, j.marco, 56), h('b', {}, j.nombre), h('small', {}, j.bot ? ['', 'Bot fácil', 'Bot medio', 'Bot difícil'][j.bot] : `Nivel ${j.nivel}, ${ligaDe(j.trofeos).nombre}`), ['carreras', 'royale', 'brasa', 'tropezon', 'golf'].includes(s.juego) ? h('small', { class: 'tag' }, PILOTOS.find(x => x.id === j.eq.piloto)?.nombre) : s.juego === 'ajedrez' ? h('small', { class: 'tag' }, EJERCITOS.find(x => x.id === j.eq.ejercito)?.nombre) : null, j.pid === s.host ? h('span', { class: 'anf' }, 'Anfitrión') : null,
+      h('div', { class: 'asientos' }, s.jug.map(j => h('div', { class: 'asiento' + (j.listo || j.bot ? ' listo' : '') + (j.ok ? '' : ' lejos') }, avatar(j.avatar, j.marco, 56), h('b', {}, j.nombre), h('small', {}, j.bot ? ['', 'Bot fácil', 'Bot medio', 'Bot difícil'][j.bot] : `Nivel ${j.nivel}, ${ligaDe(j.trofeos).nombre}`), CON_PERSONAJE.includes(s.juego as JuegoId) ? [h('small', { class: 'tag' }, ASPECTOS.find(x => x.id === j.eq.aspecto)?.nombre ?? PILOTOS.find(x => x.id === j.eq.piloto)?.nombre), h('img', { class: 'quien', src: retrato(j.eq), alt: '' })] : s.juego === 'ajedrez' ? h('small', { class: 'tag' }, EJERCITOS.find(x => x.id === j.eq.ejercito)?.nombre) : null, j.pid === s.host ? h('span', { class: 'anf' }, 'Anfitrión') : null,
         soy && j.bot ? h('span', { class: 'ctl' }, h('button', { onclick: () => red.envia({ t: 'bot', sube: j.pid }) }, 'Nivel'), h('button', { onclick: () => red.envia({ t: 'bot', quita: j.pid }) }, 'Quitar')) : soy && j.pid !== p().id ? h('span', { class: 'ctl' }, h('button', { onclick: () => red.envia({ t: 'saca', pid: j.pid }) }, 'Sacar')) : null)),
         soy && s.jug.length < i.max ? h('button', { class: 'asiento vacio', onclick: () => { sfx.pop(); red.envia({ t: 'bot', nivel: 2 }) } }, ico('mas', 30), 'Añadir bot') : null),
-      yo && ['carreras', 'ajedrez', 'royale', 'brasa', 'tropezon', 'golf'].includes(s.juego) ? elegir(s.juego) : null,
+      yo && (s.juego === 'ajedrez' || CON_PERSONAJE.includes(s.juego as JuegoId)) ? elegir(s.juego as JuegoId) : null,
       h('div', { class: 'opciones' }, opciones(s)),
       h('div', { class: 'acciones centro' }, soy && yo ? h('button', { class: 'btn enorme', disabled: falta > 0, onclick: () => red.envia({ t: 'iniciar' }) }, falta ? `Falta ${falta} por entrar` : 'Empezar') : yo ? h('button', { class: 'btn enorme' + (yo.listo ? ' hecho' : ''), onclick: () => { sfx.clic(); red.envia({ t: 'listo' }) } }, yo.listo ? 'Listo, esperando' : 'Estoy listo') : h('button', { class: 'btn enorme', onclick: () => red.envia({ t: 'sentar' }) }, 'Sentarme a jugar'))))
 }
-const elegir = (juego: string) => {
-  const pil = juego !== 'ajedrez', l = (pil ? PILOTOS : EJERCITOS).filter(x => GRATIS.includes(x.id) || p().items.includes(x.id)), act = pil ? p().equipo.piloto : p().equipo.ejercito, pre = pil ? 'pi_' : 'ej_'
-  return h('div', { class: 'elegir' }, l.map(x => h('button', { class: x.id === act ? 'activo' : '', onclick: () => { sfx.pop(); red.envia({ t: 'equipar', id: x.id }) } }, h('img', { src: `/arte/${pre}${x.id}.webp`, alt: '' }), h('b', {}, x.nombre), 'poder' in x ? juego !== 'tropezon' && juego !== 'golf' && h('small', { title: juego === 'royale' ? PODERES[x.poder]?.desc : juego === 'brasa' ? OFICIOS[x.poder]?.desc : x.desc }, juego === 'brasa' ? OFICIOS[x.poder]?.n : x.poder) : null)))
+const elegir = (juego: JuegoId) => {
+  const fila = (t: string, l: { id: string, nombre: string, img: string, sub?: string, ayuda?: string }[], act: string) => h('section', { class: 'elige' }, h('h3', {}, t), h('div', { class: 'elegir' }, l.map(x => h('button', { class: x.id === act ? 'activo' : '', title: x.ayuda, onclick: () => { sfx.pop(); red.envia({ t: 'equipar', id: x.id }) } }, h('img', { src: x.img, alt: '' }), h('b', {}, x.nombre), x.sub ? h('small', {}, x.sub) : null))))
+  if (juego === 'ajedrez') return fila('Tu ejército', EJERCITOS.filter(x => esSuyo(p(), x.id)).map(x => ({ ...x, img: `/arte/ej_${x.id}.webp` })), p().equipo.ejercito)
+  const poder = CON_PODER.includes(juego), pil = fila(poder ? 'Tu piloto y su poder' : 'Tu piloto', PILOTOS.filter(x => esSuyo(p(), x.id)).map(x => ({ id: x.id, nombre: x.nombre, img: `/arte/pi_${x.id}.webp`, sub: poder ? juego === 'brasa' ? OFICIOS[x.poder]?.n : x.poder : undefined, ayuda: poder ? juego === 'royale' ? PODERES[x.poder]?.desc : juego === 'brasa' ? OFICIOS[x.poder]?.desc : x.desc : undefined })), p().equipo.piloto)
+  const asp = p().equipo.aspecto ?? PROPIO
+  return h('div', { class: 'eliges' }, fila('Cómo te ves', [{ id: PROPIO, nombre: 'Original', img: `/arte/pie_${p().equipo.piloto}.webp` }, ...ASPECTOS.filter(x => esSuyo(p(), x.id)).map(x => ({ id: x.id, nombre: x.nombre, img: `/arte/as_${x.id.slice(2)}.webp` }))], ASPECTOS.some(x => x.id === asp) ? asp : PROPIO), pil)
 }
 const abreJuego = async (v: any) => {
-  quitaJuego(); limpia(); modoJuego = true; const s = red.sala!, j = s.juego as JuegoId, yo = ++montando
+  quitaJuego(); limpia(); cierraProbador(); modoJuego = true; const s = red.sala!, j = s.juego as JuegoId, yo = ++montando
   app.className = 'en-juego'; const el = h('div', { class: 'lienzo j-' + j }); C = comun(); capa = h('div', { class: 'flotan' })
   const carga = h('div', { class: 'cargando', style: `--c:${JUEGOS[j].color}` }, h('b', {}, JUEGOS[j].nombre), h('span', {}, 'Preparando la partida'))
   app.replaceChildren(el, C.el, capa, carga); pintaMetas(true)
