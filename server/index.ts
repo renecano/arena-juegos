@@ -4,10 +4,12 @@ import { CATALOGO, JUEGOS, REACCIONES, type JuegoId } from '../shared/catalog'
 import { nivelDe, ligaDe, misionesDe, hoy, LOGROS, TOPE_BOTS, xpDeNivel, type Perfil } from '../shared/progreso'
 import { redis, redisSub, INST, abreFicha, sella, nuevoPerfil, limpiaNombre, leePerfil, guardaPerfil, alDia, marca, top, tiene } from './almacen'
 import { HALLAZGOS, RAREZA } from '../shared/abismo'
+import { montaAmigos, nuevoAm, type EstadoAm } from './amigos'
+import { recuerdaContexto, donde } from './kv'
 import { Sala, ponGrupo, type Con, type Meta, type Premio } from './salas'
 
 const salas = new Map<string, Sala>()
-interface Cli extends Con { ws: WebSocket, p: Perfil | null, sala: string, lejana: string, lobby: boolean, ficha: number, tChat: number, tReac: number, viva: boolean }
+interface Cli extends Con { ws: WebSocket, p: Perfil | null, sala: string, lejana: string, lobby: boolean, ficha: number, tChat: number, tReac: number, viva: boolean, am: EstadoAm }
 const clis = new Set<Cli>()
 const porPid = new Map<string, Cli>()
 const crudo = (c: Cli, s: string) => { if (c.ws.readyState === 1) c.ws.send(s) }
@@ -133,6 +135,14 @@ const enSala = (s: Sala, c: Con, f: any, m: any) => {
   }
 }
 
+// ---------- Amigos
+const salaDe = async (c: Cli) => {
+  if (!c.sala) return null
+  let s: any = salas.get(c.sala); if (!s && c.lejana && redis) { const j = await redis.get('s:' + c.sala).catch(() => null); s = j && JSON.parse(j).d }
+  return s ? { cod: s.cod, juego: s.juego, estado: s.estado, publica: s.publica, solo: s.solo, n: s.jug.length, max: JUEGOS[s.juego as JuegoId].max } : null
+}
+const amigos = montaAmigos({ porPid, salaDe, enSuSala: (c: Cli, id) => porPid.get(id)?.sala === c.sala && c.sala ? porPid.get(id)!.p && asiento(porPid.get(id)!.p!) : salas.get(c.sala)?.jug.find(j => j.pid === id && !j.bot) ?? null, guarda: async (c: Cli) => { await guardaPerfil(c.p!); c.manda({ t: 'ficha', p: c.p, ficha: sella(c.p!) }) } })
+
 const maneja = async (c: Cli, m: any) => {
   if (m.t === 'hola') {
     let p = m.ficha ? abreFicha(m.ficha) : null
@@ -140,9 +150,10 @@ const maneja = async (c: Cli, m: any) => {
     if (!p) { if (!m.nombre) return c.manda({ t: 'quien' }); p = nuevoPerfil(m.nombre) }
     const otra = porPid.get(p.id); if (otra && otra !== c) { otra.manda({ t: 'otra' }); otra.p = null; setTimeout(() => otra.ws.close(4001), 100) }
     c.p = p; c.pid = p.id; porPid.set(p.id, c); const bono = alDia(p); await guardaPerfil(p)
-    mandaPerfil(c, { bono, racha: p.racha, fijo: !!redis }); if (m.sala) await entra(c, m.sala, !!m.ver); return
+    mandaPerfil(c, { bono, racha: p.racha, fijo: !!redis }); if (m.sala) await entra(c, m.sala, !!m.ver); amigos.paso(c, true); return
   }
   const p = c.p; if (!p) return
+  if (String(m.t).startsWith('am-')) return amigos.pide(c, m)
   switch (m.t) {
     case 'lobby': c.lobby = !!m.ver; if (c.lobby) c.manda(await lobby()); return
     case 'crear': {
@@ -181,11 +192,11 @@ const equipa = (p: Perfil, i: { id: string, tipo: string }) => { if (i.tipo === 
 const refresca = (c: Cli) => { const s = salas.get(c.sala), j = s?.jug.find(x => x.pid === c.pid); if (s && j && s.estado !== 'juega') { Object.assign(j, asiento(c.p!)); s.avisa() } }
 
 // ---------- Servidor
-const server = http.createServer((req, res) => { res.setHeader('content-type', 'application/json'); res.end(JSON.stringify({ ok: true, salas: salas.size, en: clis.size, base: !!redis })) })
-const wss = new WebSocketServer({ server, maxPayload: 16 * 1024 })
+const server = http.createServer((req, res) => { res.setHeader('content-type', 'application/json'); res.end(JSON.stringify({ ok: true, salas: salas.size, en: clis.size, base: !!redis, inst: INST, apuntes: donde() })) })
+const wss = new WebSocketServer({ server, maxPayload: 32 * 1024 })
 wss.on('connection', ws => {
-  const c: Cli = { ws, pid: '', inst: INST, p: null, sala: '', lejana: '', lobby: false, ficha: 60, tChat: 0, tReac: 0, viva: true, manda: m => { if ((m as any).t === '_premio') premia(c, (m as any).d); else crudo(c, JSON.stringify(m)) } }
-  clis.add(c); reloj(); let cola = Promise.resolve()
+  const c: Cli = { ws, pid: '', inst: INST, p: null, sala: '', lejana: '', lobby: false, ficha: 60, tChat: 0, tReac: 0, viva: true, am: nuevoAm(), manda: m => { if ((m as any).t === '_premio') premia(c, (m as any).d); else crudo(c, JSON.stringify(m)) } }
+  recuerdaContexto(); clis.add(c); reloj(); let cola = Promise.resolve()
   ws.on('message', d => {
     if (--c.ficha < 0) return
     let m: any; try { m = JSON.parse(String(d)) } catch { return }
@@ -194,7 +205,7 @@ wss.on('connection', ws => {
   })
   ws.on('close', () => {
     clis.delete(c); if (porPid.get(c.pid) === c) {
-      porPid.delete(c.pid)
+      porPid.delete(c.pid); amigos.cierra(c)
       if (c.lejana) pubInst(c.lejana, { k: 'in', cod: c.sala, pid: c.pid, inst: INST, m: { t: 'cae' } })
       else { const s = salas.get(c.sala); if (s && s.cons.get(c.pid) === c) { s.cae(c.pid); muda(s) } }
     }
@@ -212,6 +223,7 @@ const reloj = () => { rel ??= setInterval(() => {
   n++; const now = Date.now()
   for (const c of clis) c.ficha = Math.min(90, c.ficha + 3)
   for (const s of salas.values()) { s.tick(now); if (s.muerta) { salas.delete(s.cod); redis?.del('s:' + s.cod).catch(() => {}) } }
+  if (n % 20 === 0) for (const c of clis) amigos.paso(c)
   if (n % 40 === 0) { publica(); const l = [...clis].filter(c => c.lobby && !c.sala); if (l.length) lobby().then(m => { const s = JSON.stringify(m); for (const c of l) crudo(c, s) }) }
   if (!clis.size && !salas.size) { clearInterval(rel!); rel = null }
 }, 50) }

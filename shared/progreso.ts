@@ -7,7 +7,11 @@ export interface Perfil {
   logros: string[], dia: string, racha: number, misiones: Record<string, number>, cobradas: string[], semana: string, ptsSemana: number, diaria: string, rev: number
   /** Hallazgos de Abismo que ya encontró. */
   bit?: string[]
+  /** Amigos, solicitudes que le llegaron, a quién se lo pidió, a quién quitó y qué avisos de su buzón ya vio. */
+  amigos?: Amigo[], solic?: Amigo[], pedidas?: string[], fuera?: string[], buz?: string[]
 }
+export interface Amigo { id: string, nombre: string, avatar: string, marco: string, nivel: number, trofeos: number }
+export const MAX_AMIGOS = 50
 
 // ---------- Niveles
 export const xpDeNivel = (n: number) => 100 + (n - 1) * 45

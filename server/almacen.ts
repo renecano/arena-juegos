@@ -11,7 +11,7 @@ export const INST = crypto.randomBytes(6).toString('hex')
 
 // La ficha firmada viaja con el jugador: si no hay base de datos, su progreso sobrevive igual y no se puede falsificar.
 const SECRETO = process.env.SECRETO_FICHA || 'solo-para-desarrollo'
-const firma = (s: string) => crypto.createHmac('sha256', SECRETO).update(s).digest('base64url')
+export const firma = (s: string) => crypto.createHmac('sha256', SECRETO).update(s).digest('base64url')
 export const sella = (p: Perfil) => { const b = Buffer.from(JSON.stringify(p)).toString('base64url'); return b + '.' + firma(b) }
 export const abreFicha = (t: string): Perfil | null => {
   const [b, f] = String(t).split('.'); if (!b || !f) return null
