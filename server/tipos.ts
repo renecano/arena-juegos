@@ -1,6 +1,8 @@
 import type { JuegoId } from '../shared/catalog'
 export interface Asiento { pid: string, nombre: string, avatar: string, marco: string, nivel: number, trofeos: number, bot: number, ok: boolean, listo: boolean, rel?: boolean, eq: { ejercito: string, piloto: string, kart: string } }
-export interface Puesto { pid: string, pos: number, pts: number, gano: boolean, mejor?: number }
+/** Lo ganado dentro de la partida, aparte del lugar: monedas, metas cumplidas y hallazgos para la bitácora. */
+export interface Extra { mo: number, metas: string[], via: string[] }
+export interface Puesto { pid: string, pos: number, pts: number, gano: boolean, mejor?: number, extra?: Extra }
 /** Lo que un juego puede hacer con su sala. Todo el estado vive en `s`, que es JSON puro para poder mudarse de servidor. */
 export interface Ctx<S> {
   s: S, jug: Asiento[], op: Record<string, any>

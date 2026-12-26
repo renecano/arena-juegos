@@ -14,3 +14,4 @@
 @media(max-height:520px) and (min-width:600px){.ga{padding:52px 10px 8px}.ga-lis li{padding:3px 8px}.ga-cinta{display:none}.ga-pal{min-height:30px}.ga-w i{font-size:22px;min-width:16px}.ga-w i.no{height:26px}.ga-tie{width:46px;height:46px}.mio .ga-med{flex-direction:row}.mio .ga-hoja{width:min(calc(100cqw - 110px),calc(100cqh*1.42857))}.ga-bar{flex-direction:column;padding:6px;gap:5px}.ga-cols{grid-template-columns:repeat(4,20px)}.ga-g{flex-wrap:wrap;width:92px;justify-content:center}.ga-tam,.ga-mod{height:30px}}
 .ga-dic:empty::before{content:'Aquí aparece lo que dicen todos';margin:auto;color:#a99cbc;text-align:center}
 @media(max-width:760px){.ga-cinta{width:54px;height:18px;top:-7px}.ga-cinta.a{left:-12px}.ga-cinta.b{right:-12px}}
+.ga-cred{position:absolute;bottom:8px;right:12px;font-size:12px;color:#8b7da0}

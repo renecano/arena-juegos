@@ -22,7 +22,7 @@ export const JUEGOS: Record<JuegoId, JuegoInfo> = {
   golf: { id: 'golf', nombre: 'Sartenazo', lema: 'Minigolf a golpe de sartén', desc: 'Nueve hoyos con molinos, rampas y tuberías. Todos tiran a la vez: junta estrellas y métela en menos golpes.', min: 1, max: 8, color: '#9be22d', color2: '#0f6b4f' },
   garabato: { id: 'garabato', nombre: 'Garabato', lema: 'Dibuja rápido, adivina primero', desc: 'Uno dibuja y los demás escriben qué es. Los bots también dibujan, y de verdad miran lo que haces.', min: 1, max: 10, color: '#4cc3ff', color2: '#e8485e' },
   cultura: { id: 'cultura', nombre: 'Sabelotodo', lema: 'Cultura general de verdad general', desc: 'Historia, ciencia, IA, finanzas, literatura, geografía y más. Responde rápido y encadena rachas.', min: 1, max: 12, color: '#8b5cff', color2: '#ff4fa0' },
-  abismo: { id: 'abismo', nombre: 'Abismo', lema: 'La respuesta más rara gana', desc: 'Siete preguntas abiertas. Lo que todos dicen apenas te moja; lo que nadie recuerda te hunde hasta 7,000 metros.', min: 1, max: 12, color: '#1fd0c4', color2: '#0b3d91' },
+  abismo: { id: 'abismo', nombre: 'Abismo', lema: 'La respuesta más rara gana', desc: 'Siete preguntas abiertas. Lo que todos dicen apenas te moja; lo que nadie recuerda te hunde hasta 10,935 metros, con cofres, criaturas y metas en el camino.', min: 1, max: 12, color: '#1fd0c4', color2: '#0b3d91' },
   bomba: { id: 'bomba', nombre: 'Mecha Corta', lema: 'Palabras contra la bomba', desc: 'Escribe una palabra que contenga la sílaba antes de que explote. El último en pie gana.', min: 1, max: 10, color: '#ffd23f', color2: '#e0334c' },
 }
 export const ORDEN: JuegoId[] = ['ajedrez', 'tropezon', 'golf', 'garabato', 'royale', 'carreras', 'cultura', 'abismo', 'bomba']
