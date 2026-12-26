@@ -19,7 +19,7 @@ export const JUEGOS: Record<JuegoId, JuegoInfo> = {
   carreras: { id: 'carreras', nombre: 'Rueda Suelta', lema: 'Carreras con personajes y poderes', desc: 'Derrapa, carga el turbo y suelta el poder de tu piloto en el peor momento para los demás.', min: 1, max: 6, color: '#ff5d3b', color2: '#ffb52e' },
   royale: { id: 'royale', nombre: 'Isla Brava', lema: 'Battle royale: 16 caen, uno sale', desc: 'Elige dónde aterrizar, abre cofres, junta armas y no dejes que te alcance la tormenta. Cada personaje trae su poder.', min: 1, max: 16, color: '#4be08a', color2: '#0f5f7d' },
   cultura: { id: 'cultura', nombre: 'Sabelotodo', lema: 'Cultura general de verdad general', desc: 'Historia, ciencia, IA, finanzas, literatura, geografía y más. Responde rápido y encadena rachas.', min: 1, max: 12, color: '#8b5cff', color2: '#ff4fa0' },
-  abismo: { id: 'abismo', nombre: 'Abismo', lema: 'La respuesta más rara gana', desc: 'Siete preguntas abiertas. Lo que todos dicen apenas te moja; lo que nadie recuerda te hunde hasta 7,000 metros.', min: 1, max: 12, color: '#1fd0c4', color2: '#0b3d91' },
+  abismo: { id: 'abismo', nombre: 'Abismo', lema: 'La respuesta más rara gana', desc: 'Siete preguntas abiertas. Lo que todos dicen apenas te moja; lo que nadie recuerda te hunde hasta 10,935 metros, con cofres, criaturas y metas en el camino.', min: 1, max: 12, color: '#1fd0c4', color2: '#0b3d91' },
   bomba: { id: 'bomba', nombre: 'Mecha Corta', lema: 'Palabras contra la bomba', desc: 'Escribe una palabra que contenga la sílaba antes de que explote. El último en pie gana.', min: 1, max: 10, color: '#ffd23f', color2: '#e0334c' },
 }
 export const ORDEN: JuegoId[] = ['ajedrez', 'royale', 'carreras', 'cultura', 'abismo', 'bomba']

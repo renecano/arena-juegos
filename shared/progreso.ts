@@ -5,6 +5,8 @@ export interface Perfil {
   items: string[], equipo: { ejercito: string, piloto: string, kart: string }
   stats: Partial<Record<JuegoId, { j: number, g: number, mejor: number }>>
   logros: string[], dia: string, racha: number, misiones: Record<string, number>, cobradas: string[], semana: string, ptsSemana: number, diaria: string, rev: number
+  /** Hallazgos de Abismo que ya encontró. */
+  bit?: string[]
 }
 
 // ---------- Niveles
@@ -45,6 +47,9 @@ export const LOGROS: Logro[] = [
   { id: 'cazador', nombre: 'Terror de la isla', desc: 'Elimina a 6 rivales en una partida de Isla Brava', monedas: 300, ok: p => (p.stats.royale?.mejor ?? 0) >= 6 },
   { id: 'sabio', nombre: 'Enciclopedia con patas', desc: 'Haz 9,000 puntos en Sabelotodo', monedas: 250, ok: p => (p.stats.cultura?.mejor ?? 0) >= 9000 },
   { id: 'fondo', nombre: 'Fosa de las Marianas', desc: 'Baja de 5,000 metros en Abismo', monedas: 300, ok: p => (p.stats.abismo?.mejor ?? 0) >= 5000 },
+  { id: 'bitacora', nombre: 'Naturalista', desc: 'Junta 10 hallazgos distintos en la bitácora de Abismo', monedas: 300, ok: p => (p.bit?.length ?? 0) >= 10 },
+  { id: 'bitlleno', nombre: 'Museo submarino', desc: 'Completa los 21 hallazgos de Abismo', monedas: 1500, ok: p => (p.bit?.length ?? 0) >= 21 },
+  { id: 'fosa', nombre: 'Aquí hay dragones', desc: 'Llega a La Fosa, a 7,500 metros, en Abismo', monedas: 500, ok: p => (p.stats.abismo?.mejor ?? 0) >= 7500 },
   { id: 'mecha', nombre: 'Pulso de hielo', desc: 'Acierta 20 palabras en una partida de Mecha Corta', monedas: 200, ok: p => (p.stats.bomba?.mejor ?? 0) >= 20 },
   { id: 'oro', nombre: 'Medalla al cuello', desc: 'Llega a la liga Oro', monedas: 250, ok: p => p.maxTrofeos >= 600 },
   { id: 'diamante', nombre: 'Bajo presión', desc: 'Llega a la liga Diamante', monedas: 800, ok: p => p.maxTrofeos >= 1200 },

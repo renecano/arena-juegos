@@ -3,6 +3,7 @@ import { WebSocketServer, type WebSocket } from 'ws'
 import { CATALOGO, JUEGOS, REACCIONES, type JuegoId } from '../shared/catalog'
 import { nivelDe, ligaDe, misionesDe, hoy, LOGROS, TOPE_BOTS, xpDeNivel, type Perfil } from '../shared/progreso'
 import { redis, redisSub, INST, abreFicha, sella, nuevoPerfil, limpiaNombre, leePerfil, guardaPerfil, alDia, marca, top, tiene } from './almacen'
+import { HALLAZGOS, RAREZA } from '../shared/abismo'
 import { Sala, ponGrupo, type Con, type Meta, type Premio } from './salas'
 
 const salas = new Map<string, Sala>()
@@ -72,6 +73,8 @@ const premia = (c: Cli, d: Premio) => {
     p.misiones[m.id] = Math.min(m.meta, v)
     if (p.misiones[m.id] >= m.meta && !p.cobradas.includes(m.id)) { p.cobradas.push(m.id); xp += m.xp; mo += m.monedas; cumplidas.push(m.texto) }
   }
+  // Metas y hallazgos conseguidos dentro de la partida
+  const nuevos: string[] = []; if (d.extra) { mo += d.extra.mo; for (const id of d.extra.via) { const x = HALLAZGOS.find(q => q.id === id); if (x && !(p.bit ??= []).includes(id)) { p.bit.push(id); mo += RAREZA[x.r].mo; nuevos.push(id) } } }
   p.xp += xp; const n1 = nivelDe(p.xp).nivel; for (let i = n0; i < n1; i++) mo += 60 + i * 10
   p.monedas += mo; p.ptsSemana += Math.max(0, tr) + Math.round(xp / 10)
   const logros = LOGROS.filter(l => !p.logros.includes(l.id) && l.ok(p)); for (const l of logros) { p.logros.push(l.id); p.monedas += l.monedas; mo += l.monedas }
@@ -79,7 +82,7 @@ const premia = (c: Cli, d: Premio) => {
   let diaria = false
   if (d.diaria && p.diaria !== hoy()) { p.diaria = hoy(); diaria = true; marca('dia:' + hoy(), p.id, d.pts, 'max', 86400 * 3) }
   const l1 = ligaDe(p.trofeos)
-  guardaPerfil(p); mandaPerfil(c, { premio: { ...d, tr, xp, mo, nivel: n1 > n0 ? n1 : 0, liga: l1.i > l0.i ? l1.id : '', baja: l1.i < l0.i ? l1.id : '', div: l1.etiqueta !== l0.etiqueta ? l1.etiqueta : '', logros: logros.map(l => l.id), cumplidas, record, diaria, xpNivel: xpDeNivel(n1) } })
+  guardaPerfil(p); mandaPerfil(c, { premio: { ...d, tr, xp, mo, nivel: n1 > n0 ? n1 : 0, liga: l1.i > l0.i ? l1.id : '', baja: l1.i < l0.i ? l1.id : '', div: l1.etiqueta !== l0.etiqueta ? l1.etiqueta : '', logros: logros.map(l => l.id), cumplidas, nuevos, record, diaria, xpNivel: xpDeNivel(n1) } })
 }
 
 // ---------- Salas
