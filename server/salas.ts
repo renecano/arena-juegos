@@ -37,7 +37,7 @@ export class Sala {
   todos(m: object) { const porInst = new Map<string, Con[]>(); for (const c of this.cons.values()) { const l = porInst.get(c.inst); l ? l.push(c) : porInst.set(c.inst, [c]) } for (const l of porInst.values()) grupo(l, m) }
   a(pid: string, m: object) { this.cons.get(pid)?.manda(m) }
   meta(): Meta { return { cod: this.cod, juego: this.juego, publica: this.publica, estado: this.estado, n: this.jug.length, max: this.info.max, esp: this.esp.size, host: this.jug.find(j => j.pid === this.host)?.nombre ?? '', jug: this.jug.map(j => ({ nombre: j.nombre, avatar: j.avatar, marco: j.marco })) } }
-  pub() { return { cod: this.cod, juego: this.juego, publica: this.publica, solo: this.solo, estado: this.estado, host: this.host, op: this.op, jug: this.jug, esp: [...this.esp].map(([pid, e]) => ({ pid, ...e })), res: this.res } }
+  pub() { return { cod: this.cod, juego: this.juego, publica: this.publica, solo: this.solo, estado: this.estado, host: this.host, op: this.op, jug: this.jug.map(({ mazo: _, ...j }) => j), esp: [...this.esp].map(([pid, e]) => ({ pid, ...e })), res: this.res } }
   avisa() { this.todos({ t: 'sala', s: this.pub() }) }
   entra(c: Con, f: Omit<Asiento, 'ok' | 'listo' | 'bot'>, ver = false) {
     this.toca = Date.now(); this.vacia = 0; this.cons.set(c.pid, c); this.lejos.delete(c.pid)

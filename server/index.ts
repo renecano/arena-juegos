@@ -3,6 +3,7 @@ import { WebSocketServer, type WebSocket } from 'ws'
 import { CATALOGO, JUEGOS, REACCIONES, type JuegoId } from '../shared/catalog'
 import { nivelDe, ligaDe, misionesDe, hoy, LOGROS, TOPE_BOTS, xpDeNivel, type Perfil } from '../shared/progreso'
 import { redis, redisSub, INST, abreFicha, sella, nuevoPerfil, limpiaNombre, leePerfil, guardaPerfil, alDia, marca, top, tiene } from './almacen'
+import { CARTA, PRECIO_CARTA, barajaValida, cartaPremio, tieneCarta } from '../shared/cartas'
 import { HALLAZGOS, RAREZA } from '../shared/abismo'
 import { montaAmigos, nuevoAm, type EstadoAm } from './amigos'
 import { recuerdaContexto, donde, lee, pon } from './kv'
@@ -50,7 +51,7 @@ const lobby = async () => {
 }
 
 // ---------- Perfil
-const asiento = (p: Perfil) => ({ pid: p.id, nombre: p.nombre, avatar: p.avatar, marco: p.marco, nivel: nivelDe(p.xp).nivel, trofeos: p.trofeos, eq: p.equipo })
+const asiento = (p: Perfil) => ({ pid: p.id, nombre: p.nombre, avatar: p.avatar, marco: p.marco, nivel: nivelDe(p.xp).nivel, trofeos: p.trofeos, eq: p.equipo, mazo: barajaValida(p.cartas, p.mazo) ? p.mazo : undefined })
 const mandaPerfil = (c: Cli, extra: object = {}) => c.manda({ t: 'perfil', p: c.p, ficha: sella(c.p!), ...extra })
 const premia = (c: Cli, d: Premio) => {
   const p = c.p; if (!p) return
@@ -77,6 +78,7 @@ const premia = (c: Cli, d: Premio) => {
   }
   // Metas y hallazgos conseguidos dentro de la partida
   const nuevos: string[] = []; if (d.extra) { mo += d.extra.mo; for (const id of d.extra.via) { const x = HALLAZGOS.find(q => q.id === id); if (x && !(p.bit ??= []).includes(id)) { p.bit.push(id); mo += RAREZA[x.r].mo; nuevos.push(id) } } }
+  const carta = d.juego === 'cartas' && d.gano && !d.abandono ? cartaPremio(p.cartas) : ''; if (carta) (p.cartas ??= []).push(carta)
   p.xp += xp; const n1 = nivelDe(p.xp).nivel; for (let i = n0; i < n1; i++) mo += 60 + i * 10
   p.monedas += mo; p.ptsSemana += Math.max(0, tr) + Math.round(xp / 10)
   const logros = LOGROS.filter(l => !p.logros.includes(l.id) && l.ok(p)); for (const l of logros) { p.logros.push(l.id); p.monedas += l.monedas; mo += l.monedas }
@@ -84,7 +86,7 @@ const premia = (c: Cli, d: Premio) => {
   let diaria = false
   if (d.diaria && p.diaria !== hoy()) { p.diaria = hoy(); diaria = true; marca('dia:' + hoy(), p.id, d.pts, 'max', 86400 * 3) }
   const l1 = ligaDe(p.trofeos)
-  guardaPerfil(p); mandaPerfil(c, { premio: { ...d, tr, xp, mo, nivel: n1 > n0 ? n1 : 0, liga: l1.i > l0.i ? l1.id : '', baja: l1.i < l0.i ? l1.id : '', div: l1.etiqueta !== l0.etiqueta ? l1.etiqueta : '', logros: logros.map(l => l.id), cumplidas, nuevos, record, diaria, xpNivel: xpDeNivel(n1) } })
+  guardaPerfil(p); mandaPerfil(c, { premio: { ...d, tr, xp, mo, nivel: n1 > n0 ? n1 : 0, liga: l1.i > l0.i ? l1.id : '', baja: l1.i < l0.i ? l1.id : '', div: l1.etiqueta !== l0.etiqueta ? l1.etiqueta : '', logros: logros.map(l => l.id), cumplidas, nuevos, carta, record, diaria, xpNivel: xpDeNivel(n1) } })
 }
 
 // ---------- Salas
@@ -181,6 +183,13 @@ const maneja = async (c: Cli, m: any) => {
       if (p.monedas < i.precio) return c.manda({ t: 'aviso', m: `Te faltan ${i.precio - p.monedas} monedas` })
       p.monedas -= i.precio; p.items.push(i.id); equipa(p, i); await guardaPerfil(p); return mandaPerfil(c, { compra: i.id })
     }
+    case 'carta': {
+      const k = CARTA.get(m.id); if (!k || tieneCarta(p.cartas, k.id)) return; const precio = PRECIO_CARTA[k.c]
+      if (p.monedas < precio) return c.manda({ t: 'aviso', m: `Te faltan ${precio - p.monedas} monedas` })
+      p.monedas -= precio; (p.cartas ??= []).push(k.id); for (const l of LOGROS) if (l.id === 'album' && !p.logros.includes(l.id) && l.ok(p)) { p.logros.push(l.id); p.monedas += l.monedas; c.manda({ t: 'aviso', m: `Logro: ${l.nombre}, +${l.monedas} monedas` }) }
+      await guardaPerfil(p); return mandaPerfil(c, { carta: k.id })
+    }
+    case 'mazo': { if (!barajaValida(p.cartas, m.l)) return c.manda({ t: 'aviso', m: 'Tu baraja necesita 12 cartas distintas de las que ya tienes' }); p.mazo = [...m.l]; await guardaPerfil(p); mandaPerfil(c, { mazo: true }); refresca(c); return }
     case 'equipar': { const i = CATALOGO.get(m.id); if (!i || !tiene(p, i.id)) return; equipa(p, i); await guardaPerfil(p); mandaPerfil(c); refresca(c); return }
     case 'nombre': { const n = limpiaNombre(m.n); if (n.length < 2) return; p.nombre = n; await guardaPerfil(p); mandaPerfil(c); refresca(c); return }
     case 'ping': return c.manda({ t: 'pong', x: m.x, now: Date.now() })

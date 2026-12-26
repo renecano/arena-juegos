@@ -7,6 +7,8 @@ export interface Perfil {
   logros: string[], dia: string, racha: number, misiones: Record<string, number>, cobradas: string[], semana: string, ptsSemana: number, diaria: string, rev: number
   /** Hallazgos de Abismo que ya encontró. */
   bit?: string[]
+  /** Baraja Viva: cartas desbloqueadas y la baraja que armó. */
+  cartas?: string[], mazo?: string[]
   /** Amigos, solicitudes que le llegaron, a quién se lo pidió, a quién quitó y qué avisos de su buzón ya vio. */
   amigos?: Amigo[], solic?: Amigo[], pedidas?: string[], fuera?: string[], buz?: string[]
 }
@@ -62,6 +64,7 @@ export const LOGROS: Logro[] = [
   { id: 'artista', nombre: 'De museo', desc: 'Haz 1,500 puntos en una partida de Garabato', monedas: 300, ok: p => (p.stats.garabato?.mejor ?? 0) >= 1500 },
   { id: 'baraja', nombre: 'As bajo la manga', desc: 'Gana 3 duelos de Baraja Viva', monedas: 200, ok: p => g(p, 'cartas') >= 3 },
   { id: 'tumba', nombre: 'Mesa limpia', desc: 'Tumba a 8 personajes en un duelo de Baraja Viva', monedas: 300, ok: p => (p.stats.cartas?.mejor ?? 0) >= 8 },
+  { id: 'album', nombre: 'Álbum lleno', desc: 'Desbloquea las 28 cartas de Baraja Viva', monedas: 500, ok: p => (p.cartas?.length ?? 0) >= 13 },
   { id: 'oro', nombre: 'Medalla al cuello', desc: 'Llega a la liga Oro', monedas: 250, ok: p => p.maxTrofeos >= 600 },
   { id: 'diamante', nombre: 'Bajo presión', desc: 'Llega a la liga Diamante', monedas: 800, ok: p => p.maxTrofeos >= 1200 },
   { id: 'constante', nombre: 'Costumbre', desc: 'Entra 7 días seguidos', monedas: 300, ok: p => p.racha >= 7 },

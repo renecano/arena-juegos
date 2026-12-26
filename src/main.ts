@@ -13,6 +13,7 @@ import { nivelDe, ligaDe, LIGAS, LOGROS, misionesDe, type Perfil } from '../shar
 import { METAS_DE, PAGA_META } from '../shared/metas'
 import { PODERES } from '../shared/isla'
 import { OFICIOS } from '../shared/brasa'
+import { CARTA, CARTAS, tieneCarta } from '../shared/cartas'
 import { CATEGORIAS } from '../shared/categorias'
 import type { Pantalla, Montar } from './juego'
 import type { Probador } from './three/probador'
@@ -57,9 +58,11 @@ const solo = (j: JuegoId) => {
     j === 'golf' ? selector('Hoyos', [3, 6, 9].map(x => [x, String(x)]), 6, v => op.n = v) : null,
     h('div', { class: 'niveles' }, [['Fácil', 'Para calentar', 1], ['Medio', 'Ya hay que pensarle', 2], ['Difícil', 'Sin piedad', 3]].map(([t, d, n]) => h('button', { class: `nivel n${n}`, onclick: () => pick(n as number, { min: 0, ...op }) }, h('b', {}, t as string), h('small', {}, d as string)))),
     j === 'abismo' ? h('button', { class: 'btn claro ancho', onclick: () => { m.cierra(); crea(j, { solo: true, ya: true, bots: 0, op: { diaria: true } }) } }, p().diaria === p().dia ? 'Repetir la inmersión del día (ya no cuenta)' : 'Inmersión del día: igual para todos, un intento cuenta') : null,
+    j === 'cartas' ? h('button', { class: 'btn claro ancho', onclick: () => { m.cierra(); baraja() } }, p().mazo ? 'Cambiar tu baraja' : 'Armar tu propia baraja') : null,
     j === 'abismo' ? h('button', { class: 'btn claro ancho', onclick: () => { m.cierra(); bitacora() } }, `Bitácora: ${p().bit?.length ?? 0} de ${HALLAZGOS.length} hallazgos`) : null,
     ['cultura', 'bomba', 'golf', 'garabato'].includes(j) ? h('button', { class: 'btn claro ancho', onclick: () => { m.cierra(); crea(j, { solo: true, ya: true, bots: 0 }) } }, 'Sin rivales, a romper tu récord') : null)
 }
+const baraja = () => { sfx.clic(); import('./baraja').then(m => m.armaBaraja()).catch(() => aviso('No se pudo abrir. Revisa tu conexión.')) }
 /** Colección de lo que aparece en las inmersiones de Abismo. */
 const bitacora = async () => {
   const { hallazgo } = await import('./games/abismo-arte'), mios = p().bit ?? []
@@ -144,6 +147,7 @@ const vColeccion = () => {
   oye('perfil', () => { const y = scrollY; pinta(); scrollTo(0, y) })
   return h('main', { class: 'ancha' }, h('h1', {}, 'Colección'), h('p', { class: 'sub' }, 'Todo se consigue jugando. Subir de nivel abre piezas nuevas y las monedas las hacen tuyas.'),
     vestidor(nv),
+    h('h2', {}, 'Cartas de Baraja Viva'), h('p', { class: 'sub' }, `Tienes ${CARTAS.filter(c => tieneCarta(p().cartas, c.id)).length} de ${CARTAS.length}. Cada duelo que ganas te regala una que te falte.`), h('button', { class: 'btn', onclick: baraja }, 'Ver cartas y armar tu baraja'),
     h('h2', {}, 'Ejércitos de Campo de Reyes'), h('div', { class: 'cartas grandes' }, EJERCITOS.map(e => carta(e, h('img', { src: `/arte/ej_${e.id}.webp`, alt: '', loading: 'lazy', style: `background:linear-gradient(${hexa(e.tela)},#0a1518)` }), e.desc))),
     h('h2', {}, 'Pilotos de Rueda Suelta'), h('div', { class: 'cartas grandes' }, PILOTOS.map(x => carta(x, h('img', { src: `/arte/pi_${x.id}.webp`, alt: '', loading: 'lazy', style: `background:linear-gradient(${x.color},#0a1518)` }), `${x.poder}: ${x.desc}`))),
     h('h2', {}, 'Pintura del kart'), h('div', { class: 'cartas' }, KARTS.map(x => carta(x, h('span', { class: 'pintura', style: `--c:${x.valor}` })))),
@@ -202,6 +206,7 @@ const opciones = (s: SalaPub) => {
   if (s.juego === 'royale' || s.juego === 'brasa') r.push(selector('Rellenar con bots', [[0, 'No'], [1, 'Fáciles'], [2, 'Medios'], [3, 'Difíciles']], s.op.rel ?? 2, v => op({ rel: v }), soy))
   if (s.juego === 'carreras') r.push(selector('Pista', [[-1, 'Azar'], [0, 'Valle Real'], [1, 'Neón'], [2, 'Volcán']], s.op.pista ?? -1, v => op({ pista: v }), soy), selector('Vueltas', [1, 2, 3, 5].map(x => [x, String(x)]), s.op.vueltas ?? 3, v => op({ vueltas: v }), soy))
   if (s.juego === 'tropezon') r.push(selector('Rondas', [1, 3, 5].map(x => [x, String(x)]), s.op.n ?? 3, v => op({ n: v }), soy))
+  if (s.juego === 'cartas' && s.jug.some(j => j.pid === p().id)) r.push(h('button', { class: 'btn claro', onclick: baraja }, p().mazo ? 'Cambiar tu baraja' : 'Armar tu propia baraja'))
   if (s.juego === 'golf') r.push(selector('Hoyos', [3, 6, 9].map(x => [x, String(x)]), s.op.n ?? 6, v => op({ n: v }), soy))
   if (s.juego === 'garabato') r.push(selector('Vueltas', [1, 2, 3].map(x => [x, String(x)]), s.op.n ?? 2, v => op({ n: v }), soy), selector('Tiempo para dibujar', [45, 60, 80].map(x => [x, x + ' s']), s.op.seg ?? 60, v => op({ seg: v }), soy))
   if (s.juego === 'cultura') { const el = new Set<string>(s.op.cats ?? []); r.push(selector('Preguntas', [7, 10, 15].map(x => [x, String(x)]), s.op.n ?? 10, v => op({ n: v }), soy), h('div', { class: 'temas' }, h('span', {}, 'Temas'), h('div', {}, Object.entries(CATEGORIAS).map(([k, [t, c]]) => h('button', { style: `--c:${c}`, disabled: !soy, class: !el.size || el.has(k) ? 'activo' : '', onclick: () => { if (!el.size) el.add(k); else if (el.has(k)) el.delete(k); else el.add(k); op({ cats: [...el] }) } }, t))), h('small', {}, el.size ? `${el.size} elegidos` : 'Todos los temas. Toca uno para jugar solo con ese.'))) }
@@ -249,6 +254,8 @@ const abreJuego = async (v: any) => {
     carga.remove()
   } catch (e) { console.error(e); if (yo === montando) carga.replaceChildren(h('b', {}, 'No se pudo cargar el juego'), h('span', {}, 'Puede ser la conexión o que tu navegador no tenga gráficos 3D activos.'), h('button', { class: 'btn', onclick: () => location.reload() }, 'Reintentar')) }
 }
+/** La carta que se lleva quien gana un duelo de Baraja Viva. */
+const ganada = (id: string) => { const e = h('div', { class: 'ab-gana' }); import('./baraja').then(m => e.append(m.naipeDe(id, 200), h('p', {}, h('b', {}, 'Carta nueva'), h('br', {}), `Ya tienes ${CARTAS.filter(c => tieneCarta(p().cartas, c.id)).length} de ${CARTAS.length}`))).catch(() => e.append(h('p', {}, `Carta nueva de costo ${CARTA.get(id)!.c}`))); return e }
 const resultados = (s: SalaPub, premio?: any) => {
   document.querySelector('.resultados')?.remove(); if (!s.res) return
   const yo = s.res.find((r: any) => r.pid === p().id), soy = s.host === p().id, emp = s.res.length > 1 && !s.res.some((r: any) => r.gano) && s.res.every((r: any) => r.pos === 1)
@@ -259,7 +266,7 @@ const resultados = (s: SalaPub, premio?: any) => {
   const e = h('div', { class: 'resultados' }, h('div', { class: 'res-c', style: `--c:${JUEGOS[s.juego as JuegoId].color}` }, h('h1', {}, tit),
     h('ol', {}, s.res.map((r: any) => h('li', { class: r.pid === p().id ? 'yo' : '' }, h('span', { class: 'lugar' }, r.pos), avatar(r.avatar, r.marco, 38), h('b', { class: 'crece' }, r.nombre), r.bot || r.pid === p().id ? null : agregar(r.pid), h('span', {}, u(r))))),
     premio ? h('div', { class: 'botin' }, h('div', {}, insignia(p().trofeos, 64), h('b', { class: premio.tr < 0 ? 'neg' : '' }, `${premio.tr >= 0 ? '+' : ''}${premio.tr}`), h('small', {}, ligaDe(p().trofeos).etiqueta)), h('div', {}, h('b', {}, `+${premio.xp}`), h('small', {}, `Nivel ${n.nivel}`), h('span', { class: 'xp' }, h('i', { style: `width:${n.resto / n.meta * 100}%` }))), h('div', {}, moneda(40), h('b', {}, `+${premio.mo}`), h('small', {}, 'Monedas'))) : null,
-    premio ? h('div', { class: 'novedades' }, premio.liga ? h('p', { class: 'gorda' }, `Subiste a ${LIGAS.find(l => l.id === premio.liga)!.nombre}`) : premio.div ? h('p', {}, `Ahora eres ${premio.div}`) : null, premio.nivel ? h('p', {}, `Nivel ${premio.nivel}: hay cosas nuevas en tu colección`) : null, premio.record ? h('p', {}, 'Nuevo récord personal') : null, premio.diaria ? h('p', {}, 'Tu inmersión del día ya está en el ranking') : null, premio.cumplidas.map((t: string) => h('p', {}, `Misión cumplida: ${t}`)), premio.extra?.metas.length ? h('p', {}, `Metas cumplidas: ${premio.extra.metas.length} de 3`) : null, premio.nuevos?.length ? h('div', { class: 'nuevos' }, h('p', {}, `Nuevo en tu bitácora, que ya lleva ${p().bit?.length ?? 0} de ${HALLAZGOS.length}`), h('div', {}, premio.nuevos.map((x: string) => { const c = document.createElement('canvas'), z = HALLAZGOS.find(q => q.id === x)!; c.width = c.height = 128; import('./games/abismo-arte').then(a => c.getContext('2d')!.drawImage(a.hallazgo(x, 128), 0, 0)); return h('span', { style: `--k:${RAREZA[z.r].c}` }, c, z.nombre) }))) : null, premio.logros.map((l: string) => h('p', {}, `Logro: ${LOGROS.find(x => x.id === l)!.nombre}`))) : null,
+    premio ? h('div', { class: 'novedades' }, premio.liga ? h('p', { class: 'gorda' }, `Subiste a ${LIGAS.find(l => l.id === premio.liga)!.nombre}`) : premio.div ? h('p', {}, `Ahora eres ${premio.div}`) : null, premio.nivel ? h('p', {}, `Nivel ${premio.nivel}: hay cosas nuevas en tu colección`) : null, premio.record ? h('p', {}, 'Nuevo récord personal') : null, premio.diaria ? h('p', {}, 'Tu inmersión del día ya está en el ranking') : null, premio.cumplidas.map((t: string) => h('p', {}, `Misión cumplida: ${t}`)), premio.extra?.metas.length ? h('p', {}, `Metas cumplidas: ${premio.extra.metas.length} de 3`) : null, premio.nuevos?.length ? h('div', { class: 'nuevos' }, h('p', {}, `Nuevo en tu bitácora, que ya lleva ${p().bit?.length ?? 0} de ${HALLAZGOS.length}`), h('div', {}, premio.nuevos.map((x: string) => { const c = document.createElement('canvas'), z = HALLAZGOS.find(q => q.id === x)!; c.width = c.height = 128; import('./games/abismo-arte').then(a => c.getContext('2d')!.drawImage(a.hallazgo(x, 128), 0, 0)); return h('span', { style: `--k:${RAREZA[z.r].c}` }, c, z.nombre) }))) : null, premio.carta ? ganada(premio.carta) : null, premio.logros.map((l: string) => h('p', {}, `Logro: ${LOGROS.find(x => x.id === l)!.nombre}`))) : null,
     h('div', { class: 'acciones centro' }, soy ? h('button', { class: 'btn', onclick: () => red.envia({ t: 'iniciar' }) }, 'Revancha') : h('span', { class: 'nota' }, 'Quien abrió la sala puede lanzar la revancha.'), h('button', { class: 'btn claro', onclick: () => { quitaJuego(); app.className = ''; app.replaceChildren(vSala()) } }, 'Volver a la sala'), h('button', { class: 'btn claro', onclick: () => salir() }, 'Salir')), pie))
   app.append(e); mirando(true); if (pie) chatEn(pie, true); const mia = e.querySelector<HTMLElement>('li.yo'), l = mia?.parentElement; if (mia && l) l.scrollTop = mia.offsetTop - l.offsetTop - l.clientHeight / 2
 }
