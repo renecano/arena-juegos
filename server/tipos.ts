@@ -1,5 +1,5 @@
 import type { JuegoId } from '../shared/catalog'
-export interface Asiento { pid: string, nombre: string, avatar: string, marco: string, nivel: number, trofeos: number, bot: number, ok: boolean, listo: boolean, rel?: boolean, eq: { ejercito: string, piloto: string, kart: string, aspecto?: string } }
+export interface Asiento { pid: string, nombre: string, avatar: string, marco: string, nivel: number, trofeos: number, bot: number, ok: boolean, listo: boolean, rel?: boolean, eq: { ejercito: string, piloto: string, kart: string, aspecto?: string }, /** Baraja Viva: la baraja que armó. No se manda a los demás. */ mazo?: string[] }
 /** Lo ganado dentro de la partida, aparte del lugar: monedas, metas cumplidas y hallazgos para la bitácora. */
 export interface Extra { mo: number, metas: string[], via: string[] }
 export interface Puesto { pid: string, pos: number, pts: number, gano: boolean, mejor?: number, extra?: Extra }

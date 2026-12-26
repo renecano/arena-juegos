@@ -42,6 +42,13 @@ export const BARAJAS: Baraja[] = [
   { id: 'sombras', nombre: 'Media noche', desc: 'Trucos, portales y golpes que nadie puede tapar.', color: '#a05cff', cartas: ['copito', 'huesos', 'encapuchada', 'picaro', 'ninja', 'faraon', 'zorro', 'astro', 'maga', 'nigromante', 'catrina', 'dragon'] },
   { id: 'acero', nombre: 'Puro acero', desc: 'Escudos y armaduras. Cuesta tumbarla y termina muy fuerte.', color: '#5aa8ff', cartas: ['copito', 'nopal', 'centella', 'encapuchada', 'caballero', 'pirata', 'faraon', 'faro', 'buzo', 'robot', 'nigromante', 'samurai'] },
 ]
+/** La baraja que arma cada quien: doce personajes distintos de los que ya tiene. */
+export const PROPIA = 'propia', EN_BARAJA = 12, PRECIO_CARTA: Record<number, number> = { 4: 200, 5: 350, 6: 500 }
+/** Las de costo 1 a 3 son de todos; las demás se ganan venciendo o se compran con monedas. */
+export const tieneCarta = (mias: string[] | undefined, id: string) => { const c = CARTA.get(id); return !!c && (c.c <= 3 || !!mias?.includes(id)) }
+export const barajaValida = (mias: string[] | undefined, l: unknown): l is string[] => Array.isArray(l) && l.length === EN_BARAJA && new Set(l).size === EN_BARAJA && l.every(id => typeof id === 'string' && tieneCarta(mias, id))
+/** La carta que te llevas al ganar un duelo: una que te falte, de las más baratas que queden. */
+export const cartaPremio = (mias: string[] | undefined) => { const f = CARTAS.filter(c => !tieneCarta(mias, c.id)), m = Math.min(...f.map(c => c.c)), l = f.filter(c => c.c === m); return l[Math.floor(Math.random() * l.length)]?.id ?? '' }
 export const VIDA = 20, TURNOS = 12, MANO = 7, CARRILES = 3
 export const energia = (turno: number, extra = 0) => Math.min(6, turno) + extra
 

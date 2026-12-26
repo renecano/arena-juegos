@@ -22508,6 +22508,7 @@ var xpDeNivel = (n2) => 100 + (n2 - 1) * 45, nivelDe = (xp) => {
   { id: "artista", nombre: "De museo", desc: "Haz 1,500 puntos en una partida de Garabato", monedas: 300, ok: (p) => (p.stats.garabato?.mejor ?? 0) >= 1500 },
   { id: "baraja", nombre: "As bajo la manga", desc: "Gana 3 duelos de Baraja Viva", monedas: 200, ok: (p) => g(p, "cartas") >= 3 },
   { id: "tumba", nombre: "Mesa limpia", desc: "Tumba a 8 personajes en un duelo de Baraja Viva", monedas: 300, ok: (p) => (p.stats.cartas?.mejor ?? 0) >= 8 },
+  { id: "album", nombre: "\xC1lbum lleno", desc: "Desbloquea las 28 cartas de Baraja Viva", monedas: 500, ok: (p) => (p.cartas?.length ?? 0) >= 13 },
   { id: "oro", nombre: "Medalla al cuello", desc: "Llega a la liga Oro", monedas: 250, ok: (p) => p.maxTrofeos >= 600 },
   { id: "diamante", nombre: "Bajo presi\xF3n", desc: "Llega a la liga Diamante", monedas: 800, ok: (p) => p.maxTrofeos >= 1200 },
   { id: "constante", nombre: "Costumbre", desc: "Entra 7 d\xEDas seguidos", monedas: 300, ok: (p) => p.racha >= 7 }
@@ -22622,6 +22623,228 @@ var URL_R = process.env.REDIS_URL || process.env.KV_URL || process.env.UPSTASH_R
     p.racha = p.dia === ayer ? p.racha + 1 : 1, p.dia = d, p.misiones = {}, p.cobradas = [], bono = 20 + Math.min(7, p.racha) * 15, p.monedas += bono;
   }
   return bono;
+};
+
+// shared/cartas.ts
+var k = (quien3, c, a, v, ef, n2, txt, mov, color, color2) => ({ id: quien3.replace("s_", ""), quien: quien3, c, a, v, ef, n: n2, txt, mov, color, color2 }), CARTAS = [
+  k("s_copito", 1, 1, 2, "congela", 1, "Al salir, congela a quien tenga enfrente: ese turno no pega.", "lanza", "#8fd4ff", "#1d5fae"),
+  k("s_nopal", 1, 1, 3, "espinas", 1, "Quien le pega se espina: 1 de da\xF1o.", "lanza", "#6fdc5a", "#0f6b3c"),
+  k("huesos", 1, 2, 1, "revive", 1, "La primera vez que cae, se vuelve a armar con 1 de vida.", "lanza", "#dfe8f2", "#4a5a86"),
+  k("s_centella", 2, 3, 2, "primero", 0, "Pega primero. Si tumba al rival, no recibe el golpe.", "salto", "#4f8dff", "#1b2fb0"),
+  k("s_pastora", 2, 2, 4, "corazon", 3, "Al salir, tu coraz\xF3n recupera 3.", "giro", "#ff7a9a", "#8a2a72"),
+  k("s_elote", 2, 2, 4, "energia", 1, "Al salir, te da 1 de energ\xEDa extra para el siguiente turno.", "lanza", "#ffd23f", "#4f9a34"),
+  k("s_ajolote", 2, 2, 4, "regenera", 2, "Al final de cada turno recupera 2 de vida.", "lanza", "#ff9ccb", "#1fa7b0"),
+  k("picaro", 2, 2, 2, "doble", 0, "Pega dos veces por turno.", "corta", "#35c46a", "#123f6b"),
+  k("encapuchada", 2, 2, 3, "debilita", 2, "Al salir, le quita 2 de ataque a quien tenga enfrente.", "lanza", "#2fd193", "#1b4a3a"),
+  k("s_ninja", 3, 3, 2, "vuela", 0, "Se escabulle: siempre le pega al coraz\xF3n rival.", "corta", "#ff4560", "#241a3a"),
+  k("s_zorro", 3, 3, 3, "roba", 1, "Al salir, tomas una carta m\xE1s.", "corta", "#ff8a3c", "#1f7a66"),
+  k("s_pirata", 3, 3, 3, "canon", 2, "Al salir, ca\xF1onazo de 2 a quien tenga enfrente, o al coraz\xF3n si no hay nadie.", "golpe", "#e2513c", "#3a1a2a"),
+  k("s_faraon", 3, 2, 4, "maldice", 3, "Si cae, su maldici\xF3n le hace 3 de da\xF1o a quien tenga enfrente.", "rayo", "#f7c23a", "#1f4fa8"),
+  k("caballero", 3, 2, 4, "escudo", 1, "Sale con un escudo que detiene por completo el primer golpe.", "golpe", "#7db0ff", "#3a4a8a"),
+  k("s_fogon", 3, 3, 3, "anima", 1, "Al salir, tus dem\xE1s personajes ganan 1 de ataque.", "golpe", "#ff8f3f", "#6a2412"),
+  k("s_dino", 4, 5, 3, "arrolla", 0, "El da\xF1o que le sobra al tumbar a alguien le pega al coraz\xF3n.", "embiste", "#8be04a", "#2a6b2f"),
+  k("vikingo", 4, 3, 5, "drena", 0, "Tu coraz\xF3n recupera la mitad de lo que pega.", "golpe", "#c79bff", "#2f3f7a"),
+  k("s_robot", 4, 2, 6, "crece", 1, "Al final de cada turno gana 1 de ataque.", "golpe", "#ff9a3a", "#2f6f8a"),
+  k("s_buzo", 4, 3, 5, "armadura", 1, "Su traje de cobre le quita 1 a cada golpe que recibe.", "embiste", "#e8a850", "#0f5a7a"),
+  k("s_faro", 4, 3, 4, "escudos", 1, "Al salir, les pone escudo a tus dem\xE1s personajes.", "giro", "#ffd76a", "#28346b"),
+  k("s_astro", 4, 3, 5, "vuela", 0, "Pasa flotando: siempre le pega al coraz\xF3n rival.", "salto", "#7fd8ff", "#33307a"),
+  k("maga", 5, 4, 4, "rebota", 0, "Al salir, un portal regresa a la mano a quien tenga enfrente.", "rayo", "#b06cff", "#3a1a8a"),
+  k("barbaro", 5, 5, 5, "terremoto", 2, "Al salir, 2 de da\xF1o a todos los personajes rivales.", "salto", "#ff8a4a", "#7a2f1a"),
+  k("nigromante", 5, 4, 4, "relampago", 4, "Al salir, un rayo de 4 cae sobre el rival con m\xE1s ataque.", "rayo", "#48f0dc", "#1f3560"),
+  k("s_catrina", 5, 5, 5, "resucita", 4, "Al salir, trae de vuelta al \xFAltimo de los tuyos que cay\xF3, con hasta 4 de vida.", "giro", "#ff9a2a", "#a01f7a"),
+  k("s_samurai", 6, 6, 6, "primero", 0, "Pega primero. Si tumba al rival, no recibe el golpe.", "corta", "#ff4a4a", "#6a0f22"),
+  k("s_alebrije", 6, 6, 7, "anima", 2, "Al salir, tus dem\xE1s personajes ganan 2 de ataque.", "giro", "#ff5ab4", "#14b8a8"),
+  k("s_dragon", 6, 5, 6, "fuego", 3, "Al salir, escupe fuego: 3 de da\xF1o a todos los personajes rivales.", "rayo", "#ff6a2a", "#2a1024")
+], CARTA = new Map(CARTAS.map((x) => [x.id, x])), BARAJAS = [
+  { id: "mercado", nombre: "D\xEDa de mercado", desc: "Aguanta, se cura y suma energ\xEDa para soltar a los grandes.", color: "#ffb52e", cartas: ["nopal", "pastora", "elote", "ajolote", "centella", "fogon", "zorro", "robot", "buzo", "catrina", "barbaro", "alebrije"] },
+  { id: "fieras", nombre: "Pura fiera", desc: "Pega fuerte y r\xE1pido. Lo que sobra va directo al coraz\xF3n.", color: "#7ed957", cartas: ["huesos", "nopal", "centella", "ajolote", "picaro", "zorro", "pirata", "fogon", "dino", "vikingo", "barbaro", "dragon"] },
+  { id: "sombras", nombre: "Media noche", desc: "Trucos, portales y golpes que nadie puede tapar.", color: "#a05cff", cartas: ["copito", "huesos", "encapuchada", "picaro", "ninja", "faraon", "zorro", "astro", "maga", "nigromante", "catrina", "dragon"] },
+  { id: "acero", nombre: "Puro acero", desc: "Escudos y armaduras. Cuesta tumbarla y termina muy fuerte.", color: "#5aa8ff", cartas: ["copito", "nopal", "centella", "encapuchada", "caballero", "pirata", "faraon", "faro", "buzo", "robot", "nigromante", "samurai"] }
+], PROPIA = "propia", EN_BARAJA = 12, PRECIO_CARTA = { 4: 200, 5: 350, 6: 500 }, tieneCarta = (mias, id) => {
+  let c = CARTA.get(id);
+  return !!c && (c.c <= 3 || !!mias?.includes(id));
+}, barajaValida = (mias, l2) => Array.isArray(l2) && l2.length === EN_BARAJA && new Set(l2).size === EN_BARAJA && l2.every((id) => typeof id == "string" && tieneCarta(mias, id)), cartaPremio = (mias) => {
+  let f = CARTAS.filter((c) => !tieneCarta(mias, c.id)), m = Math.min(...f.map((c) => c.c)), l2 = f.filter((c) => c.c === m);
+  return l2[Math.floor(Math.random() * l2.length)]?.id ?? "";
+}, VIDA = 20, TURNOS = 12, MANO = 7, CARRILES = 3, energia = (turno3, extra = 0) => Math.min(6, turno3) + extra, nuevoLado = () => ({ cor: VIDA, ext: 0, mesa: [null, null, null], cae: [], roba: 0, vuelve: [], baj: 0, pod: 0, dan: 0 }), nuevaFig = (u, id) => {
+  let c = CARTA.get(id);
+  return { u, id, a: c.a, v: c.v, m: c.v, esc: c.ef === "escudo", hie: !1, rev: c.ef === "revive" };
+}, dura = (e2) => e2.k === "sale" ? CARTA.get(e2.f.id).c >= 5 ? 2500 : 1650 : e2.k === "poder" ? ["fuego", "terremoto", "relampago"].includes(e2.ef) ? 1500 : 1e3 : e2.k === "ataque" ? 1200 : e2.k === "cae" ? 650 : e2.k === "arma" ? 850 : 500, resuelve = (L3, jug, pri) => {
+  let ev = [], fig = (p, l2) => L3[p].mesa[l2], dana = (g2, p, l2, n2, de = 1 - p) => {
+    let f = fig(p, l2);
+    if (!f || n2 <= 0) return 0;
+    if (f.esc)
+      return f.esc = !1, (g2.imp ??= []).push({ p, l: l2, n: 0, v: f.v, esc: !0 }), 0;
+    CARTA.get(f.id).ef === "armadura" && (n2 = Math.max(0, n2 - 1));
+    let antes = f.v;
+    return f.v -= n2, (g2.imp ??= []).push({ p, l: l2, n: n2, v: Math.max(0, f.v) }), antes > 0 && f.v <= 0 && !f.rev && L3[de].baj++, Math.max(0, -f.v);
+  }, hiere = (g2, p, n2) => {
+    n2 <= 0 || (L3[p].cor -= n2, L3[1 - p].dan += n2, (g2.cor ??= []).push({ p, n: n2, v: Math.max(0, L3[p].cor) }));
+  }, alivia = (g2, p, n2) => {
+    let x = Math.min(n2, VIDA - L3[p].cor);
+    x <= 0 || L3[p].cor <= 0 || (L3[p].cor += x, (g2.cor ??= []).push({ p, n: -x, v: L3[p].cor }));
+  }, caidos = () => {
+    for (let otra = !0; otra; ) {
+      otra = !1;
+      for (let l2 = 0; l2 < CARRILES; l2++) for (let p of [pri, 1 - pri]) {
+        let f = fig(p, l2);
+        if (!f || f.v > 0) continue;
+        if (otra = !0, f.rev) {
+          f.rev = !1, f.v = 1, ev.push({ k: "arma", p, l: l2, v: 1 });
+          continue;
+        }
+        L3[p].mesa[l2] = null, L3[p].cae.push(f.id), ev.push({ k: "cae", p, l: l2 });
+        let r = fig(1 - p, l2);
+        if (CARTA.get(f.id).ef === "maldice" && r && r.v > 0) {
+          let g2 = {};
+          dana(g2, 1 - p, l2, 3), L3[p].pod++, ev.push({ k: "poder", p, l: l2, ef: "maldice", ...g2 });
+        }
+      }
+    }
+  }, entra2 = (p, l2, f) => {
+    let c = CARTA.get(f.id), g2 = {}, q = 1 - p, r = fig(q, l2), mios = [0, 1, 2].filter((i) => i !== l2 && fig(p, i)), suyos = [0, 1, 2].filter((i) => fig(q, i)), hizo = !0, tras = null;
+    switch (c.ef) {
+      case "congela":
+        r ? (r.hie = !0, g2.hie = [[q, l2]]) : hizo = !1;
+        break;
+      case "corazon":
+        alivia(g2, p, c.n), hizo = !!g2.cor;
+        break;
+      case "energia":
+        L3[p].ext += c.n;
+        break;
+      case "roba":
+        L3[p].roba += c.n;
+        break;
+      case "debilita":
+        if (r && r.a > 0) {
+          let n2 = Math.min(r.a, c.n);
+          r.a -= n2, g2.sube = [{ p: q, l: l2, n: -n2, a: r.a }];
+        } else hizo = !1;
+        break;
+      case "canon":
+        r ? dana(g2, q, l2, c.n) : hiere(g2, q, c.n);
+        break;
+      case "escudo":
+        g2.esc = [[p, l2]];
+        break;
+      case "anima":
+        g2.sube = mios.map((i) => {
+          let m = fig(p, i);
+          return m.a += c.n, { p, l: i, n: c.n, a: m.a };
+        }), hizo = mios.length > 0;
+        break;
+      case "escudos":
+        g2.esc = mios.map((i) => (fig(p, i).esc = !0, [p, i])), hizo = mios.length > 0;
+        break;
+      case "rebota":
+        r ? (L3[q].mesa[l2] = null, L3[q].vuelve.push(r.id)) : hizo = !1;
+        break;
+      case "fuego":
+      case "terremoto":
+        for (let i of suyos) dana(g2, q, i, c.n);
+        hizo = suyos.length > 0;
+        break;
+      case "relampago": {
+        let i = suyos.sort((x, y) => fig(q, y).a - fig(q, x).a)[0];
+        i === void 0 ? hizo = !1 : dana(g2, q, i, c.n);
+        break;
+      }
+      case "resucita": {
+        let i = [0, 1, 2].find((x2) => !fig(p, x2)), id = L3[p].cae[L3[p].cae.length - 1];
+        if (i === void 0 || !id) {
+          hizo = !1;
+          break;
+        }
+        L3[p].cae.pop();
+        let x = nuevaFig(1e6 + ev.length * 10 + f.u * 1e3, id);
+        x.v = Math.min(x.v, c.n), tras = () => {
+          L3[p].mesa[i] = x, ev.push({ k: "sale", p, l: i, f: { ...x }, trae: !0 });
+        };
+        break;
+      }
+      default:
+        hizo = !1;
+    }
+    hizo && (L3[p].pod++, ev.push({ k: "poder", p, l: l2, ef: c.ef, ...g2 })), tras?.();
+  };
+  for (let p of [pri, 1 - pri]) for (let j of [...jug[p]].sort((a, b) => a.l - b.l)) {
+    let tapa = !!fig(p, j.l), f = nuevaFig(j.u, j.id);
+    L3[p].mesa[j.l] = f, ev.push({ k: "sale", p, l: j.l, f: { ...f }, tapa }), entra2(p, j.l, f), caidos();
+  }
+  for (let l2 = 0; l2 < CARRILES; l2++) {
+    let ha = (p) => {
+      let f = fig(p, l2);
+      return f && !f.hie && f.a > 0 && f.v > 0 ? f : null;
+    }, ef = (f) => CARTA.get(f.id).ef, pega2 = (quien3) => {
+      let at = quien3.map((p) => ({ p, f: ha(p) })).filter((x) => x.f);
+      if (!at.length) return;
+      let g2 = {}, gs = at.map(({ p, f }) => ({ p, a: fig(1 - p, l2) && ef(f) !== "vuela" ? "frente" : "cor" })), vuelta = {}, bebe = [];
+      at.forEach(({ p, f }, i) => {
+        if (gs[i].a === "frente") {
+          let r = fig(1 - p, l2), sobra = dana(g2, 1 - p, l2, f.a);
+          ef(f) === "arrolla" && hiere(g2, 1 - p, sobra), ef(r) === "espinas" && dana(vuelta, p, l2, 1, 1 - p);
+        } else hiere(g2, 1 - p, f.a);
+        ef(f) === "drena" && bebe.push([p, Math.ceil(f.a / 2)]);
+      }), ev.push({ k: "ataque", l: l2, g: gs, ...g2 }), vuelta.imp && ev.push({ k: "poder", p: 1 - vuelta.imp[0].p, l: l2, ef: "espinas", ...vuelta });
+      for (let [p, n2] of bebe) {
+        let c = {};
+        alivia(c, p, n2), c.cor && ev.push({ k: "poder", p, l: l2, ef: "drena", ...c });
+      }
+      caidos();
+    }, rap = [0, 1].filter((p) => {
+      let f = ha(p);
+      return f && ef(f) === "primero";
+    }), us = [fig(0, l2)?.u, fig(1, l2)?.u];
+    if (rap.length === 1) {
+      pega2(rap);
+      let o = 1 - rap[0];
+      fig(o, l2)?.u === us[o] && pega2([o]);
+    } else pega2([0, 1]);
+    pega2([0, 1].filter((p) => {
+      let f = ha(p);
+      return f && f.u === us[p] && ef(f) === "doble";
+    }));
+    for (let p of [0, 1]) {
+      let f = fig(p, l2);
+      f && (f.hie = !1);
+    }
+  }
+  for (let p of [pri, 1 - pri]) for (let l2 = 0; l2 < CARRILES; l2++) {
+    let f = fig(p, l2);
+    if (!f) continue;
+    let c = CARTA.get(f.id);
+    if (c.ef === "regenera" && f.v < f.m) {
+      let n2 = Math.min(c.n, f.m - f.v);
+      f.v += n2, ev.push({ k: "poder", p, l: l2, ef: c.ef, cura: [{ p, l: l2, n: n2, v: f.v }] });
+    }
+    c.ef === "crece" && (f.a += c.n, ev.push({ k: "poder", p, l: l2, ef: c.ef, sube: [{ p, l: l2, n: c.n, a: f.a }] }));
+  }
+  return ev;
+}, planes = (mano, en) => {
+  let r = [[]], va = (i, q, lib, l2) => {
+    for (let k2 = i; k2 < mano.length; k2++) {
+      let c = CARTA.get(mano[k2].id).c;
+      if (!(c > q))
+        for (let x of lib) {
+          let n2 = [...l2, { ...mano[k2], l: x }];
+          if (r.push(n2), r.length > 700) return;
+          va(k2 + 1, q - c, lib.filter((y) => y !== x), n2);
+        }
+    }
+  };
+  return va(0, en, [0, 1, 2], []), r;
+}, copia = (l2) => ({ ...l2, mesa: l2.mesa.map((f) => f && { ...f }), cae: [...l2.cae], vuelve: [...l2.vuelve] }), valor = (l2) => l2.mesa.reduce((s, f) => s + (f ? f.a * 1.1 + f.v * 0.75 + (f.esc ? 1.5 : 0) + 1 : 0), 0), piensa = (L3, p, mano, en, nivel, azar2 = Math.random) => {
+  let mejor = [], m = -1e9;
+  for (let plan of planes(mano, en)) {
+    let c = [copia(L3[0]), copia(L3[1])], j = [[], []];
+    j[p] = plan, resuelve(c, j, p);
+    let yo = c[p], el = c[1 - p], cor = yo.cor - el.cor;
+    yo.cor > 0 && el.cor > 0 && resuelve(c, [[], []], p);
+    let x = valor(yo) - valor(el) + cor * 0.45 + (yo.cor - el.cor) * 0.45 + yo.ext * 1.2 + yo.roba * 1.5 - plan.reduce((s, q) => s + (L3[p].mesa[q.l] ? 2 : 0), 0);
+    el.cor <= 0 && (x += 500), yo.cor <= 0 && (x -= 400), x += (azar2() - 0.5) * [0, 26, 7, 1][nivel], x > m && (m = x, mejor = plan);
+  }
+  return mejor;
 };
 
 // shared/abismo.ts
@@ -24353,7 +24576,7 @@ var r1 = (x) => Math.round(x * 10) / 10, NIVEL = [null, { ve: 15, reac: 1e3, err
     r.push(...l2[k2]), [x, z] = l2[k2], i = k2 + 1;
   }
   return r;
-}, piensa = (c, j, i, now) => {
+}, piensa2 = (c, j, i, now) => {
   let s = c.s, b = j.b, N2 = NIVEL[j.bot], M2 = crearMapa(), Z = zonaEn(s.zona, now), sl = actual(j), T3 = TORMENTA[Math.min(s.zona.f, 4)], armado = j.ar.some(Boolean), falta2 = s.zona.t0 + T3.espera * 1e3 - now;
   b.pensar = now + 260 + Math.random() * 160;
   let rv = -1, md = 1e9;
@@ -24419,7 +24642,7 @@ var r1 = (x) => Math.round(x * 10) / 10, NIVEL = [null, { ve: 15, reac: 1e3, err
   }
 }, mueveBot = (c, j, i, dt, now) => {
   let s = c.s, b = j.b, N2 = NIVEL[j.bot];
-  now > b.pensar && piensa(c, j, i, now);
+  now > b.pensar && piensa2(c, j, i, now);
   let dx = 0, dz = 0, v = b.rival >= 0 ? s.j[b.rival] : null, d = v ? Math.hypot(v.x - j.x, v.z - j.z) : 99;
   for (; b.ruta.length && Math.hypot(b.ruta[0] - j.x, b.ruta[1] - j.z) < (b.ruta.length > 2 ? 0.9 : 0.7); ) b.ruta.splice(0, 2);
   if (b.ruta.length) {
@@ -24937,7 +25160,7 @@ var azarDe = (n2) => () => {
       return o.x = x * s, o.z = z, b.lado = s * Math.abs(b.lado), !0;
   }
   return !1;
-}, piensa2 = (p, L3, c, b, t, dt) => {
+}, piensa3 = (p, L3, c, b, t, dt) => {
   let o = { x: 0, z: 0, salta: !1, clava: !1 }, w = p.ruta[Math.min(b.i, p.ruta.length - 1)];
   for (; b.i > 0 && c.z < p.ruta[b.i - 1].z - 7; ) b.i--;
   if (w = p.ruta[Math.min(b.i, p.ruta.length - 1)], w.p && b.puerta !== b.i) {
@@ -25122,7 +25345,7 @@ var PUNTOS = [100, 80, 66, 55, 46, 38, 31, 25, 20, 15, 11, 8], cache2 = /* @__PU
             pasoCuerpo(q, t < 0.4 ? { x: 0, z: 0, salta: !1, clava: !1 } : piensaLosetas(p, q, u.b, viva, 1 / 60), L3, s.sim, 1 / 60, (x) => viva(x.id)), q.pisa >= 0 && nuevas.push(q.pisa), q.y < p.fondo && muere2(c, j.pid, now);
           else {
             if (s.sim < 0.15 + (3 - j.bot) * 0.25) continue;
-            pasoCuerpo(q, piensa2(p, L3, q, u.b, s.sim, 1 / 60), L3, s.sim, 1 / 60, (x) => x.id !== -2), q.y > -2 && (u.ck = Math.max(u.ck, puntoDe(p, q.z)));
+            pasoCuerpo(q, piensa3(p, L3, q, u.b, s.sim, 1 / 60), L3, s.sim, 1 / 60, (x) => x.id !== -2), q.y > -2 && (u.ck = Math.max(u.ck, puntoDe(p, q.z)));
             let k2 = p.check[u.ck];
             (q.y < p.fondo || q.y < k2[1] - 9) && (Object.assign(q, nuevoCuerpo(k2[0] + Math.random() * 3 - 1.5, k2[1] + 1.2, k2[2])), u.sem++), p.est.forEach((x, i) => {
               !(u.est & 1 << i) && Math.hypot(q.x - x[0], q.y + 0.8 - x[1], q.z - x[2]) < 1.5 && (u.est |= 1 << i, c.todos({ k: "est", pid: j.pid, i }));
@@ -25710,7 +25933,7 @@ var r12 = (x) => Math.round(x * 10) / 10, ang = (a) => Math.atan2(Math.sin(a), M
   }), k2 < 0 ? !1 : (j.junta = now + JUNTA_MS, j.nodo = k2, j.come = 0, !0);
 }, come = (j, now) => {
   j.inv.comida && !j.come && (j.panza < 96 || j.hp < 100) && (j.come = now + COME.ms, j.junta = 0);
-}, piensa3 = (c, j, i, now) => {
+}, piensa4 = (c, j, i, now) => {
   let s = c.s, b = j.b, N2 = NIVEL2[j.bot], V = crearValle(), t = reloj(s, now), m = momento(t), Z = helada(s.c, t), sig = s.c[Math.min(3, m.j + 1)], rs = HELADA[m.j + 1];
   b.pensar = now + 260 + Math.random() * 200;
   let va = (p, tipo) => {
@@ -25781,7 +26004,7 @@ var r12 = (x) => Math.round(x * 10) / 10, ang = (a) => Math.atan2(Math.sin(a), M
   }
 }, mueveBot2 = (c, j, i, dt, now) => {
   let s = c.s, b = j.b, N2 = NIVEL2[j.bot];
-  if (now > b.pensar && piensa3(c, j, i, now), !j.vivo) return;
+  if (now > b.pensar && piensa4(c, j, i, now), !j.vivo) return;
   let v = b.tipo === "pelea" && b.rival >= 0 ? s.j[b.rival] : null, a = -9, k2 = 1, mira2 = j.a;
   if (v?.vivo) {
     let d = dist2(v, j), av = Math.atan2(v.x - j.x, v.z - j.z), U = UTILES[j.act && j.arco ? 3 : j.util], q = j.act ? 11 : U.alc * 0.8;
@@ -25971,228 +26194,12 @@ var r12 = (x) => Math.round(x * 10) / 10, ang = (a) => Math.atan2(Math.sin(a), M
   }
 };
 
-// shared/cartas.ts
-var k = (quien3, c, a, v, ef, n2, txt, mov, color, color2) => ({ id: quien3.replace("s_", ""), quien: quien3, c, a, v, ef, n: n2, txt, mov, color, color2 }), CARTAS = [
-  k("s_copito", 1, 1, 2, "congela", 1, "Al salir, congela a quien tenga enfrente: ese turno no pega.", "lanza", "#8fd4ff", "#1d5fae"),
-  k("s_nopal", 1, 1, 3, "espinas", 1, "Quien le pega se espina: 1 de da\xF1o.", "lanza", "#6fdc5a", "#0f6b3c"),
-  k("huesos", 1, 2, 1, "revive", 1, "La primera vez que cae, se vuelve a armar con 1 de vida.", "lanza", "#dfe8f2", "#4a5a86"),
-  k("s_centella", 2, 3, 2, "primero", 0, "Pega primero. Si tumba al rival, no recibe el golpe.", "salto", "#4f8dff", "#1b2fb0"),
-  k("s_pastora", 2, 2, 4, "corazon", 3, "Al salir, tu coraz\xF3n recupera 3.", "giro", "#ff7a9a", "#8a2a72"),
-  k("s_elote", 2, 2, 4, "energia", 1, "Al salir, te da 1 de energ\xEDa extra para el siguiente turno.", "lanza", "#ffd23f", "#4f9a34"),
-  k("s_ajolote", 2, 2, 4, "regenera", 2, "Al final de cada turno recupera 2 de vida.", "lanza", "#ff9ccb", "#1fa7b0"),
-  k("picaro", 2, 2, 2, "doble", 0, "Pega dos veces por turno.", "corta", "#35c46a", "#123f6b"),
-  k("encapuchada", 2, 2, 3, "debilita", 2, "Al salir, le quita 2 de ataque a quien tenga enfrente.", "lanza", "#2fd193", "#1b4a3a"),
-  k("s_ninja", 3, 3, 2, "vuela", 0, "Se escabulle: siempre le pega al coraz\xF3n rival.", "corta", "#ff4560", "#241a3a"),
-  k("s_zorro", 3, 3, 3, "roba", 1, "Al salir, tomas una carta m\xE1s.", "corta", "#ff8a3c", "#1f7a66"),
-  k("s_pirata", 3, 3, 3, "canon", 2, "Al salir, ca\xF1onazo de 2 a quien tenga enfrente, o al coraz\xF3n si no hay nadie.", "golpe", "#e2513c", "#3a1a2a"),
-  k("s_faraon", 3, 2, 4, "maldice", 3, "Si cae, su maldici\xF3n le hace 3 de da\xF1o a quien tenga enfrente.", "rayo", "#f7c23a", "#1f4fa8"),
-  k("caballero", 3, 2, 4, "escudo", 1, "Sale con un escudo que detiene por completo el primer golpe.", "golpe", "#7db0ff", "#3a4a8a"),
-  k("s_fogon", 3, 3, 3, "anima", 1, "Al salir, tus dem\xE1s personajes ganan 1 de ataque.", "golpe", "#ff8f3f", "#6a2412"),
-  k("s_dino", 4, 5, 3, "arrolla", 0, "El da\xF1o que le sobra al tumbar a alguien le pega al coraz\xF3n.", "embiste", "#8be04a", "#2a6b2f"),
-  k("vikingo", 4, 3, 5, "drena", 0, "Tu coraz\xF3n recupera la mitad de lo que pega.", "golpe", "#c79bff", "#2f3f7a"),
-  k("s_robot", 4, 2, 6, "crece", 1, "Al final de cada turno gana 1 de ataque.", "golpe", "#ff9a3a", "#2f6f8a"),
-  k("s_buzo", 4, 3, 5, "armadura", 1, "Su traje de cobre le quita 1 a cada golpe que recibe.", "embiste", "#e8a850", "#0f5a7a"),
-  k("s_faro", 4, 3, 4, "escudos", 1, "Al salir, les pone escudo a tus dem\xE1s personajes.", "giro", "#ffd76a", "#28346b"),
-  k("s_astro", 4, 3, 5, "vuela", 0, "Pasa flotando: siempre le pega al coraz\xF3n rival.", "salto", "#7fd8ff", "#33307a"),
-  k("maga", 5, 4, 4, "rebota", 0, "Al salir, un portal regresa a la mano a quien tenga enfrente.", "rayo", "#b06cff", "#3a1a8a"),
-  k("barbaro", 5, 5, 5, "terremoto", 2, "Al salir, 2 de da\xF1o a todos los personajes rivales.", "salto", "#ff8a4a", "#7a2f1a"),
-  k("nigromante", 5, 4, 4, "relampago", 4, "Al salir, un rayo de 4 cae sobre el rival con m\xE1s ataque.", "rayo", "#48f0dc", "#1f3560"),
-  k("s_catrina", 5, 5, 5, "resucita", 4, "Al salir, trae de vuelta al \xFAltimo de los tuyos que cay\xF3, con hasta 4 de vida.", "giro", "#ff9a2a", "#a01f7a"),
-  k("s_samurai", 6, 6, 6, "primero", 0, "Pega primero. Si tumba al rival, no recibe el golpe.", "corta", "#ff4a4a", "#6a0f22"),
-  k("s_alebrije", 6, 6, 7, "anima", 2, "Al salir, tus dem\xE1s personajes ganan 2 de ataque.", "giro", "#ff5ab4", "#14b8a8"),
-  k("s_dragon", 6, 5, 6, "fuego", 3, "Al salir, escupe fuego: 3 de da\xF1o a todos los personajes rivales.", "rayo", "#ff6a2a", "#2a1024")
-], CARTA = new Map(CARTAS.map((x) => [x.id, x])), BARAJAS = [
-  { id: "mercado", nombre: "D\xEDa de mercado", desc: "Aguanta, se cura y suma energ\xEDa para soltar a los grandes.", color: "#ffb52e", cartas: ["nopal", "pastora", "elote", "ajolote", "centella", "fogon", "zorro", "robot", "buzo", "catrina", "barbaro", "alebrije"] },
-  { id: "fieras", nombre: "Pura fiera", desc: "Pega fuerte y r\xE1pido. Lo que sobra va directo al coraz\xF3n.", color: "#7ed957", cartas: ["huesos", "nopal", "centella", "ajolote", "picaro", "zorro", "pirata", "fogon", "dino", "vikingo", "barbaro", "dragon"] },
-  { id: "sombras", nombre: "Media noche", desc: "Trucos, portales y golpes que nadie puede tapar.", color: "#a05cff", cartas: ["copito", "huesos", "encapuchada", "picaro", "ninja", "faraon", "zorro", "astro", "maga", "nigromante", "catrina", "dragon"] },
-  { id: "acero", nombre: "Puro acero", desc: "Escudos y armaduras. Cuesta tumbarla y termina muy fuerte.", color: "#5aa8ff", cartas: ["copito", "nopal", "centella", "encapuchada", "caballero", "pirata", "faraon", "faro", "buzo", "robot", "nigromante", "samurai"] }
-], VIDA = 20, TURNOS = 12, MANO = 7, CARRILES = 3, energia = (turno3, extra = 0) => Math.min(6, turno3) + extra, nuevoLado = () => ({ cor: VIDA, ext: 0, mesa: [null, null, null], cae: [], roba: 0, vuelve: [], baj: 0, pod: 0, dan: 0 }), nuevaFig = (u, id) => {
-  let c = CARTA.get(id);
-  return { u, id, a: c.a, v: c.v, m: c.v, esc: c.ef === "escudo", hie: !1, rev: c.ef === "revive" };
-}, dura = (e2) => e2.k === "sale" ? CARTA.get(e2.f.id).c >= 5 ? 2500 : 1650 : e2.k === "poder" ? ["fuego", "terremoto", "relampago"].includes(e2.ef) ? 1500 : 1e3 : e2.k === "ataque" ? 1200 : e2.k === "cae" ? 650 : e2.k === "arma" ? 850 : 500, resuelve = (L3, jug, pri) => {
-  let ev = [], fig = (p, l2) => L3[p].mesa[l2], dana = (g2, p, l2, n2, de = 1 - p) => {
-    let f = fig(p, l2);
-    if (!f || n2 <= 0) return 0;
-    if (f.esc)
-      return f.esc = !1, (g2.imp ??= []).push({ p, l: l2, n: 0, v: f.v, esc: !0 }), 0;
-    CARTA.get(f.id).ef === "armadura" && (n2 = Math.max(0, n2 - 1));
-    let antes = f.v;
-    return f.v -= n2, (g2.imp ??= []).push({ p, l: l2, n: n2, v: Math.max(0, f.v) }), antes > 0 && f.v <= 0 && !f.rev && L3[de].baj++, Math.max(0, -f.v);
-  }, hiere = (g2, p, n2) => {
-    n2 <= 0 || (L3[p].cor -= n2, L3[1 - p].dan += n2, (g2.cor ??= []).push({ p, n: n2, v: Math.max(0, L3[p].cor) }));
-  }, alivia = (g2, p, n2) => {
-    let x = Math.min(n2, VIDA - L3[p].cor);
-    x <= 0 || L3[p].cor <= 0 || (L3[p].cor += x, (g2.cor ??= []).push({ p, n: -x, v: L3[p].cor }));
-  }, caidos = () => {
-    for (let otra = !0; otra; ) {
-      otra = !1;
-      for (let l2 = 0; l2 < CARRILES; l2++) for (let p of [pri, 1 - pri]) {
-        let f = fig(p, l2);
-        if (!f || f.v > 0) continue;
-        if (otra = !0, f.rev) {
-          f.rev = !1, f.v = 1, ev.push({ k: "arma", p, l: l2, v: 1 });
-          continue;
-        }
-        L3[p].mesa[l2] = null, L3[p].cae.push(f.id), ev.push({ k: "cae", p, l: l2 });
-        let r = fig(1 - p, l2);
-        if (CARTA.get(f.id).ef === "maldice" && r && r.v > 0) {
-          let g2 = {};
-          dana(g2, 1 - p, l2, 3), L3[p].pod++, ev.push({ k: "poder", p, l: l2, ef: "maldice", ...g2 });
-        }
-      }
-    }
-  }, entra2 = (p, l2, f) => {
-    let c = CARTA.get(f.id), g2 = {}, q = 1 - p, r = fig(q, l2), mios = [0, 1, 2].filter((i) => i !== l2 && fig(p, i)), suyos = [0, 1, 2].filter((i) => fig(q, i)), hizo = !0, tras = null;
-    switch (c.ef) {
-      case "congela":
-        r ? (r.hie = !0, g2.hie = [[q, l2]]) : hizo = !1;
-        break;
-      case "corazon":
-        alivia(g2, p, c.n), hizo = !!g2.cor;
-        break;
-      case "energia":
-        L3[p].ext += c.n;
-        break;
-      case "roba":
-        L3[p].roba += c.n;
-        break;
-      case "debilita":
-        if (r && r.a > 0) {
-          let n2 = Math.min(r.a, c.n);
-          r.a -= n2, g2.sube = [{ p: q, l: l2, n: -n2, a: r.a }];
-        } else hizo = !1;
-        break;
-      case "canon":
-        r ? dana(g2, q, l2, c.n) : hiere(g2, q, c.n);
-        break;
-      case "escudo":
-        g2.esc = [[p, l2]];
-        break;
-      case "anima":
-        g2.sube = mios.map((i) => {
-          let m = fig(p, i);
-          return m.a += c.n, { p, l: i, n: c.n, a: m.a };
-        }), hizo = mios.length > 0;
-        break;
-      case "escudos":
-        g2.esc = mios.map((i) => (fig(p, i).esc = !0, [p, i])), hizo = mios.length > 0;
-        break;
-      case "rebota":
-        r ? (L3[q].mesa[l2] = null, L3[q].vuelve.push(r.id)) : hizo = !1;
-        break;
-      case "fuego":
-      case "terremoto":
-        for (let i of suyos) dana(g2, q, i, c.n);
-        hizo = suyos.length > 0;
-        break;
-      case "relampago": {
-        let i = suyos.sort((x, y) => fig(q, y).a - fig(q, x).a)[0];
-        i === void 0 ? hizo = !1 : dana(g2, q, i, c.n);
-        break;
-      }
-      case "resucita": {
-        let i = [0, 1, 2].find((x2) => !fig(p, x2)), id = L3[p].cae[L3[p].cae.length - 1];
-        if (i === void 0 || !id) {
-          hizo = !1;
-          break;
-        }
-        L3[p].cae.pop();
-        let x = nuevaFig(1e6 + ev.length * 10 + f.u * 1e3, id);
-        x.v = Math.min(x.v, c.n), tras = () => {
-          L3[p].mesa[i] = x, ev.push({ k: "sale", p, l: i, f: { ...x }, trae: !0 });
-        };
-        break;
-      }
-      default:
-        hizo = !1;
-    }
-    hizo && (L3[p].pod++, ev.push({ k: "poder", p, l: l2, ef: c.ef, ...g2 })), tras?.();
-  };
-  for (let p of [pri, 1 - pri]) for (let j of [...jug[p]].sort((a, b) => a.l - b.l)) {
-    let tapa = !!fig(p, j.l), f = nuevaFig(j.u, j.id);
-    L3[p].mesa[j.l] = f, ev.push({ k: "sale", p, l: j.l, f: { ...f }, tapa }), entra2(p, j.l, f), caidos();
-  }
-  for (let l2 = 0; l2 < CARRILES; l2++) {
-    let ha = (p) => {
-      let f = fig(p, l2);
-      return f && !f.hie && f.a > 0 && f.v > 0 ? f : null;
-    }, ef = (f) => CARTA.get(f.id).ef, pega2 = (quien3) => {
-      let at = quien3.map((p) => ({ p, f: ha(p) })).filter((x) => x.f);
-      if (!at.length) return;
-      let g2 = {}, gs = at.map(({ p, f }) => ({ p, a: fig(1 - p, l2) && ef(f) !== "vuela" ? "frente" : "cor" })), vuelta = {}, bebe = [];
-      at.forEach(({ p, f }, i) => {
-        if (gs[i].a === "frente") {
-          let r = fig(1 - p, l2), sobra = dana(g2, 1 - p, l2, f.a);
-          ef(f) === "arrolla" && hiere(g2, 1 - p, sobra), ef(r) === "espinas" && dana(vuelta, p, l2, 1, 1 - p);
-        } else hiere(g2, 1 - p, f.a);
-        ef(f) === "drena" && bebe.push([p, Math.ceil(f.a / 2)]);
-      }), ev.push({ k: "ataque", l: l2, g: gs, ...g2 }), vuelta.imp && ev.push({ k: "poder", p: 1 - vuelta.imp[0].p, l: l2, ef: "espinas", ...vuelta });
-      for (let [p, n2] of bebe) {
-        let c = {};
-        alivia(c, p, n2), c.cor && ev.push({ k: "poder", p, l: l2, ef: "drena", ...c });
-      }
-      caidos();
-    }, rap = [0, 1].filter((p) => {
-      let f = ha(p);
-      return f && ef(f) === "primero";
-    }), us = [fig(0, l2)?.u, fig(1, l2)?.u];
-    if (rap.length === 1) {
-      pega2(rap);
-      let o = 1 - rap[0];
-      fig(o, l2)?.u === us[o] && pega2([o]);
-    } else pega2([0, 1]);
-    pega2([0, 1].filter((p) => {
-      let f = ha(p);
-      return f && f.u === us[p] && ef(f) === "doble";
-    }));
-    for (let p of [0, 1]) {
-      let f = fig(p, l2);
-      f && (f.hie = !1);
-    }
-  }
-  for (let p of [pri, 1 - pri]) for (let l2 = 0; l2 < CARRILES; l2++) {
-    let f = fig(p, l2);
-    if (!f) continue;
-    let c = CARTA.get(f.id);
-    if (c.ef === "regenera" && f.v < f.m) {
-      let n2 = Math.min(c.n, f.m - f.v);
-      f.v += n2, ev.push({ k: "poder", p, l: l2, ef: c.ef, cura: [{ p, l: l2, n: n2, v: f.v }] });
-    }
-    c.ef === "crece" && (f.a += c.n, ev.push({ k: "poder", p, l: l2, ef: c.ef, sube: [{ p, l: l2, n: c.n, a: f.a }] }));
-  }
-  return ev;
-}, planes = (mano, en) => {
-  let r = [[]], va = (i, q, lib, l2) => {
-    for (let k2 = i; k2 < mano.length; k2++) {
-      let c = CARTA.get(mano[k2].id).c;
-      if (!(c > q))
-        for (let x of lib) {
-          let n2 = [...l2, { ...mano[k2], l: x }];
-          if (r.push(n2), r.length > 700) return;
-          va(k2 + 1, q - c, lib.filter((y) => y !== x), n2);
-        }
-    }
-  };
-  return va(0, en, [0, 1, 2], []), r;
-}, copia = (l2) => ({ ...l2, mesa: l2.mesa.map((f) => f && { ...f }), cae: [...l2.cae], vuelve: [...l2.vuelve] }), valor = (l2) => l2.mesa.reduce((s, f) => s + (f ? f.a * 1.1 + f.v * 0.75 + (f.esc ? 1.5 : 0) + 1 : 0), 0), piensa4 = (L3, p, mano, en, nivel, azar2 = Math.random) => {
-  let mejor = [], m = -1e9;
-  for (let plan of planes(mano, en)) {
-    let c = [copia(L3[0]), copia(L3[1])], j = [[], []];
-    j[p] = plan, resuelve(c, j, p);
-    let yo = c[p], el = c[1 - p], cor = yo.cor - el.cor;
-    yo.cor > 0 && el.cor > 0 && resuelve(c, [[], []], p);
-    let x = valor(yo) - valor(el) + cor * 0.45 + (yo.cor - el.cor) * 0.45 + yo.ext * 1.2 + yo.roba * 1.5 - plan.reduce((s, q) => s + (L3[p].mesa[q.l] ? 2 : 0), 0);
-    el.cor <= 0 && (x += 500), yo.cor <= 0 && (x -= 400), x += (azar2() - 0.5) * [0, 26, 7, 1][nivel], x > m && (m = x, mejor = plan);
-  }
-  return mejor;
-};
-
 // server/games/cartas.ts
 var ELIGE = 25e3, TURNO = 45e3, toma2 = (s, p, n2) => {
   for (let i = 0; i < n2 && s.mazo[p].length && s.mano[p].length < MANO; i++) s.mano[p].push(s.mazo[p].pop());
 }, quien2 = (s, pid) => pid === null ? -1 : s.pid.indexOf(pid), pub5 = (s, pid, now) => {
   let p = quien2(s, pid);
-  return { k: "estado", de: p, fase: s.fase, t: s.t, resta: s.hasta - now, dur: s.dur, L: s.L, pid: s.pid, bar: s.fase === "elige" ? s.bar.map((b, i) => i === p ? b : "") : s.bar, n: s.mano.map((m) => m.length), mazo: s.mazo.map((m) => m.length), ok: s.ok, mano: p < 0 ? [] : s.mano[p], en: s.en, plan: p < 0 ? [] : s.plan[p] };
+  return { k: "estado", de: p, fase: s.fase, t: s.t, resta: s.hasta - now, dur: s.dur, L: s.L, pid: s.pid, mia: p >= 0 && s.fase === "elige" ? s.mias?.[p] ?? null : null, bar: s.fase === "elige" ? s.bar.map((b, i) => i === p ? b : "") : s.bar, n: s.mano.map((m) => m.length), mazo: s.mazo.map((m) => m.length), ok: s.ok, mano: p < 0 ? [] : s.mano[p], en: s.en, plan: p < 0 ? [] : s.plan[p] };
 }, avisa2 = (c, now, pid = "") => {
   if (pid) return c.a(pid, pub5(c.s, pid, now));
   c.todos(pub5(c.s, null, now));
@@ -26234,11 +26241,11 @@ var ELIGE = 25e3, TURNO = 45e3, toma2 = (s, p, n2) => {
   }
   return r;
 }, cartas = {
-  crear: (jug, _op, now) => ({ fase: "elige", t: 0, hasta: now + ELIGE, dur: ELIGE, L: [nuevoLado(), nuevoLado()], pid: [jug[0].pid, jug[1].pid], bar: jug.map((j) => j.bot ? azar(BARAJAS).id : ""), mazo: [[], []], mano: [[], []], en: [0, 0], plan: [[], []], ok: jug.map((j) => !!j.bot), bot: [0, 0], uid: 1, min: [VIDA, VIDA] }),
+  crear: (jug, _op, now) => ({ fase: "elige", t: 0, hasta: now + ELIGE, dur: ELIGE, L: [nuevoLado(), nuevoLado()], pid: [jug[0].pid, jug[1].pid], bar: jug.map((j) => j.bot ? azar(BARAJAS).id : ""), mazo: [[], []], mano: [[], []], en: [0, 0], plan: [[], []], ok: jug.map((j) => !!j.bot), bot: [0, 0], uid: 1, min: [VIDA, VIDA], mias: jug.map((j) => j.mazo?.length === EN_BARAJA ? j.mazo : null) }),
   msg(c, pid, m, now) {
     let s = c.s, p = quien2(s, pid);
     if (!(p < 0)) {
-      if (m.k === "baraja" && s.fase === "elige" && !s.ok[p] && BARAJAS.some((b) => b.id === m.b))
+      if (m.k === "baraja" && s.fase === "elige" && !s.ok[p] && (BARAJAS.some((b) => b.id === m.b) || m.b === PROPIA && s.mias?.[p]))
         return s.bar[p] = m.b, s.ok[p] = !0, avisa2(c, now);
       s.fase !== "turno" || s.ok[p] || m.t !== s.t || (m.k === "plan" || m.k === "listo") && (s.plan[p] = valida(s, p, m.j), m.k === "listo" && (s.ok[p] = !0, c.todos({ k: "ok", ok: s.ok })));
     }
@@ -26249,7 +26256,7 @@ var ELIGE = 25e3, TURNO = 45e3, toma2 = (s, p, n2) => {
       if (s.fase === "elige") {
         if (!(s.ok[0] && s.ok[1]) && now < s.hasta) return;
         for (let p of [0, 1]) {
-          s.bar[p] ||= azar(BARAJAS).id, s.mazo[p] = baraja(BARAJAS.find((b) => b.id === s.bar[p]).cartas.map((id) => ({ u: s.uid++, id })));
+          s.bar[p] ||= azar(BARAJAS).id, s.mazo[p] = baraja((s.bar[p] === PROPIA ? s.mias[p] : BARAJAS.find((b) => b.id === s.bar[p]).cartas).map((id) => ({ u: s.uid++, id })));
           for (let tope of [2, 1]) {
             let m = s.mazo[p], i = m.findIndex((x) => CARTA.get(x.id).c <= tope);
             i >= 0 && m.push(m.splice(i, 1)[0]);
@@ -26258,7 +26265,7 @@ var ELIGE = 25e3, TURNO = 45e3, toma2 = (s, p, n2) => {
         return turno2(c, now);
       }
       if (s.fase === "turno") {
-        for (let p of [0, 1]) s.bot[p] && now >= s.bot[p] && (s.bot[p] = 0, s.plan[p] = piensa4(s.L, p, s.mano[p], s.en[p], c.jug[p].bot), s.ok[p] = !0, c.todos({ k: "ok", ok: s.ok }));
+        for (let p of [0, 1]) s.bot[p] && now >= s.bot[p] && (s.bot[p] = 0, s.plan[p] = piensa(s.L, p, s.mano[p], s.en[p], c.jug[p].bot), s.ok[p] = !0, c.todos({ k: "ok", ok: s.ok }));
         (s.ok[0] && s.ok[1] || now >= s.hasta + 400) && juega(c, now);
       } else if (now >= s.hasta) {
         if (s.L.some((l2) => l2.cor <= 0) || s.t >= TURNOS || !s.L.some((l2) => l2.mesa.some(Boolean)) && !s.mano.some((m) => m.length) && !s.mazo.some((m) => m.length)) return termina(c);
@@ -26332,7 +26339,7 @@ var LOGICA = { ajedrez, carreras, cultura, abismo, bomba, royale, tropezon, golf
     return { cod: this.cod, juego: this.juego, publica: this.publica, estado: this.estado, n: this.jug.length, max: this.info.max, esp: this.esp.size, host: this.jug.find((j) => j.pid === this.host)?.nombre ?? "", jug: this.jug.map((j) => ({ nombre: j.nombre, avatar: j.avatar, marco: j.marco })) };
   }
   pub() {
-    return { cod: this.cod, juego: this.juego, publica: this.publica, solo: this.solo, estado: this.estado, host: this.host, op: this.op, jug: this.jug, esp: [...this.esp].map(([pid, e2]) => ({ pid, ...e2 })), res: this.res };
+    return { cod: this.cod, juego: this.juego, publica: this.publica, solo: this.solo, estado: this.estado, host: this.host, op: this.op, jug: this.jug.map(({ mazo: _, ...j }) => j), esp: [...this.esp].map(([pid, e2]) => ({ pid, ...e2 })), res: this.res };
   }
   avisa() {
     this.todos({ t: "sala", s: this.pub() });
@@ -26482,7 +26489,7 @@ var tPub = 0, publica = (forzar = !1) => {
     lobbyCache.l = l2, lobbyCache.on = on;
   }
   return { t: "lobby", on: clis.size + lobbyCache.on, l: [...mias, ...lobbyCache.l] };
-}, asiento = (p) => ({ pid: p.id, nombre: p.nombre, avatar: p.avatar, marco: p.marco, nivel: nivelDe(p.xp).nivel, trofeos: p.trofeos, eq: p.equipo }), mandaPerfil = (c, extra = {}) => c.manda({ t: "perfil", p: c.p, ficha: sella(c.p), ...extra }), premia = (c, d) => {
+}, asiento = (p) => ({ pid: p.id, nombre: p.nombre, avatar: p.avatar, marco: p.marco, nivel: nivelDe(p.xp).nivel, trofeos: p.trofeos, eq: p.equipo, mazo: barajaValida(p.cartas, p.mazo) ? p.mazo : void 0 }), mandaPerfil = (c, extra = {}) => c.manda({ t: "perfil", p: c.p, ficha: sella(c.p), ...extra }), premia = (c, d) => {
   let p = c.p;
   if (!p) return;
   alDia(p);
@@ -26513,7 +26520,8 @@ var tPub = 0, publica = (forzar = !1) => {
       x && !(p.bit ??= []).includes(id) && (p.bit.push(id), mo += RAREZA[x.r].mo, nuevos.push(id));
     }
   }
-  p.xp += xp;
+  let carta2 = d.juego === "cartas" && d.gano && !d.abandono ? cartaPremio(p.cartas) : "";
+  carta2 && (p.cartas ??= []).push(carta2), p.xp += xp;
   let n1 = nivelDe(p.xp).nivel;
   for (let i = n0; i < n1; i++) mo += 60 + i * 10;
   p.monedas += mo, p.ptsSemana += Math.max(0, tr) + Math.round(xp / 10);
@@ -26524,7 +26532,7 @@ var tPub = 0, publica = (forzar = !1) => {
   let diaria = !1;
   d.diaria && p.diaria !== hoy() && (p.diaria = hoy(), diaria = !0, marca("dia:" + hoy(), p.id, d.pts, "max", 86400 * 3));
   let l1 = ligaDe(p.trofeos);
-  guardaPerfil(p), mandaPerfil(c, { premio: { ...d, tr, xp, mo, nivel: n1 > n0 ? n1 : 0, liga: l1.i > l0.i ? l1.id : "", baja: l1.i < l0.i ? l1.id : "", div: l1.etiqueta !== l0.etiqueta ? l1.etiqueta : "", logros: logros.map((l2) => l2.id), cumplidas, nuevos, record, diaria, xpNivel: xpDeNivel(n1) } });
+  guardaPerfil(p), mandaPerfil(c, { premio: { ...d, tr, xp, mo, nivel: n1 > n0 ? n1 : 0, liga: l1.i > l0.i ? l1.id : "", baja: l1.i < l0.i ? l1.id : "", div: l1.etiqueta !== l0.etiqueta ? l1.etiqueta : "", logros: logros.map((l2) => l2.id), cumplidas, nuevos, carta: carta2, record, diaria, xpNivel: xpDeNivel(n1) } });
 }, LETRAS = "ABCDEFGHJKLMNPQRSTUVWXYZ", codigo = () => {
   let c;
   do
@@ -26679,6 +26687,20 @@ var tPub = 0, publica = (forzar = !1) => {
       case "comprar": {
         let i = CATALOGO.get(m.id);
         return !i || tiene(p, i.id) ? void 0 : i.logro ? c.manda({ t: "aviso", m: "Ese se gana con un logro, no se compra" }) : nivelDe(p.xp).nivel < i.nivel ? c.manda({ t: "aviso", m: `Se desbloquea en el nivel ${i.nivel}` }) : p.monedas < i.precio ? c.manda({ t: "aviso", m: `Te faltan ${i.precio - p.monedas} monedas` }) : (p.monedas -= i.precio, p.items.push(i.id), equipa(p, i), await guardaPerfil(p), mandaPerfil(c, { compra: i.id }));
+      }
+      case "carta": {
+        let k2 = CARTA.get(m.id);
+        if (!k2 || tieneCarta(p.cartas, k2.id)) return;
+        let precio = PRECIO_CARTA[k2.c];
+        if (p.monedas < precio) return c.manda({ t: "aviso", m: `Te faltan ${precio - p.monedas} monedas` });
+        p.monedas -= precio, (p.cartas ??= []).push(k2.id);
+        for (let l2 of LOGROS) l2.id === "album" && !p.logros.includes(l2.id) && l2.ok(p) && (p.logros.push(l2.id), p.monedas += l2.monedas, c.manda({ t: "aviso", m: `Logro: ${l2.nombre}, +${l2.monedas} monedas` }));
+        return await guardaPerfil(p), mandaPerfil(c, { carta: k2.id });
+      }
+      case "mazo": {
+        if (!barajaValida(p.cartas, m.l)) return c.manda({ t: "aviso", m: "Tu baraja necesita 12 cartas distintas de las que ya tienes" });
+        p.mazo = [...m.l], await guardaPerfil(p), mandaPerfil(c, { mazo: !0 }), refresca(c);
+        return;
       }
       case "equipar": {
         let i = CATALOGO.get(m.id);

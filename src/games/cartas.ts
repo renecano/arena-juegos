@@ -5,7 +5,7 @@ import { crearMuneco, type Muneco } from '../three/muneco'
 import { modeloDe } from '../three/aspectos'
 import { canvasTex, loadGlb } from '../three/kit'
 import { PILOTOS } from '../../shared/catalog'
-import { BARAJAS, CARTA, TURNOS, VIDA, dura, type Carta, type Efecto, type Ev, type Fig, type Golpes, type Jugada } from '../../shared/cartas'
+import { BARAJAS, PROPIA, CARTA, TURNOS, VIDA, dura, type Carta, type Efecto, type Ev, type Fig, type Golpes, type Jugada } from '../../shared/cartas'
 import { AL, AN, corazonPath, espadaPath, nombreDe, pintaCarta, pintaDorso } from './cartas-arte'
 import { avatar, confeti, h, ico, reloj } from '../ui'
 import { ruido, sfx, tono } from '../sfx'
@@ -258,8 +258,8 @@ export const montar: Montar = async e => {
   }
   const pintaElige = () => {
     if (v.fase !== 'elige') { elige.hidden = true; return } elige.hidden = false; const mia = v.bar[yo]
-    if (!juego || mia) { elige.replaceChildren(h('div', { class: 'cv-esp' }, h('h2', {}, mia ? BARAJAS.find(b => b.id === mia)!.nombre : 'Baraja Viva'), h('p', {}, 'Esperando a que elijan baraja'))); return }
-    elige.replaceChildren(h('h2', {}, 'Elige tu baraja'), h('p', {}, 'Doce cartas. Pones la tarjeta en la mesa, el personaje sale de ella y pelea por ti. Gana quien deje sin vida al corazón rival.'), h('div', { class: 'cv-bars' }, BARAJAS.map(b => { const top = [...b.cartas].sort((x, y) => CARTA.get(y)!.c - CARTA.get(x)!.c).slice(0, 3); return h('button', { class: 'cv-bar', style: `--k:${b.color}`, onclick: () => { sfx.bien(); e.envia({ k: 'baraja', b: b.id }) } }, h('span', { class: 'cv-aba' }, top.map((id, i) => { const c = h('canvas', { width: '256', height: '358', style: `--i:${[0, -1, 1][i]};z-index:${3 - i}` }); dibujo(id).then(d => { const g = c.getContext('2d')!; g.imageSmoothingQuality = 'high'; g.drawImage(d, 0, 0, 256, 358) }); return c })), h('b', {}, b.nombre), h('small', {}, b.desc)) })))
+    if (!juego || mia) { elige.replaceChildren(h('div', { class: 'cv-esp' }, h('h2', {}, mia ? BARAJAS.find(b => b.id === mia)?.nombre ?? 'Tu baraja' : 'Baraja Viva'), h('p', {}, 'Esperando a que elijan baraja'))); return }
+    elige.replaceChildren(h('h2', {}, 'Elige tu baraja'), h('p', {}, 'Doce cartas. Pones la tarjeta en la mesa, el personaje sale de ella y pelea por ti. Gana quien deje sin vida al corazón rival.'), h('div', { class: 'cv-bars' + (v.mia ? ' cinco' : '') }, [...(v.mia ? [{ id: PROPIA, nombre: 'Tu baraja', desc: 'La que armaste tú.', color: '#ff7fb0', cartas: v.mia as string[] }] : []), ...BARAJAS].map(b => { const top = [...b.cartas].sort((x, y) => CARTA.get(y)!.c - CARTA.get(x)!.c).slice(0, 3); return h('button', { class: 'cv-bar', style: `--k:${b.color}`, onclick: () => { sfx.bien(); e.envia({ k: 'baraja', b: b.id }) } }, h('span', { class: 'cv-aba' }, top.map((id, i) => { const c = h('canvas', { width: '256', height: '358', style: `--i:${[0, -1, 1][i]};z-index:${3 - i}` }); dibujo(id).then(d => { const g = c.getContext('2d')!; g.imageSmoothingQuality = 'high'; g.drawImage(d, 0, 0, 256, 358) }); return c })), h('b', {}, b.nombre), h('small', {}, b.desc)) })))
   }
   const aplica = (n: any) => {
     const nuevo = n.t !== ultT; v = n; yo = Math.max(0, n.pid.indexOf(e.yo)); juego = n.pid.includes(e.yo); hasta = performance.now() + n.resta; ultT = n.t; listo = !!n.ok[yo] || n.fase !== 'turno'
