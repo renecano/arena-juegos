@@ -17721,6 +17721,9 @@ var RARA = 350;
 
 // shared/metas.ts
 var PAGA_META = [20, 40, 80], l = (nivel, ...x) => x.map(([txt, k, n2, multi]) => ({ id: k + n2, nivel, txt, k, n: n2, multi })), METAS_DE = {
+  tropezon: [...l(0, ["Junta 2 estrellas", "est", 2], ["Llega a una meta", "lle", 1], ["Tumba a un rival", "emp", 1, !0]), ...l(1, ["Tumba a 4 rivales", "emp", 4, !0], ["Junta 4 estrellas", "est", 4], ["Queda entre los 3 mejores de una ronda", "pod", 1, !0]), ...l(2, ["Gana una ronda", "gan", 1, !0], ["Llega a una meta sin caerte", "lim", 1], ["Aguanta 45 segundos en las losetas", "los", 45])],
+  golf: [...l(0, ["Mete la bola en 2 hoyos", "met", 2], ["Junta 2 estrellas", "est", 2], ["Haz un par o mejor", "par", 1]), ...l(1, ["Haz par o mejor en 3 hoyos", "par", 3], ["Junta 5 estrellas", "est", 5], ["Mete la bola antes que nadie", "pri", 1, !0]), ...l(2, ["Termina un hoyo bajo par", "baj", 1], ["Haz un hoyo en uno", "uno", 1], ["Junta 8 estrellas", "est", 8])],
+  garabato: [...l(0, ["Adivina un dibujo", "bien", 1], ["Haz que adivinen tu dibujo", "dib", 1, !0], ["Adivina en menos de 20 segundos", "rap", 1]), ...l(1, ["Adivina 3 dibujos", "bien", 3], ["Adivina antes que nadie", "pri", 1, !0], ["Adivina sin ver ninguna letra", "cie", 1]), ...l(2, ["Adivina 5 dibujos", "bien", 5], ["Adivina 3 sin ver ninguna letra", "cie", 3], ["Adivina 2 veces antes que nadie", "pri", 2, !0])],
   ajedrez: [...l(0, ["Captura 3 piezas", "cap", 3], ["Enr\xF3cate", "enr", 1], ["Da un jaque", "jaq", 1]), ...l(1, ["Captura 7 piezas", "cap", 7], ["Da 4 jaques", "jaq", 4], ["Captura una torre", "cap_r", 1]), ...l(2, ["Captura a la dama rival", "cap_q", 1], ["Corona un pe\xF3n", "cor", 1], ["Da jaque mate", "mate", 1])],
   carreras: [...l(0, ["Gana 3 turbos derrapando", "der", 3], ["Usa tu poder 2 veces", "pod", 2], ["Rebasa 3 veces", "reb", 3, !0]), ...l(1, ["Gana 8 turbos derrapando", "der", 8], ["Usa tu poder 4 veces", "pod", 4], ["Termina en el podio", "top3", 1, !0]), ...l(2, ["Gana la carrera", "top1", 1, !0], ["Gana 15 turbos derrapando", "der", 15], ["Rebasa 10 veces", "reb", 10, !0])],
   cultura: [...l(0, ["Acierta 4 preguntas", "bien", 4], ["Acierta una en menos de 4 segundos", "rap", 1], ["Acierta con tu x2", "dob", 1]), ...l(1, ["Haz una racha de 3", "rac", 3], ["Acierta 6 preguntas", "bien", 6], ["Acierta 3 en menos de 4 segundos", "rap", 3]), ...l(2, ["Haz una racha de 5", "rac", 5], ["Acierta 2 dif\xEDciles", "dif", 2], ["Acierta 8 preguntas", "bien", 8])],
@@ -19904,11 +19907,11 @@ var PUNTOS = [100, 80, 66, 55, 46, 38, 31, 25, 20, 15, 11, 8], cache = /* @__PUR
     !sup && !u.fin && (g2 = Math.round(g2 * 0.4));
     let est = 0;
     for (let k = 0; k < 3; k++) u.est & 1 << k && est++;
-    return g2 = (g2 + (u.fuera ? 0 : est * 10)) * doble, s.pts[pid] += g2, { pid, lugar: i + 1, g: g2, t: sup ? u.muerto : u.fin, est };
+    return g2 = (g2 + (u.fuera ? 0 : est * 10)) * doble, s.pts[pid] += g2, !u.fuera && (sup || u.fin) && (sup && c.suma(pid, "los", Math.floor((u.muerto || now - s.t0) / 1e3), !0), lugar < 3 && c.suma(pid, "pod"), lugar || c.suma(pid, "gan")), { pid, lugar: i + 1, g: g2, t: sup ? u.muerto : u.fin, est };
   }), s.fase = "tabla", s.hasta = now + 6500, c.todos({ k: "tabla", tabla: s.tabla, pts: s.pts, doble: doble > 1, resta: 6500, ultima: s.r === s.rondas.length - 1 });
 }, llega = (c, pid, now) => {
   let s = c.s, u = s.u[pid];
-  u.fin = now - s.t0;
+  u.fin = now - s.t0, c.suma(pid, "lle"), u.e[6] || c.suma(pid, "lim");
   let n2 = Object.values(s.u).filter((x) => x.fin).length;
   c.todos({ k: "meta", pid, t: u.fin, pos: n2 }), n2 === 1 && (s.hasta = Math.min(s.hasta, now + 3e4), c.todos({ k: "resta", ms: s.hasta - now })), revisa(c, now);
 }, muere2 = (c, pid, now) => {
@@ -19939,10 +19942,11 @@ var PUNTOS = [100, 80, 66, 55, 46, 38, 31, 25, 20, 15, 11, 8], cache = /* @__PUR
       if (m.k === "meta" && p.tipo === "carrera" && u.e[2] > p.meta - 3 && now - s.t0 > p.meta / 12 * 1e3) llega(c, pid, now);
       else if (m.k === "muere" && p.tipo === "losetas") muere2(c, pid, now);
       else if (m.k === "est" && p.est[m.i] && !(u.est & 1 << m.i) && Math.hypot(u.e[0] - p.est[m.i][0], u.e[2] - p.est[m.i][2]) < 7)
-        u.est |= 1 << m.i, c.todos({ k: "est", pid, i: m.i });
+        u.est |= 1 << m.i, c.suma(pid, "est"), c.todos({ k: "est", pid, i: m.i });
       else if (m.k === "empuja") {
         let v = s.u[m.a];
         if (!v || listo(v) || Math.hypot(v.e[0] - u.e[0], v.e[2] - u.e[2]) > 4) return;
+        (!v.c || v.c.inmune <= 0) && c.suma(pid, "emp");
         let a = u.e[3], x = Math.sin(a), z = Math.cos(a);
         v.c ? v.c.inmune <= 0 && Object.assign(v.c, { vx: x * 8, vz: z * 8, vy: 5, tumbo: 0.7, inmune: 1.2, piso: !1 }) : c.a(m.a, { k: "empujon", de: pid, x, z }), c.todos({ k: "golpe", pid: m.a, de: pid });
       }
@@ -20119,6 +20123,7 @@ var TOPE = 8, L2 = HOYOS.map((h) => armar(h.sol)), arranca2 = (c, now, espera) =
   s.tabla = c.jug.map((j) => {
     let b = s.b[j.pid], est = 0;
     for (let k = 0; k < 3; k++) b.est & 1 << k && est++;
+    est && c.suma(j.pid, "est", est), b.dentro && (c.suma(j.pid, "met"), b.n <= H2.par && c.suma(j.pid, "par"), b.n < H2.par && c.suma(j.pid, "baj"), b.n === 1 && c.suma(j.pid, "uno"), b.extra && c.suma(j.pid, "pri"));
     let g2 = b.fuera ? 0 : puntos(H2.par, b.n, b.dentro) + est * 15 + b.extra, n2 = b.dentro ? b.n : TOPE;
     return s.pts[j.pid] += g2, s.total[j.pid] += n2, s.tarjeta[j.pid].push(b.dentro ? b.n : 0), { pid: j.pid, g: g2, n: b.dentro ? b.n : 0, est, extra: b.extra };
   }).sort((a, b) => b.g - a.g), s.fase = "tabla", s.hasta = now + 6e3, c.todos({ k: "tabla", tabla: s.tabla, pts: s.pts, total: s.total, tarjeta: s.tarjeta, resta: 6e3, ultima: s.h === s.hoyos.length - 1 });
@@ -20287,7 +20292,7 @@ var CASA = "casa", LETRA = /[a-zñáéíóúü]/i, COLORES = ["#1d1b26", "#2456d
   if (!t) return;
   if (l2.some((x) => x === t || x.replace(/ /g, "") === t.replace(/ /g, "") || x.length > 4 && (x + "s" === t || x + "es" === t || x === t + "s"))) {
     let g2 = Math.round((100 + 300 * Math.max(0, s.hasta - now) / s.dur) / 10) * 10 + (s.aciertos ? 0 : 50);
-    s.aciertos++, s.ya[pid] = g2, s.pts[pid] += g2, c.todos({ k: "bien", pid, g: g2, pts: s.pts, ya: s.ya }), c.a(pid, { k: "palabra", p: s.pal.n }), c.jug.every((j) => j.pid === quien(s) || s.ya[j.pid] !== void 0 || !j.bot && !j.ok) && (s.hasta = Math.min(s.hasta, now + 900), c.todos({ k: "resta", ms: s.hasta - now }));
+    s.aciertos || (c.suma(pid, "pri"), s.casa || c.suma(quien(s), "dib")), c.suma(pid, "bien"), s.dur - (s.hasta - now) < 2e4 && c.suma(pid, "rap"), s.ve.length || c.suma(pid, "cie"), s.aciertos++, s.ya[pid] = g2, s.pts[pid] += g2, c.todos({ k: "bien", pid, g: g2, pts: s.pts, ya: s.ya }), c.a(pid, { k: "palabra", p: s.pal.n }), c.jug.every((j) => j.pid === quien(s) || s.ya[j.pid] !== void 0 || !j.bot && !j.ok) && (s.hasta = Math.min(s.hasta, now + 900), c.todos({ k: "resta", ms: s.hasta - now }));
     return;
   }
   let cerca2 = l2.some((x) => x.length > 3 && lejos(x, t) <= (x.length > 7 ? 2 : 1));

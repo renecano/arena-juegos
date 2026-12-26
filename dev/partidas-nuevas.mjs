@@ -8,7 +8,7 @@ const cli = nom => new Promise(r => { const w = new WebSocket(process.env.U || '
 const hasta = (f, ms) => new Promise(r => { const t = Date.now(), i = setInterval(() => { if (f() || Date.now() - t > ms) { clearInterval(i); r(!!f()) } }, 50) })
 const entra = async (nom, cod) => { for (let i = 0; i < 14; i++) { const c = await cli(nom); c.e({ t: 'unir', cod }); await hasta(() => c.h.sala || c.h.nosala, 4000); if (c.h.sala) return c; c.w.close() } }
 const sala = async (juego, op, bots) => { const a = await cli('Uno'); a.e({ t: 'crear', juego, op }); await hasta(() => a.h.sala, 5000); const cod = a.h.sala.s.cod, b = await entra('Dos', cod); for (let i = 0; i < bots; i++) a.e({ t: 'bot', nivel: 3 }); await hasta(() => a.h.sala.s.jug.length >= 2 + bots, 3000); return { a, b, cod } }
-const fin = (n, a) => ok(n, !!a.premio, JSON.stringify(a.h.sala.s.res?.map(x => [x.nombre, x.pos, x.pts, x.gano])))
+const fin = (n, a) => { console.log('  metas', JSON.stringify(a.h.metas ?? a.h.meta ?? Object.keys(a.h)), JSON.stringify(a.premio?.metas ?? a.premio)?.slice(0, 300)); ok(n, !!a.premio, JSON.stringify(a.h.sala.s.res?.map(x => [x.nombre, x.pos, x.pts, x.gano]))) }
 
 const golf = async () => {
   const { a, b, cod } = await sala('golf', { n: 3 }, 1), L = HOYOS.map(h => armar(h.sol)); let tiros = 0

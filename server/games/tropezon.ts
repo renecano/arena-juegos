@@ -23,12 +23,12 @@ const cierra = (c: Ctx<S>, now: number) => {
   const l = c.jug.map(j => j.pid).sort((a, b) => vale(b) - vale(a)); s.tabla = l.map((pid, i) => {
     const u = s.u[pid], lugar = l.findIndex(q => vale(q) === vale(pid)); let g = u.fuera ? 0 : c.jug.length === 1 && sup ? Math.min(100, Math.round((u.muerto || p.limite * 1000) / 500)) : PUNTOS[lugar] ?? 5; if (!sup && !u.fin) g = Math.round(g * .4)
     let est = 0; for (let k = 0; k < 3; k++) if (u.est & 1 << k) est++
-    g = (g + (u.fuera ? 0 : est * 10)) * doble; s.pts[pid] += g; return { pid, lugar: i + 1, g, t: sup ? u.muerto : u.fin, est }
+    g = (g + (u.fuera ? 0 : est * 10)) * doble; s.pts[pid] += g; if (!u.fuera && (sup || u.fin)) { if (sup) c.suma(pid, 'los', Math.floor((u.muerto || now - s.t0) / 1000), true); if (lugar < 3) c.suma(pid, 'pod'); if (!lugar) c.suma(pid, 'gan') } return { pid, lugar: i + 1, g, t: sup ? u.muerto : u.fin, est }
   })
   s.fase = 'tabla'; s.hasta = now + 6500; c.todos({ k: 'tabla', tabla: s.tabla, pts: s.pts, doble: doble > 1, resta: 6500, ultima: s.r === s.rondas.length - 1 })
 }
 const llega = (c: Ctx<S>, pid: string, now: number) => {
-  const s = c.s, u = s.u[pid]; u.fin = now - s.t0; const n = Object.values(s.u).filter(x => x.fin).length
+  const s = c.s, u = s.u[pid]; u.fin = now - s.t0; c.suma(pid, 'lle'); if (!u.e[6]) c.suma(pid, 'lim'); const n = Object.values(s.u).filter(x => x.fin).length
   c.todos({ k: 'meta', pid, t: u.fin, pos: n }); if (n === 1) { s.hasta = Math.min(s.hasta, now + 30e3); c.todos({ k: 'resta', ms: s.hasta - now }) } revisa(c, now)
 }
 const muere = (c: Ctx<S>, pid: string, now: number) => { const s = c.s, u = s.u[pid]; if (listo(u)) return; u.muerto = Math.max(1, now - s.t0); c.todos({ k: 'muere', pid, quedan: c.jug.filter(j => !listo(s.u[j.pid])).length }); revisa(c, now) }
@@ -52,8 +52,8 @@ export const tropezon: Juego<S> = {
     } else if (listo(u) || now < s.t0) return
     else if (m.k === 'meta' && p.tipo === 'carrera' && u.e[2] > p.meta - 3 && now - s.t0 > p.meta / 12 * 1000) llega(c, pid, now)
     else if (m.k === 'muere' && p.tipo === 'losetas') muere(c, pid, now)
-    else if (m.k === 'est' && p.est[m.i] && !(u.est & 1 << m.i) && Math.hypot(u.e[0] - p.est[m.i][0], u.e[2] - p.est[m.i][2]) < 7) { u.est |= 1 << m.i; c.todos({ k: 'est', pid, i: m.i }) }
-    else if (m.k === 'empuja') { const v = s.u[m.a]; if (!v || listo(v) || Math.hypot(v.e[0] - u.e[0], v.e[2] - u.e[2]) > 4) return; const a = u.e[3], x = Math.sin(a), z = Math.cos(a); if (v.c) { if (v.c.inmune <= 0) Object.assign(v.c, { vx: x * 8, vz: z * 8, vy: 5, tumbo: .7, inmune: 1.2, piso: false }) } else c.a(m.a, { k: 'empujon', de: pid, x, z }); c.todos({ k: 'golpe', pid: m.a, de: pid }) }
+    else if (m.k === 'est' && p.est[m.i] && !(u.est & 1 << m.i) && Math.hypot(u.e[0] - p.est[m.i][0], u.e[2] - p.est[m.i][2]) < 7) { u.est |= 1 << m.i; c.suma(pid, 'est'); c.todos({ k: 'est', pid, i: m.i }) }
+    else if (m.k === 'empuja') { const v = s.u[m.a]; if (!v || listo(v) || Math.hypot(v.e[0] - u.e[0], v.e[2] - u.e[2]) > 4) return; if (!v.c || v.c.inmune <= 0) c.suma(pid, 'emp'); const a = u.e[3], x = Math.sin(a), z = Math.cos(a); if (v.c) { if (v.c.inmune <= 0) Object.assign(v.c, { vx: x * 8, vz: z * 8, vy: 5, tumbo: .7, inmune: 1.2, piso: false }) } else c.a(m.a, { k: 'empujon', de: pid, x, z }); c.todos({ k: 'golpe', pid: m.a, de: pid }) }
   },
   tick(c, now) {
     const s = c.s; if (s.fase === 'fin') return

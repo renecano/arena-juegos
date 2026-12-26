@@ -38,7 +38,7 @@ const dice = (c: Ctx<S>, pid: string, txt: string, now: number) => {
   const s = c.s; if (s.fase !== 'dibuja' || !s.pal || pid === quien(s) || s.ya[pid] !== undefined || !c.jug.some(j => j.pid === pid)) return
   const t = sinArt(llano(txt)), l = [s.pal.n, ...s.pal.a].map(llano); if (!t) return
   if (l.some(x => x === t || x.replace(/ /g, '') === t.replace(/ /g, '') || (x.length > 4 && (x + 's' === t || x + 'es' === t || x === t + 's')))) {
-    const g = Math.round((100 + 300 * Math.max(0, s.hasta - now) / s.dur) / 10) * 10 + (s.aciertos ? 0 : 50); s.aciertos++; s.ya[pid] = g; s.pts[pid] += g; c.todos({ k: 'bien', pid, g, pts: s.pts, ya: s.ya }); c.a(pid, { k: 'palabra', p: s.pal.n })
+    const g = Math.round((100 + 300 * Math.max(0, s.hasta - now) / s.dur) / 10) * 10 + (s.aciertos ? 0 : 50); if (!s.aciertos) { c.suma(pid, 'pri'); if (!s.casa) c.suma(quien(s), 'dib') } c.suma(pid, 'bien'); if (s.dur - (s.hasta - now) < 20e3) c.suma(pid, 'rap'); if (!s.ve.length) c.suma(pid, 'cie'); s.aciertos++; s.ya[pid] = g; s.pts[pid] += g; c.todos({ k: 'bien', pid, g, pts: s.pts, ya: s.ya }); c.a(pid, { k: 'palabra', p: s.pal.n })
     if (c.jug.every(j => j.pid === quien(s) || s.ya[j.pid] !== undefined || (!j.bot && !j.ok))) { s.hasta = Math.min(s.hasta, now + 900); c.todos({ k: 'resta', ms: s.hasta - now }) } return
   }
   const cerca = l.some(x => x.length > 3 && lejos(x, t) <= (x.length > 7 ? 2 : 1)); s.dichas.push(t); c.todos({ k: 'dijo', pid, t: txt, ...(cerca ? { cerca: true } : {}) })

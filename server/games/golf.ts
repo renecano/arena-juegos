@@ -25,7 +25,7 @@ const revisa = (c: Ctx<S>, now: number) => {
 export const puntos = (par: number, n: number, dentro: boolean) => !dentro ? 0 : n === 1 ? 150 : Math.max(10, 60 + (par - n) * 20)
 const cierra = (c: Ctx<S>, now: number) => {
   const s = c.s, H = HOYOS[s.hoyos[s.h]]
-  s.tabla = c.jug.map(j => { const b = s.b[j.pid]; let est = 0; for (let k = 0; k < 3; k++) if (b.est & 1 << k) est++; const g = b.fuera ? 0 : puntos(H.par, b.n, b.dentro) + est * 15 + b.extra, n = b.dentro ? b.n : TOPE; s.pts[j.pid] += g; s.total[j.pid] += n; s.tarjeta[j.pid].push(b.dentro ? b.n : 0); return { pid: j.pid, g, n: b.dentro ? b.n : 0, est, extra: b.extra } }).sort((a, b) => b.g - a.g)
+  s.tabla = c.jug.map(j => { const b = s.b[j.pid]; let est = 0; for (let k = 0; k < 3; k++) if (b.est & 1 << k) est++; if (est) c.suma(j.pid, 'est', est); if (b.dentro) { c.suma(j.pid, 'met'); if (b.n <= H.par) c.suma(j.pid, 'par'); if (b.n < H.par) c.suma(j.pid, 'baj'); if (b.n === 1) c.suma(j.pid, 'uno'); if (b.extra) c.suma(j.pid, 'pri') } const g = b.fuera ? 0 : puntos(H.par, b.n, b.dentro) + est * 15 + b.extra, n = b.dentro ? b.n : TOPE; s.pts[j.pid] += g; s.total[j.pid] += n; s.tarjeta[j.pid].push(b.dentro ? b.n : 0); return { pid: j.pid, g, n: b.dentro ? b.n : 0, est, extra: b.extra } }).sort((a, b) => b.g - a.g)
   s.fase = 'tabla'; s.hasta = now + 6000; c.todos({ k: 'tabla', tabla: s.tabla, pts: s.pts, total: s.total, tarjeta: s.tarjeta, resta: 6000, ultima: s.h === s.hoyos.length - 1 })
 }
 export const golf: Juego<S> = {
