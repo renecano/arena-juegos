@@ -9,7 +9,7 @@ import './bomba.css'
 const ABC = 'abcdefghijlmnopqrstuvz', limpia = (s: string) => s.toLowerCase().replace(/ñ/g, '\u0001').normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/\u0001/g, 'ñ').replace(/[^a-zñ]/g, '')
 const POR: Record<string, string> = { sil: 'No lleva la sílaba', usada: 'Esa ya salió', no: 'No está en el diccionario' }
 export const montar: Montar = async e => {
-  const E = crearEscena(e.el, { fov: 34, brillo: [.2, .5, 1], trazo: { radio: 1, vivo: 1.03 } }), { s, cam } = E; let vivo = true, v: any = null, fin = 0, boom = 0, txt = '', ult = 0
+  const E = crearEscena(e.el, { fov: 34, calma: true, brillo: [.2, .5, 1], trazo: { radio: 1, vivo: 1.03 } }), { s, cam } = E; let vivo = true, v: any = null, fin = 0, boom = 0, txt = '', ult = 0
   s.background = new T.Color(0x3a1450); const tela = await new T.TextureLoader().loadAsync('/arte/fondo_feria.webp'); tela.colorSpace = T.SRGBColorSpace; tela.generateMipmaps = true; const fondo = new T.Mesh(new T.PlaneGeometry(44, 23.2), new T.MeshBasicMaterial({ map: tela, toneMapped: false })); fondo.position.set(0, .6, -14); s.add(fondo);
   // El fondo se ajusta a la pantalla para que siempre se vean la rueda, las carpas y los faroles.
   const encuadra = () => { const d = cam.position.z + 14, alto = 2 * d * Math.tan(cam.fov * Math.PI / 360), k = Math.max(alto * 1.09 / 23.2, (alto * cam.aspect + 2.4) / 44); fondo.scale.setScalar(k); fondo.position.y = 2.1 - 2 * d / cam.position.z - alto / 2 - .75 + 11.6 * k }; s.environment = await loadEnv('sunset'); s.environmentIntensity = .7

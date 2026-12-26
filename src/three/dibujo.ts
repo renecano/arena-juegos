@@ -25,6 +25,8 @@ const VS = 'varying vec2 v;void main(){v=uv;gl_Position=vec4(position.xy,0.,1.);
 export class PaseDibujo extends Pass {
   rt: T.WebGLRenderTarget
   mat: T.ShaderMaterial
+  /** Sombra de contacto encendida. */
+  sombra = true
   private ao: T.WebGLRenderTarget
   private mao: T.ShaderMaterial
   private fsq: FullScreenQuad
@@ -52,8 +54,8 @@ export class PaseDibujo extends Pass {
       uniforms: { c: { value: this.rt.texture }, d: { value: d }, a: { value: this.ao.texture }, px: { value: new T.Vector2() }, cl, u: { value: new T.Vector2(o.fuerza ?? .85, o.vivo ?? 1.16) } }, vertexShader: VS,
       fragmentShader: `uniform sampler2D c,d,a;uniform vec2 px,cl,u;varying vec2 v;
       void main(){vec4 k=texture2D(c,v);float l=1./(1./cl.x-texture2D(d,v).r*(1./cl.x-1./cl.y)),s=0.,w=0.;
-        for(int i=0;i<4;i++){vec2 q=texture2D(a,v+px*(vec2(i&1,i>>1)*2.-1.)).rg;float e=1./(.02+abs(q.g-l)/l*8.);s+=q.r*e;w+=e;}
-        float o=mix(1.,s/w,u.x*clamp(k.a,0.,1.));
+        if(u.x>0.)for(int i=0;i<16;i++){vec2 q=texture2D(a,v+px*(vec2(i&3,i>>2)-1.5)).rg;float e=1./(.02+abs(q.g-l)/l*8.);s+=q.r*e;w+=e;}
+        float o=u.x>0.?mix(1.,s/w,u.x*clamp(k.a,0.,1.)):1.;
         vec3 h=max(k.rgb,0.);float g=dot(h,vec3(.2126,.7152,.0722));h=max(mix(vec3(g),h,u.y),0.);
         h*=mix(vec3(o),vec3(1.),(1.-o)*vec3(.26,.1,.16));
         gl_FragColor=vec4(h,1.);
@@ -66,7 +68,8 @@ export class PaseDibujo extends Pass {
   setSize(w: number, h: number) { this.rt.setSize(w, h); const a = Math.max(1, w >> 1), b = Math.max(1, h >> 1); this.ao.setSize(a, b); this.mao.uniforms.tam.value.set(a, b); this.mat.uniforms.px.value.set(1 / a, 1 / b) }
   render(r: T.WebGLRenderer, salida: T.WebGLRenderTarget | null) {
     const p = this.cam.projectionMatrix.elements; this.mat.uniforms.cl.value.set(this.cam.near, this.cam.far); this.mao.uniforms.pr.value.set(p[0], p[5])
-    r.setRenderTarget(this.rt); r.clear(); r.render(this.s, this.cam); this.fsq.material = this.mao; r.setRenderTarget(this.ao); this.fsq.render(r); this.fsq.material = this.mat; r.setRenderTarget(salida); this.fsq.render(r)
+    const f = this.mat.uniforms.u.value; if (!this.sombra) f.x = 0
+    r.setRenderTarget(this.rt); r.clear(); r.render(this.s, this.cam); if (f.x > 0) { this.fsq.material = this.mao; r.setRenderTarget(this.ao); this.fsq.render(r) } this.fsq.material = this.mat; r.setRenderTarget(salida); this.fsq.render(r)
   }
   dispose() { this.rt.depthTexture?.dispose(); this.rt.dispose(); this.ao.dispose(); this.mat.dispose(); this.mao.dispose(); this.fsq.dispose() }
 }

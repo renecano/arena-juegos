@@ -1,6 +1,7 @@
 import * as T from 'three'
 import * as BGU from 'three/addons/utils/BufferGeometryUtils.js'
 import { loadGlb, normalTex, canvasTex, makeNoise } from './kit'
+import { estudio } from './acabado'
 import type { Ejercito } from '../../shared/catalog'
 
 export type Tipo = 'p' | 'r' | 'n' | 'b' | 'q' | 'k'
@@ -68,27 +69,28 @@ const texturas = () => {
 class Taller {
   partes: Record<Mat, T.BufferGeometry[]> = { metal: [], tela: [], malla: [], piel: [], pelo: [], brillo: [] }
   constructor(public b: Base) {}
-  private fin(g: T.BufferGeometry, mat: Mat, color: T.ColorRepresentation, sway?: (v: T.Vector3) => number) {
+  /** `capa`: metros que la pieza se acerca a la cámara al medir profundidad, para que la prenda de encima nunca salga rota por la de abajo. */
+  private fin(g: T.BufferGeometry, mat: Mat, color: T.ColorRepresentation, sway?: (v: T.Vector3) => number, capa = 0) {
     const n = g.attributes.position.count, c = new T.Color(color), C = new Float32Array(n * 3), S = new Float32Array(n), v = new T.Vector3()
     for (let i = 0; i < n; i++) { C.set([c.r, c.g, c.b], i * 3); if (sway) S[i] = sway(v.fromBufferAttribute(g.attributes.position as T.BufferAttribute, i)) }
-    g.setAttribute('color', new T.BufferAttribute(C, 3)); g.setAttribute('sway', new T.BufferAttribute(S, 1))
+    g.setAttribute('color', new T.BufferAttribute(C, 3)); g.setAttribute('sway', new T.BufferAttribute(S, 1)); g.setAttribute('capa', new T.BufferAttribute(new Float32Array(n).fill(capa), 1))
     if (!g.attributes.uv) g.setAttribute('uv', new T.BufferAttribute(new Float32Array(n * 2), 2))
-    for (const k of Object.keys(g.attributes)) if (!['position', 'normal', 'uv', 'color', 'sway', 'skinIndex', 'skinWeight'].includes(k)) g.deleteAttribute(k)
+    for (const k of Object.keys(g.attributes)) if (!['position', 'normal', 'uv', 'color', 'sway', 'capa', 'skinIndex', 'skinWeight'].includes(k)) g.deleteAttribute(k)
     if (!g.index) g.setIndex([...Array(n).keys()])
     this.partes[mat].push(g)
   }
   /** Pieza rígida pegada a un hueso, o con pesos propios. */
-  add(g: T.BufferGeometry, hueso: string | ((v: T.Vector3) => [string, number][]), mat: Mat, color: T.ColorRepresentation, sway?: (v: T.Vector3) => number) {
+  add(g: T.BufferGeometry, hueso: string | ((v: T.Vector3) => [string, number][]), mat: Mat, color: T.ColorRepresentation, sway?: (v: T.Vector3) => number, capa = 0) {
     const n = g.attributes.position.count, si = new Uint16Array(n * 4), sw = new Float32Array(n * 4), v = new T.Vector3()
     for (let i = 0; i < n; i++) {
       const w: [string, number][] = typeof hueso === 'string' ? [[hueso, 1]] : hueso(v.fromBufferAttribute(g.attributes.position as T.BufferAttribute, i))
       w.forEach(([b, p], k) => { si[i * 4 + k] = this.b.idx.get(b) ?? 0; sw[i * 4 + k] = p })
     }
     g.setAttribute('skinIndex', new T.BufferAttribute(si, 4)); g.setAttribute('skinWeight', new T.BufferAttribute(sw, 4))
-    this.fin(g, mat, color, sway); return this
+    this.fin(g, mat, color, sway, capa); return this
   }
   /** Extrae del cuerpo los triángulos que cumplen el filtro y los infla: armadura que se ajusta al cuerpo. */
-  cuerpo(filtro: (h: string, v: T.Vector3) => boolean, inflar: number, mat: Mat, color: T.ColorRepresentation, src = this.b.body) {
+  cuerpo(filtro: (h: string, v: T.Vector3) => boolean, inflar: number, mat: Mat, color: T.ColorRepresentation, src = this.b.body, capa = 0) {
     const P = src.attributes.position, I = src.index!, W = src.attributes.skinWeight, SI = src.attributes.skinIndex, v = new T.Vector3(), ok = new Uint8Array(P.count)
     for (let i = 0; i < P.count; i++) {
       let m = 0; for (let k = 1; k < 4; k++) if (W.getComponent(i, k) > W.getComponent(i, m)) m = k
@@ -107,11 +109,11 @@ class Taller {
       for (const [o, d] of map) for (let c = 0; c < s; c++) out[d * s + c] = A.getComponent(o, c) + (k === 'position' ? src.attributes.normal.getComponent(o, c) * inflar : 0)
       g.setAttribute(k, new T.BufferAttribute(out, s))
     }
-    g.setIndex(ix); this.fin(g, mat, color); return this
+    g.setIndex(ix); this.fin(g, mat, color, undefined, capa); return this
   }
   pegar(g: T.BufferGeometry, mat: Mat, color: T.ColorRepresentation) { this.fin(g.clone(), mat, color); return this }
   geometria() {
-    const usados = MATS.filter(m => this.partes[m].length), gs = usados.map(m => BGU.mergeGeometries(this.partes[m].map(g => { const o = new T.BufferGeometry(); for (const k of ['position', 'normal', 'uv', 'color', 'sway', 'skinIndex', 'skinWeight']) o.setAttribute(k, g.attributes[k]); o.setIndex(g.index); return o }))!)
+    const usados = MATS.filter(m => this.partes[m].length), gs = usados.map(m => BGU.mergeGeometries(this.partes[m].map(g => { const o = new T.BufferGeometry(); for (const k of ['position', 'normal', 'uv', 'color', 'sway', 'capa', 'skinIndex', 'skinWeight']) o.setAttribute(k, g.attributes[k]); o.setIndex(g.index); return o }))!)
     const g = BGU.mergeGeometries(gs, true)!; g.computeBoundingSphere(); return { g, usados }
   }
 }
@@ -162,6 +164,7 @@ const construir = async (tipo: Tipo, E: Ejercito) => {
     t.cuerpo((h, v) => pant(h) && v.y < .5 && v.y > .1, .014, 'metal', S)
     for (const s of l2) t.add(geo.esfera(.068, .11 * sg(s), .53, .012, 1, 1.1, 1, 0, Math.PI), h => [[`calf_${s}`, .5], [`thigh_${s}`, .5]] as [string, number][], 'metal', S)
   }
+  let vuelos = 0
   const falda = (y0: number, y1: number, r0: number, r1: number, mat: Mat, col: T.ColorRepresentation, seg = 32, onda = .02, abre = 0) => {
     const g = new T.CylinderGeometry(r0, r1, y0 - y1, seg, 7, true, abre / 2, Math.PI * 2 - abre).scale(1, 1, .82).translate(0, (y0 + y1) / 2, -.03), P = g.attributes.position
     for (let i = 0; i < P.count; i++) { const a = Math.atan2(P.getX(i), P.getZ(i)), f = (y0 - P.getY(i)) / (y0 - y1), k = 1 + Math.sin(a * 11) * onda * f * 2; P.setX(i, P.getX(i) * k); P.setZ(i, P.getZ(i) * k) }
@@ -169,7 +172,7 @@ const construir = async (tipo: Tipo, E: Ejercito) => {
     t.add(g, v => {
       const f = T.MathUtils.clamp((y0 - v.y) / .55, 0, 1) * .78, k = T.MathUtils.smoothstep(v.x, -.14, .14)
       return [['pelvis', 1 - f], ['thigh_l', f * k], ['thigh_r', f * (1 - k)]]
-    }, mat, col, v => Math.max(0, (y0 - v.y)) * .25)
+    }, mat, col, v => Math.max(0, (y0 - v.y)) * .25, .035 + .02 * vuelos++)
   }
   const capa = (y1: number, ancho: number, col: T.ColorRepresentation, borde?: T.ColorRepresentation) => {
     const mk = (off: number, w0: number, w1: number, ya: number, yb: number) => {
@@ -177,31 +180,31 @@ const construir = async (tipo: Tipo, E: Ejercito) => {
       for (let i = 0; i < P.count; i++) {
         const u = P.getX(i) * 2, f = .5 - P.getY(i), w = T.MathUtils.lerp(w0, w1, f), y = T.MathUtils.lerp(ya, yb, f)
         const d = (1.46 + yH - y) / 1.3
-        P.setXYZ(i, u * w, y - (1 - f) * Math.abs(u) ** 3 * .03, -.135 - Math.sqrt(Math.max(0, d)) * .16 + Math.abs(u) ** 2 * (.13 - .04 * d) - Math.sin(u * 9) * .03 * d - off)
+        P.setXYZ(i, u * w, y - (1 - f) * Math.abs(u) ** 3 * .03, -.135 - Math.sqrt(Math.max(0, d)) * .16 - Math.max(0, d) * .07 + Math.abs(u) ** 2 * (.13 - .04 * d) - Math.sin(u * 9) * .03 * d - off)
       }
       g.computeVertexNormals(); return g
     }
     const pw = (v: T.Vector3): [string, number][] => { const f = T.MathUtils.clamp((1.42 + yH - v.y) / .6, 0, 1); return [['spine_03', 1 - f], ['pelvis', f]] }
     const sw = (v: T.Vector3) => T.MathUtils.clamp((1.35 + yH - v.y), 0, 2) * .55
-    t.add(mk(0, .2, ancho, 1.48 + yH, y1), pw, 'tela', col, sw)
-    if (borde !== undefined) t.add(mk(.004, ancho * .95, ancho, y1 + .09, y1 - .005), pw, 'tela', borde, sw)
-    for (const s of l2) t.add(geo.esfera(.032, .15 * sg(s), 1.49 + yH, .055, 1, 1, .5), 'spine_03', 'metal', O)
+    t.add(mk(0, .2, ancho, 1.48 + yH, y1), pw, 'tela', col, sw, .2)
+    if (borde !== undefined) t.add(mk(.004, ancho * .95, ancho, y1 + .09, y1 - .005), pw, 'tela', borde, sw, .21)
+    for (const s of l2) t.add(geo.esfera(.032, .15 * sg(s), 1.49 + yH, .055, 1, 1, .5), 'spine_03', 'metal', O, undefined, .22)
   }
   const hombreras = (r: number, capas: number, col: T.ColorRepresentation, trim: T.ColorRepresentation) => {
     for (const s of l2) for (let i = 0; i < capas; i++) {
       const x = (fem ? .175 : .225) + i * .05, rr = r * (1 - i * .13)
       const g = new T.SphereGeometry(rr, 20, 10, 0, Math.PI * 2, 0, 1.35).scale(1, .95, 1.05).rotateZ(-sg(s) * (.35 + i * .25)).translate(x * sg(s), hy + .0 - i * .012, -.055)
       const w = (): [string, number][] => [[`upperarm_${s}`, .6 + i * .15], [`clavicle_${s}`, .4 - i * .15]]
-      t.add(g, w, 'metal', col)
-      t.add(new T.TorusGeometry(rr * .975, .008, 6, 22).rotateX(Math.PI / 2).scale(1, 1, 1.05).translate(0, rr * .2, 0).rotateZ(-sg(s) * (.35 + i * .25)).translate(x * sg(s), hy - i * .012, -.055), w, 'metal', trim)
+      t.add(g, w, 'metal', col, undefined, .21)
+      t.add(new T.TorusGeometry(rr * .975, .008, 6, 22).rotateX(Math.PI / 2).scale(1, 1, 1.05).translate(0, rr * .2, 0).rotateZ(-sg(s) * (.35 + i * .25)).translate(x * sg(s), hy - i * .012, -.055), w, 'metal', trim, undefined, .215)
     }
   }
   const peto = (col: T.ColorRepresentation, inf: number, bajo = 1.12) => {
-    t.cuerpo((h, v) => (h.startsWith('spine') || h.startsWith('clavicle')) && v.y > bajo + yH && v.y < 1.5 + yH && Math.abs(v.x) < .2, inf, 'metal', col)
+    t.cuerpo((h, v) => (h.startsWith('spine') || h.startsWith('clavicle')) && v.y > bajo + yH && v.y < 1.5 + yH && Math.abs(v.x) < .2, inf, 'metal', col, undefined, .06)
     t.add(new T.CylinderGeometry(.085, .125, .085, 24, 1, true).scale(1, 1, 1.05).translate(0, 1.525 + yH, -.03), 'spine_03', 'metal', col)
     t.add(geo.aro(.086, .009, 0, 1.567 + yH, -.03, 1, 1.05), 'spine_03', 'metal', O)
   }
-  const cinto = (y = 1.03 + yH, r = .165) => { t.add(new T.CylinderGeometry(r, r, .05, 28, 1, true).scale(1, 1, .8).translate(0, y, -.025), 'pelvis', 'tela', cuero); t.add(geo.caja(.065, .06, .02, 0, y, r * .8 - .02), 'pelvis', 'metal', O) }
+  const cinto = (y = 1.03 + yH, r = .165) => { t.add(new T.CylinderGeometry(r, r, .05, 28, 1, true).scale(1, 1, .8).translate(0, y, -.025), 'pelvis', 'tela', cuero, undefined, .08); t.add(geo.caja(.065, .06, .02, 0, y, r * .8 - .02), 'pelvis', 'metal', O, undefined, .085) }
   const mano = -hx - .07, mz = -.035, my = hy - .03
   const mango = (l: number, col: T.ColorRepresentation = cuero, r = .014) => t.add(new T.CylinderGeometry(r, r, l, 10).rotateX(Math.PI / 2).translate(mano, my, mz), 'hand_r', 'tela', col)
   const ponEscudo = (f: 'redondo' | 'cometa' | 'torre', e: number, col: T.ColorRepresentation, em: T.ColorRepresentation) => {
@@ -270,9 +273,9 @@ const construir = async (tipo: Tipo, E: Ejercito) => {
     t.cuerpo((h, v) => torso(h) && v.y > 1.2, .014, 'tela', C); t.cuerpo(brazo, .02, 'tela', C).cuerpo(ante, .022, 'tela', C)
     for (const s of l2) t.add(new T.CylinderGeometry(.06, .115, .26, 18, 1, true).rotateZ(sg(s) * Math.PI / 2).translate(.6 * sg(s), 1.45, -.07), `lowerarm_${s}`, 'tela', C, v => .05)
     // Esclavina y estola
-    t.add(new T.CylinderGeometry(.1, .285, .19, 32, 3, true).scale(1, 1, .72).translate(0, 1.47, -.035), 'spine_03', 'tela', C2)
-    t.add(geo.aro(.283, .01, 0, 1.376, -.035, 1, .72, 36), 'spine_03', 'metal', O)
-    for (const s of l2) t.add(geo.caja(.06, .72, .012, .075 * sg(s), 1.05, .165), v => [['spine_02', T.MathUtils.clamp((v.y - .8) / .4, 0, 1)], ['pelvis', 1 - T.MathUtils.clamp((v.y - .8) / .4, 0, 1)]], 'tela', E.estola)
+    t.add(new T.CylinderGeometry(.1, .285, .19, 32, 3, true).scale(1, 1, .72).translate(0, 1.47, -.035), 'spine_03', 'tela', C2, undefined, .22)
+    t.add(geo.aro(.283, .01, 0, 1.376, -.035, 1, .72, 36), 'spine_03', 'metal', O, undefined, .225)
+    for (const s of l2) t.add(geo.caja(.06, .72, .012, .075 * sg(s), 1.05, .165), v => [['spine_02', T.MathUtils.clamp((v.y - .8) / .4, 0, 1)], ['pelvis', 1 - T.MathUtils.clamp((v.y - .8) / .4, 0, 1)]], 'tela', E.estola, undefined, .075)
     // Mitra
     const m = new T.CylinderGeometry(.13, .118, .36, 32, 8), P = m.attributes.position
     for (let i = 0; i < P.count; i++) { const f = (P.getY(i) + .18) / .36, z = P.getZ(i), x = P.getX(i); P.setZ(i, z * (1 - f * f * .72) * 1.16); P.setX(i, x * (1 + .16 * f - f ** 4 * 1.05)) }
@@ -308,7 +311,7 @@ const material = (m: Mat, b: Base, fem: boolean) => {
   const k = m + (m === 'piel' ? fem : ''), y = matCache.get(k); if (y) return y
   const X = texturas(), base = { vertexColors: true, side: T.DoubleSide } as const
   let r: T.MeshStandardMaterial
-  if (m === 'metal') r = new T.MeshStandardMaterial({ ...base, metalness: 1, roughness: .52, roughnessMap: X.rough, normalMap: X.metal, normalScale: new T.Vector2(.35, .35), envMapIntensity: 1.25 })
+  if (m === 'metal') r = new T.MeshStandardMaterial({ ...base, metalness: 1, roughness: .46, roughnessMap: X.rough, normalMap: X.metal, normalScale: new T.Vector2(.35, .35), envMap: estudio(), envMapIntensity: .8 })
   else if (m === 'tela') r = new T.MeshStandardMaterial({ ...base, metalness: 0, roughness: .92, normalMap: X.tela, normalScale: new T.Vector2(.5, .5) })
   else if (m === 'malla') r = new T.MeshStandardMaterial({ ...base, metalness: .85, roughness: .5, normalMap: X.malla, normalScale: new T.Vector2(1.3, 1.3) })
   else if (m === 'piel') { const s = b.bodyMat; r = new T.MeshStandardMaterial({ ...base, map: s.map, normalMap: s.normalMap, roughness: .72 }) }
@@ -317,7 +320,7 @@ const material = (m: Mat, b: Base, fem: boolean) => {
   const brilla = m === 'brillo'
   r.onBeforeCompile = s => {
     s.uniforms.uT = viento
-    s.vertexShader = 'attribute float sway;uniform float uT;\n' + s.vertexShader.replace('#include <begin_vertex>', `#include <begin_vertex>
+    s.vertexShader = 'attribute float sway,capa;uniform float uT;\n' + s.vertexShader.replace('#include <project_vertex>', '#include <project_vertex>\nmvPosition.xyz*=1.-capa/length(mvPosition.xyz);gl_Position=projectionMatrix*mvPosition;').replace('#include <begin_vertex>', `#include <begin_vertex>
       { float ph = position.x*3. + position.y*2.5 - uT*2.6 + modelMatrix[3].x + modelMatrix[3].z*1.7; transformed.z -= sway*(.10 + .13*sin(ph)*.7 + .05*sin(ph*2.3)); transformed.x += sway*.05*sin(ph*.8); }`)
     if (brilla) s.fragmentShader = s.fragmentShader.replace('#include <emissivemap_fragment>', 'totalEmissiveRadiance += vColor.rgb * 3.2;')
   }
@@ -383,11 +386,11 @@ const crearCaballo = async (E: Ejercito) => {
     for (const m of sk) t.pegar(aMundo(m, n => idx.get(n) ?? 0), 'tela', col[(m.material as T.Material).name] ?? E.caballo)
     // Gualdrapa: se extrae del propio cuerpo del caballo e infla
     const cu = aMundo(sk[0], n => idx.get(n) ?? 0)
-    t.cuerpo((h, v) => /Torso|Back$|Neck1|Shoulder|BackLeg|UpperLeg/.test(h) && v.y > 1.75, .1, 'tela', E.tela, cu)
+    t.cuerpo((h, v) => /Torso|Back$|Neck1|Shoulder|BackLeg|UpperLeg/.test(h) && v.y > 1.75, .1, 'tela', E.tela, cu, .1)
     t.cuerpo((h, v) => /Neck/.test(h) && v.y > 2.7, .07, 'metal', E.metal, cu)
     t.cuerpo((h, v) => /Head/.test(h) && v.z < 3.2 && v.y > 3.7, .05, 'metal', E.metal, cu)
-    t.add(new T.CylinderGeometry(1.0, 1.42, 1.25, 40, 5, true).scale(.72, 1, 1.42).translate(0, 1.72, -.1), v => { const k = v.z > .6 ? 'Torso3' : v.z < -.8 ? 'Back' : 'Torso2'; return [[k, 1]] }, 'tela', E.tela, v => Math.max(0, 2.3 - v.y) * .5)
-    t.add(new T.TorusGeometry(1.42, .05, 6, 40).rotateX(Math.PI / 2).scale(.72, 1, 1.42).translate(0, 1.1, -.1), v => { const k = v.z > .6 ? 'Torso3' : v.z < -.8 ? 'Back' : 'Torso2'; return [[k, 1]] }, 'metal', E.oro, () => .6)
+    t.add(new T.CylinderGeometry(1.0, 1.42, 1.25, 40, 5, true).scale(.72, 1, 1.42).translate(0, 1.72, -.1), v => { const k = v.z > .6 ? 'Torso3' : v.z < -.8 ? 'Back' : 'Torso2'; return [[k, 1]] }, 'tela', E.tela, v => Math.max(0, 2.3 - v.y) * .5, .12)
+    t.add(new T.TorusGeometry(1.42, .05, 6, 40).rotateX(Math.PI / 2).scale(.72, 1, 1.42).translate(0, 1.1, -.1), v => { const k = v.z > .6 ? 'Torso3' : v.z < -.8 ? 'Back' : 'Torso2'; return [[k, 1]] }, 'metal', E.oro, () => .6, .13)
     t.add(new T.SphereGeometry(.62, 18, 10).scale(1, .42, 1.15).translate(0, 3.12, -.1), 'Torso2', 'tela', 0x3b2616)
     t.add(new T.ConeGeometry(.09, .6, 8).rotateX(.5).translate(0, 4.62, 2.86), 'Head', 'metal', E.oro)
     return { ...t.geometria(), b: base }
