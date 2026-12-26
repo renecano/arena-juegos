@@ -52,14 +52,19 @@ const hornea = async (id: string) => {
     }
     for (const v of a) L.ia.push(mete(v)); for (const v of b) L.ib.push(mete(v))
   }
-  const D = new Document(), buf = D.createBuffer(), esc = D.createScene('pj').setExtras({ huesos: HUESOS, ejes }), info: string[] = []
-  for (const [k, L] of Object.entries(lotes)) for (const n of ['a', 'b'] as const) {
-    const ix = L[n === 'a' ? 'ia' : 'ib']; if (!ix.length) continue; const vs = [...new Set(ix)], de = new Map(vs.map((v, i) => [v, i])), toma = (l: number[], s: number) => vs.flatMap(v => l.slice(v * s, v * s + s)), ac = (t: any, a: any, z = false) => D.createAccessor().setType(t).setArray(a).setNormalized(z).setBuffer(buf)
-    const pr = D.createPrimitive().setIndices(ac('SCALAR', new Uint32Array(ix.map(v => de.get(v)!)))).setAttribute('POSITION', ac('VEC3', new Float32Array(toma(L.p, 3)))).setAttribute('NORMAL', ac('VEC3', new Float32Array(toma(L.n, 3)))).setAttribute('_COL', ac('VEC4', new Uint8Array(toma(L.c, 4)), true)).setAttribute('_MAT', ac('VEC4', new Uint8Array(toma(L.m, 4)), true)).setAttribute('_JO', ac('VEC4', new Uint8Array(toma(L.j, 4)))).setAttribute('_PE', ac('VEC4', new Uint8Array(toma(L.w, 4)), true))
-    esc.addChild(D.createNode(k + '_' + n).setMesh(D.createMesh(k + '_' + n).addPrimitive(pr))); info.push(`${k}_${n} ${ix.length / 3}`)
+  const info: string[] = []
+  // Dos archivos: pj_<id> para los juegos y pj_<id>_a, más fina, para la Colección y los retratos.
+  for (const n of ['a', 'b'] as const) {
+    const D = new Document(), buf = D.createBuffer(), esc = D.createScene('pj').setExtras({ huesos: HUESOS, ejes })
+    for (const [k, L] of Object.entries(lotes)) {
+      const ix = L[n === 'a' ? 'ia' : 'ib']; if (!ix.length) continue; const vs = [...new Set(ix)], de = new Map(vs.map((v, i) => [v, i])), toma = (l: number[], s: number) => vs.flatMap(v => l.slice(v * s, v * s + s)), ac = (t: any, a: any, z = false) => D.createAccessor().setType(t).setArray(a).setNormalized(z).setBuffer(buf)
+      const pr = D.createPrimitive().setIndices(ac('SCALAR', new Uint32Array(ix.map(v => de.get(v)!)))).setAttribute('POSITION', ac('VEC3', new Float32Array(toma(L.p, 3)))).setAttribute('NORMAL', ac('VEC3', new Float32Array(toma(L.n, 3)))).setAttribute('_COL', ac('VEC4', new Uint8Array(toma(L.c, 4)), true)).setAttribute('_MAT', ac('VEC4', new Uint8Array(toma(L.m, 4)), true)).setAttribute('_JO', ac('VEC4', new Uint8Array(toma(L.j, 4)))).setAttribute('_PE', ac('VEC4', new Uint8Array(toma(L.w, 4)), true))
+      esc.addChild(D.createNode(k + '_' + n).setMesh(D.createMesh(k + '_' + n).addPrimitive(pr))); info.push(`${k}_${n} ${ix.length / 3}`)
+    }
+    await D.transform(reorder({ encoder: MeshoptEncoder }), quantize({ pattern: /^(POSITION|NORMAL)$/, quantizePosition: 14, quantizeNormal: 8 })); D.createExtension(EXTMeshoptCompression).setRequired(true).setEncoderOptions({ method: EXTMeshoptCompression.EncoderMethod.QUANTIZE })
+    const f = `public/m/pj_${id}${n === 'a' ? '_a' : ''}.glb`; await io.write(f, D); info.push(Math.round(fs.statSync(f).size / 1024) + ' KB')
   }
-  await D.transform(reorder({ encoder: MeshoptEncoder }), quantize({ pattern: /^(POSITION|NORMAL)$/, quantizePosition: 14, quantizeNormal: 8 })); D.createExtension(EXTMeshoptCompression).setRequired(true).setEncoderOptions({ method: EXTMeshoptCompression.EncoderMethod.QUANTIZE })
-  const f = `public/m/pj_${id}.glb`; await io.write(f, D); console.log(id, info.join(', '), Math.round(fs.statSync(f).size / 1024) + ' KB', Date.now() - t0 + ' ms')
+  console.log(id, info.join(', '), Date.now() - t0 + ' ms')
 }
 /** Esqueleto y animaciones de KayKit sin su malla ni su textura. */
 const base = async () => {
