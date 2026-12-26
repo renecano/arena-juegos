@@ -8,7 +8,7 @@ interface Bot { ruta: number[], meta: [number, number] | null, tipo: string, pen
 interface J {
   /** Último bot que le pegó y cuándo: si varios se le van encima a la vez, pegan la mitad. */
   agr?: [number, number]
-  pid: string, nombre: string, bot: number, pil: string, poder: string, x: number, z: number, a: number, hp: number, es: number, ar: (Slot | null)[], act: number, tiro: number, rec: number, usa: CosaId | '', usaFin: number, vida: number, escudo: number, bomba: number
+  pid: string, nombre: string, bot: number, pil: string, asp?: string, poder: string, x: number, z: number, a: number, hp: number, es: number, ar: (Slot | null)[], act: number, tiro: number, rec: number, usa: CosaId | '', usaFin: number, vida: number, escudo: number, bomba: number
   listo: number, inv: number, turbo: number, lento: number, fant: number, visto: number, sal: number, pres: number, tm: number, roda: number, vivo: boolean, pos: number, ks: number, dano: number, H: number[], lag: number, pin: boolean, ult: number, tDano: number, sucio: boolean, b: Bot | null
 }
 interface Item { id: number, x: number, z: number, w?: number, r?: number, m?: number, c?: CosaId }
@@ -165,7 +165,7 @@ export const royale: Juego<S> = {
   crear(jug, _op, now) {
     const M = crearMapa(), usados: number[] = []
     const j = jug.map((q): J => { const p = PILOTOS.find(x => x.id === q.eq.piloto) ?? PILOTOS[0]; let sitio = M.sueltos[0]; for (let k = 0; k < 40; k++) { const i = Math.floor(Math.random() * M.sueltos.length); sitio = M.sueltos[i]; if (!usados.some(u => Math.hypot(M.sueltos[u].x - sitio.x, M.sueltos[u].z - sitio.z) < 15)) { usados.push(i); break } }
-      return { pid: q.pid, nombre: q.nombre, bot: q.bot, pil: p.id, poder: p.poder, x: sitio.x, z: sitio.z, a: 0, hp: 100, es: 0, ar: [null, null], act: 0, tiro: 0, rec: 0, usa: '', usaFin: 0, vida: 0, escudo: 0, bomba: 0, listo: 0, inv: 0, turbo: 0, lento: 0, fant: 0, visto: 0, sal: 0, pres: 1, tm: 0, roda: 0, vivo: true, pos: 0, ks: 0, dano: 0, H: [], lag: 180, pin: false, ult: 0, tDano: 0, sucio: true, b: q.bot ? { ruta: [], meta: null, tipo: '', pensar: 0, repaso: 0, rival: -1, visto: 0, lado: 1, tLado: 0, err: 0, trabado: 0, px: 0, pz: 0, dur: 0 } : null } })
+      return { pid: q.pid, nombre: q.nombre, bot: q.bot, pil: p.id, asp: q.eq.aspecto, poder: p.poder, x: sitio.x, z: sitio.z, a: 0, hp: 100, es: 0, ar: [null, null], act: 0, tiro: 0, rec: 0, usa: '', usaFin: 0, vida: 0, escudo: 0, bomba: 0, listo: 0, inv: 0, turbo: 0, lento: 0, fant: 0, visto: 0, sal: 0, pres: 1, tm: 0, roda: 0, vivo: true, pos: 0, ks: 0, dano: 0, H: [], lag: 180, pin: false, ult: 0, tDano: 0, sucio: true, b: q.bot ? { ruta: [], meta: null, tipo: '', pensar: 0, repaso: 0, rival: -1, visto: 0, lado: 1, tLado: 0, err: 0, trabado: 0, px: 0, pz: 0, dur: 0 } : null } })
     let nit = 0; const it: Item[] = M.sueltos.filter(() => Math.random() < .8).map(p => ({ id: ++nit, x: r1(p.x), z: r1(p.z), ...(Math.random() < .62 ? arma([.6, .3, .09, .01]) : { c: cosa() }) }))
     return { fase: 'mapa', t: now + MAPA_MS, ini: 0, j, bal: [], cof: M.cofres.map(() => 0), bar: M.barriles.map(() => 0), it, nit, zona: { ...sigueZona(null, now), t0: now + MAPA_MS + CAIDA_MS }, char: [], bom: [], ray: [], cajas: [], ult: now, quema: 0, fin: 0, acabo: false }
   },
@@ -237,6 +237,6 @@ export const royale: Juego<S> = {
   sale(c, pid, now) { const j = c.s.j.find(x => x.pid === pid); if (j?.vivo) muere(c, j, -1, -5, now) },
   vista(c, pid, now) {
     const s = c.s, i = pid ? idx(c, pid) : -1, y = s.j[i]
-    return { fase: s.fase, falta: s.fase === 'juega' || s.fase === 'fin' ? 0 : s.t - now, now, j: s.j.map(j => ({ pid: j.pid, nombre: j.nombre, bot: j.bot, pil: j.pil, x: j.x, z: j.z, a: j.a, hp: j.hp, es: j.es, vivo: j.vivo, ks: j.ks, pin: j.pin, pos: j.pos, w: (actual(j)?.w ?? 0) * 4 + (actual(j)?.r ?? 0) })), it: s.it, cof: s.cof, bar: s.bar, zona: { ...s.zona, t0: s.zona.t0 - now }, cajas: s.cajas.map(q => ({ ...q, cae: q.cae - now })), char: s.char.map(q => ({ ...q, fin: q.fin - now })), yo: i, inv: y ? mochila(y) : null, dano: y?.dano ?? 0 }
+    return { fase: s.fase, falta: s.fase === 'juega' || s.fase === 'fin' ? 0 : s.t - now, now, j: s.j.map(j => ({ pid: j.pid, nombre: j.nombre, bot: j.bot, pil: j.pil, asp: j.asp, x: j.x, z: j.z, a: j.a, hp: j.hp, es: j.es, vivo: j.vivo, ks: j.ks, pin: j.pin, pos: j.pos, w: (actual(j)?.w ?? 0) * 4 + (actual(j)?.r ?? 0) })), it: s.it, cof: s.cof, bar: s.bar, zona: { ...s.zona, t0: s.zona.t0 - now }, cajas: s.cajas.map(q => ({ ...q, cae: q.cae - now })), char: s.char.map(q => ({ ...q, fin: q.fin - now })), yo: i, inv: y ? mochila(y) : null, dano: y?.dano ?? 0 }
   },
 }

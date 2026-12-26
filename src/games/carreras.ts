@@ -62,7 +62,7 @@ export const montar: Montar = async e => {
   let ruido: ReturnType<typeof motor> | null = null, tiembla = 0, mira = e.yo, orb = 0
   const carga = async () => {
     C = await crearCircuito(E, v.pista); const L: string[] = v.orden
-    await Promise.all(L.map(async (pid, i) => { const j = e.sala().jug.find(x => x.pid === pid) ?? s0.jug.find(x => x.pid === pid); if (!j) return; const pil = PILOTOS.find(p => p.id === j.eq.piloto) ?? PILOTOS[0], vis = await crearKart(pil, KARTS.find(k => k.id === j.eq.kart)?.valor ?? '#e0322b'); if (!vivo) return
+    await Promise.all(L.map(async (pid, i) => { const j = e.sala().jug.find(x => x.pid === pid) ?? s0.jug.find(x => x.pid === pid); if (!j) return; const pil = PILOTOS.find(p => p.id === j.eq.piloto) ?? PILOTOS[0], vis = await crearKart(pil, KARTS.find(k => k.id === j.eq.kart)?.valor ?? '#e0322b', j.eq.aspecto); if (!vivo) return
       const k = nuevoKart(C.t, i, pil), eti = h('div', { class: 'ca-eti', style: `--k:${pil.color}` }, j.nombre); if (pid !== e.yo) capa.prepend(eti)
       const a: Auto = { pid, nombre: j.nombre, bot: j.bot, vis, k: null, red: [], x: k.x, z: k.z, y: C.t.en(k.s).y, a: k.a, v: 0, prog: k.prog, slip: 0, giro: 0, fl: 0, trompo: 0, meta: v.metas?.[pid] ?? 0, fuera: false, eti, pil, sem: 0, usa: 4 + Math.random() * 6 }; const g = v.autos?.[pid]; if (g?.length) { a.red.push({ t: performance.now(), e: g }); Object.assign(a, { x: g[0], z: g[1], a: g[2], v: g[3], prog: g[6] }) }
       if (pid === e.yo) { a.k = k; if (g?.length) retoma(a) } autos.push(a); por.set(pid, a); s.add(vis.grupo) }))

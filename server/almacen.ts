@@ -1,6 +1,6 @@
 import Redis from 'ioredis'
 import crypto from 'node:crypto'
-import { GRATIS } from '../shared/catalog'
+import { esSuyo } from '../shared/catalog'
 import { hoy, semanaDe, nivelDe, type Perfil } from '../shared/progreso'
 
 const URL_R = process.env.REDIS_URL || process.env.KV_URL || process.env.UPSTASH_REDIS_URL || ''
@@ -20,7 +20,7 @@ export const abreFicha = (t: string): Perfil | null => {
 }
 export const limpiaNombre = (s: unknown) => String(s ?? '').replace(/[\p{C}<>]/gu, '').replace(/\s+/g, ' ').trim().slice(0, 16)
 export const nuevoPerfil = (nombre: string): Perfil => ({ id: crypto.randomBytes(9).toString('base64url'), nombre: limpiaNombre(nombre) || 'Invitado', avatar: 'a_zorro', marco: 'm_liso', xp: 0, monedas: 200, trofeos: 0, maxTrofeos: 0, items: [], equipo: { ejercito: 'reino', piloto: 'caballero', kart: 'k_rojo' }, stats: {}, logros: [], dia: '', racha: 0, misiones: {}, cobradas: [], semana: '', ptsSemana: 0, diaria: '', rev: 0 })
-export const tiene = (p: Perfil, id: string) => GRATIS.includes(id) || p.items.includes(id)
+export const tiene = (p: Perfil, id: string) => esSuyo(p, id)
 
 const mem = { perfil: new Map<string, Perfil>(), z: new Map<string, Map<string, number>>(), n: new Map<string, object>() }
 export const leePerfil = async (id: string): Promise<Perfil | null> => {

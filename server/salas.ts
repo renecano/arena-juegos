@@ -1,4 +1,4 @@
-import { JUEGOS, AVATARES, type JuegoId } from '../shared/catalog'
+import { JUEGOS, AVATARES, ASPECTOS, PROPIO, type JuegoId } from '../shared/catalog'
 import { hoy } from '../shared/progreso'
 import { METAS_DE, PAGA_META, eligeMetas } from '../shared/metas'
 import { azar, type Asiento, type Ctx, type Extra, type Juego, type Puesto } from './tipos'
@@ -61,8 +61,8 @@ export class Sala {
   }
   bot(nivel: number) {
     if (this.estado === 'juega' || this.jug.length >= this.info.max) return
-    const usados = new Set(this.jug.map(j => j.nombre)), nombre = azar(BOTS.filter(b => !usados.has(b))), n = Math.max(1, Math.min(3, nivel | 0 || 2)), pil = PILS.filter(p => !this.jug.some(j => j.eq.piloto === p))
-    this.jug.push({ pid: 'bot-' + Math.random().toString(36).slice(2, 9), nombre, avatar: azar(AVATARES).id, marco: 'm_liso', nivel: n * 5, trofeos: n * 260, bot: n, ok: true, listo: true, eq: { ejercito: azar(EJ), piloto: azar(pil.length ? pil : PILS), kart: azar(KS) } })
+    const usados = new Set(this.jug.map(j => j.nombre)), nombre = azar(BOTS.filter(b => !usados.has(b))), n = Math.max(1, Math.min(3, nivel | 0 || 2)), pil = PILS.filter(p => !this.jug.some(j => j.eq.piloto === p)), asp = ASPECTOS.filter(a => !this.jug.some(j => j.eq.aspecto === a.id))
+    this.jug.push({ pid: 'bot-' + Math.random().toString(36).slice(2, 9), nombre, avatar: azar(AVATARES).id, marco: 'm_liso', nivel: n * 5, trofeos: n * 260, bot: n, ok: true, listo: true, eq: { ejercito: azar(EJ), piloto: azar(pil.length ? pil : PILS), kart: azar(KS), aspecto: Math.random() < .55 ? azar(asp.length ? asp : ASPECTOS).id : PROPIO } })
   }
   empieza() {
     if (this.estado === 'juega') return ''
