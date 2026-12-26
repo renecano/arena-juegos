@@ -11,8 +11,8 @@ interface SalaDe { cod: string, juego: string, estado: string, publica: boolean,
 interface Presencia { t: number, on: boolean, inst: string, c: Amigo, sala: SalaDe | null }
 interface Correo { id: string, t: number, k: 'pide' | 'acepta' | 'alta' | 'baja' | 'inv' | 'dm', de: Amigo, m?: string, cod?: string, juego?: string }
 export interface ConAmigos { pid: string, p: Perfil | null, am: EstadoAm, manda(m: object): void }
-export interface EstadoAm { ve: boolean, va: boolean, tBuz: number, tPres: number, firmaPres: string, ult: string, tDm: number, invs: Map<string, number>, pedidos: number }
-export const nuevoAm = (): EstadoAm => ({ ve: false, va: false, tBuz: 0, tPres: 0, firmaPres: '', ult: '', tDm: 0, invs: new Map(), pedidos: 0 })
+export interface EstadoAm { ve: boolean, va: boolean, tBuz: number, tPres: number, firmaPres: string, ult: string, tDm: number, invs: Map<string, number>, pedidos: number, espera: number }
+export const nuevoAm = (): EstadoAm => ({ ve: false, va: false, tBuz: 0, tPres: 0, firmaPres: '', ult: '', tDm: 0, invs: new Map(), pedidos: 0, espera: 0 })
 
 const VIDA_INV = 10 * 60e3, VIDA_BUZON = 7 * 86400, SIN_SENAL = 150e3
 const idNuevo = () => crypto.randomBytes(5).toString('base64url')
@@ -115,7 +115,7 @@ export const montaAmigos = (o: { porPid: Map<string, ConAmigos>, salaDe: (c: any
     if (!c.p || c.am.va) return; c.am.va = true
     try {
       const now = Date.now(), am = c.p.amigos ?? [], fuera = am.filter(a => !o.porPid.get(a.id)?.p), cerca = fuera.some(a => viva(visto.get(a.id)?.d))
-      if (prisa || now - c.am.tBuz > (cerca ? 5e3 : am.length || c.p.pedidas?.length ? 12e3 : 30e3)) { c.am.tBuz = now; await buzon(c) }
+      if (prisa || now - c.am.tBuz > (now < c.am.espera ? 3e3 : cerca || (c.am.ve && am.length) ? 5e3 : am.length ? 12e3 : 30e3)) { c.am.tBuz = now; await buzon(c) }
       if (!c.p) return
       await presencia(c); await mira(c, prisa); await lista(c)
     } catch (e) { console.error('amigos', e) } finally { c.am.va = false }
@@ -124,9 +124,10 @@ export const montaAmigos = (o: { porPid: Map<string, ConAmigos>, salaDe: (c: any
   // ---------- Lo que pide el cliente
   const pide = async (c: ConAmigos, m: any) => {
     const p = c.p!, id = String(m.id ?? '').slice(0, 24), es = (p.amigos ?? []).some(a => a.id === id), lleno = (p.amigos ?? []).length >= MAX_AMIGOS, mal = (x: string) => c.manda({ t: 'aviso', m: x })
-    const listo = async () => { await o.guarda(c); await lista(c) }, alta = async (a: Amigo, k: 'alta' | 'acepta') => { suma(p, a); await listo(); await manda(a.id, k, p); c.manda({ t: 'amigo', k: 'nuevo', de: a }); paso(c, true) }
+    const listo = async () => { await o.guarda(c); await lista(c) }, alta = async (a: Amigo, k: 'alta' | 'acepta') => { suma(p, a); c.am.espera = Date.now() + 30e3; await listo(); await manda(a.id, k, p); c.manda({ t: 'amigo', k: 'nuevo', de: a }); paso(c, true) }
     switch (m.t) {
       case 'am-ve': c.am.ve = !!m.ve; if (c.am.ve) { await lista(c, true); paso(c) } return
+      case 'am-espera': c.am.espera = Date.now() + 4 * 60e3; return // acaba de repartir su enlace: se revisa el buzón más seguido un rato
       case 'am-enlace': {
         const a = abreEnlace(String(m.k ?? '').slice(0, 400)); if (!a) return mal('Ese enlace de amistad no está completo')
         if (a.id === p.id) return mal('Ese enlace es el tuyo: mándaselo a alguien más')
@@ -139,7 +140,7 @@ export const montaAmigos = (o: { porPid: Map<string, ConAmigos>, salaDe: (c: any
         if (s) return alta(s, 'acepta')
         const x = o.enSuSala(c, id); if (!x || (p.pedidas ?? []).includes(id)) return // solo a gente con la que compartes sala
         if (++c.am.pedidos > 30) return
-        p.pedidas = [...(p.pedidas ?? []), id].slice(-30); p.fuera = (p.fuera ?? []).filter(f => f !== id); await listo(); await manda(id, 'pide', p); return
+        p.pedidas = [...(p.pedidas ?? []), id].slice(-30); p.fuera = (p.fuera ?? []).filter(f => f !== id); c.am.espera = Date.now() + 60e3; await listo(); await manda(id, 'pide', p); return
       }
       case 'am-si': { const s = (p.solic ?? []).find(a => a.id === id); return s ? lleno ? mal(`Tu lista ya tiene ${MAX_AMIGOS} amigos`) : alta(s, 'acepta') : undefined }
       case 'am-no': p.solic = quita(p.solic, id); p.fuera = [...(p.fuera ?? []).filter(x => x !== id), id].slice(-60); return listo()

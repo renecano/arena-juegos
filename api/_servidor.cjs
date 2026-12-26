@@ -22686,7 +22686,7 @@ var cache = (0, import_functions.getCache)({ namespace: "zf" }), dentro = import
 }, donde = () => redis ? "redis" : dentro(() => globalThis[/* @__PURE__ */ Symbol.for("@vercel/request-context")]?.get?.()?.cache) || process.env.RUNTIME_CACHE_ENDPOINT ? "vercel" : "memoria";
 
 // server/amigos.ts
-var nuevoAm = () => ({ ve: !1, va: !1, tBuz: 0, tPres: 0, firmaPres: "", ult: "", tDm: 0, invs: /* @__PURE__ */ new Map(), pedidos: 0 }), VIDA_INV = 10 * 6e4, VIDA_BUZON = 7 * 86400, SIN_SENAL = 15e4, idNuevo = () => import_node_crypto2.default.randomBytes(5).toString("base64url"), carta = (p) => ({ id: p.id, nombre: p.nombre, avatar: p.avatar, marco: p.marco, nivel: nivelDe(p.xp).nivel, trofeos: p.trofeos }), quita = (l2, id) => (l2 ?? []).filter((a) => a.id !== id), enlaceDe = (p) => {
+var nuevoAm = () => ({ ve: !1, va: !1, tBuz: 0, tPres: 0, firmaPres: "", ult: "", tDm: 0, invs: /* @__PURE__ */ new Map(), pedidos: 0, espera: 0 }), VIDA_INV = 10 * 6e4, VIDA_BUZON = 7 * 86400, SIN_SENAL = 15e4, idNuevo = () => import_node_crypto2.default.randomBytes(5).toString("base64url"), carta = (p) => ({ id: p.id, nombre: p.nombre, avatar: p.avatar, marco: p.marco, nivel: nivelDe(p.xp).nivel, trofeos: p.trofeos }), quita = (l2, id) => (l2 ?? []).filter((a) => a.id !== id), enlaceDe = (p) => {
   let b = Buffer.from(JSON.stringify([p.id, p.nombre, p.avatar, p.marco])).toString("base64url");
   return b + "." + firma("amigo:" + b).slice(0, 16);
 }, abreEnlace = (t) => {
@@ -22782,7 +22782,7 @@ var nuevoAm = () => ({ ve: !1, va: !1, tBuz: 0, tPres: 0, firmaPres: "", ult: ""
       c.am.va = !0;
       try {
         let now = Date.now(), am = c.p.amigos ?? [], fuera2 = am.filter((a) => !o.porPid.get(a.id)?.p), cerca3 = fuera2.some((a) => viva(visto.get(a.id)?.d));
-        if ((prisa || now - c.am.tBuz > (cerca3 ? 5e3 : am.length || c.p.pedidas?.length ? 12e3 : 3e4)) && (c.am.tBuz = now, await buzon(c)), !c.p) return;
+        if ((prisa || now - c.am.tBuz > (now < c.am.espera ? 3e3 : cerca3 || c.am.ve && am.length ? 5e3 : am.length ? 12e3 : 3e4)) && (c.am.tBuz = now, await buzon(c)), !c.p) return;
         await presencia(c), await mira2(c, prisa), await lista2(c);
       } catch (e2) {
         console.error("amigos", e2);
@@ -22795,12 +22795,16 @@ var nuevoAm = () => ({ ve: !1, va: !1, tBuz: 0, tPres: 0, firmaPres: "", ult: ""
     let p = c.p, id = String(m.id ?? "").slice(0, 24), es = (p.amigos ?? []).some((a) => a.id === id), lleno = (p.amigos ?? []).length >= 50, mal = (x) => c.manda({ t: "aviso", m: x }), listo2 = async () => {
       await o.guarda(c), await lista2(c);
     }, alta = async (a, k2) => {
-      suma(p, a), await listo2(), await manda3(a.id, k2, p), c.manda({ t: "amigo", k: "nuevo", de: a }), paso2(c, !0);
+      suma(p, a), c.am.espera = Date.now() + 3e4, await listo2(), await manda3(a.id, k2, p), c.manda({ t: "amigo", k: "nuevo", de: a }), paso2(c, !0);
     };
     switch (m.t) {
       case "am-ve":
         c.am.ve = !!m.ve, c.am.ve && (await lista2(c, !0), paso2(c));
         return;
+      case "am-espera":
+        c.am.espera = Date.now() + 4 * 6e4;
+        return;
+      // acaba de repartir su enlace: se revisa el buzón más seguido un rato
       case "am-enlace": {
         let a = abreEnlace(String(m.k ?? "").slice(0, 400));
         return a ? a.id === p.id ? mal("Ese enlace es el tuyo: m\xE1ndaselo a alguien m\xE1s") : (p.amigos ?? []).some((x) => x.id === a.id) ? c.manda({ t: "amigo", k: "ya", de: a }) : lleno ? mal(`Tu lista ya tiene ${50} amigos`) : alta(a, "alta") : mal("Ese enlace de amistad no est\xE1 completo");
@@ -22811,7 +22815,7 @@ var nuevoAm = () => ({ ve: !1, va: !1, tBuz: 0, tPres: 0, firmaPres: "", ult: ""
         if (lleno) return mal(`Tu lista ya tiene ${50} amigos`);
         if (s) return alta(s, "acepta");
         if (!o.enSuSala(c, id) || (p.pedidas ?? []).includes(id) || ++c.am.pedidos > 30) return;
-        p.pedidas = [...p.pedidas ?? [], id].slice(-30), p.fuera = (p.fuera ?? []).filter((f) => f !== id), await listo2(), await manda3(id, "pide", p);
+        p.pedidas = [...p.pedidas ?? [], id].slice(-30), p.fuera = (p.fuera ?? []).filter((f) => f !== id), c.am.espera = Date.now() + 6e4, await listo2(), await manda3(id, "pide", p);
         return;
       }
       case "am-si": {
@@ -26277,6 +26281,7 @@ var LOGICA = { ajedrez, carreras, cultura, abismo, bomba, royale, tropezon, golf
   }
   cod;
   juego;
+  nota = 0;
   jug = [];
   cons = /* @__PURE__ */ new Map();
   esp = /* @__PURE__ */ new Map();
@@ -26543,7 +26548,7 @@ var tPub = 0, publica = (forzar = !1) => {
     c.inst === INST ? premia(c, m.d) : c.manda(m);
   }
   s.sale(c.pid);
-}, entra = async (c, cod, ver) => {
+}, anota = (s) => (s.nota = Date.now(), Promise.all([pon("s:" + s.cod, { t: Date.now() }, 200), pon("salas", { t: Date.now() }, 200)])), noExiste = async (cod) => !await lee("s:" + cod) && !!await lee("salas"), entra = async (c, cod, ver, vuelta = 0) => {
   cod = cod.toUpperCase().replace(/[^A-Z]/g, "").slice(0, 4), c.sala && c.sala !== cod && fuera(c);
   let s = salas.get(cod);
   if (!s && redis) {
@@ -26555,7 +26560,7 @@ var tPub = 0, publica = (forzar = !1) => {
     d && (s = Sala.importa(d.d), salas.set(cod, s));
   }
   if (!s)
-    return c.sala = "", c.manda({ t: "nosala" });
+    return c.sala = "", c.manda({ t: "nosala", no: !vuelta && !redis && await noExiste(cod) });
   c.sala = cod, c.lejana = "", s.entra(c, asiento(c.p), ver), publica();
 }, enSala = (s, c, f, m) => {
   s.toca = Date.now();
@@ -26637,7 +26642,7 @@ var tPub = 0, publica = (forzar = !1) => {
     let otra = porPid.get(p2.id);
     otra && otra !== c && (otra.manda({ t: "otra" }), otra.p = null, setTimeout(() => otra.ws.close(4001), 100)), c.p = p2, c.pid = p2.id, porPid.set(p2.id, c);
     let bono = alDia(p2);
-    await guardaPerfil(p2), mandaPerfil(c, { bono, racha: p2.racha, fijo: !!redis }), m.sala && await entra(c, m.sala, !!m.ver), (!m.sala || c.sala) && amigos.paso(c, !0);
+    await guardaPerfil(p2), mandaPerfil(c, { bono, racha: p2.racha, fijo: !!redis }), m.sala && await entra(c, m.sala, !!m.ver, m.v | 0), (!m.sala || c.sala) && amigos.paso(c, !0);
     return;
   }
   let p = c.p;
@@ -26651,7 +26656,7 @@ var tPub = 0, publica = (forzar = !1) => {
         if (!(m.juego in JUEGOS)) return;
         fuera(c);
         let s = new Sala(codigo(), m.juego);
-        s.publica = !!m.publica && !m.solo, s.solo = !!m.solo, s.op = limpiaOp(m.op), salas.set(s.cod, s), c.sala = s.cod, s.host = c.pid, s.entra(c, asiento(p));
+        s.publica = !!m.publica && !m.solo, s.solo = !!m.solo, s.op = limpiaOp(m.op), salas.set(s.cod, s), anota(s), c.sala = s.cod, s.host = c.pid, s.entra(c, asiento(p));
         let nb = Math.max(0, Math.min(JUEGOS[s.juego].max - 1, m.bots | 0));
         for (let i = 0; i < nb; i++) s.bot(m.nivel);
         m.ya ? s.empieza() : s.avisa(), publica(!0);
@@ -26752,7 +26757,7 @@ var muda = (s) => {
     let now = Date.now();
     for (let c of clis) c.ficha = Math.min(90, c.ficha + 3);
     for (let s of salas.values())
-      s.tick(now), s.muerta && (salas.delete(s.cod), redis?.del("s:" + s.cod).catch(() => {
+      s.tick(now), !redis && s.cons.size && now - s.nota > 8e4 && anota(s), s.muerta && (salas.delete(s.cod), redis?.del("s:" + s.cod).catch(() => {
       }));
     if (n % 20 === 0) for (let c of clis) amigos.paso(c);
     if (n % 40 === 0) {
