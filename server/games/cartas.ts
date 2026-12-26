@@ -6,7 +6,7 @@ const ELIGE = 25e3, TURNO = 45e3
 const toma = (s: S, p: number, n: number) => { for (let i = 0; i < n && s.mazo[p].length && s.mano[p].length < MANO; i++) s.mano[p].push(s.mazo[p].pop()!) }
 const quien = (s: S, pid: string | null) => pid === null ? -1 : s.pid.indexOf(pid)
 /** Lo que ve cada quien: su mano completa y de la otra solo cuántas cartas hay. */
-const pub = (s: S, pid: string | null, now: number) => { const p = quien(s, pid); return { k: 'estado', fase: s.fase, t: s.t, resta: s.hasta - now, dur: s.dur, L: s.L, pid: s.pid, bar: s.fase === 'elige' ? s.bar.map((b, i) => i === p ? b : '') : s.bar, n: s.mano.map(m => m.length), mazo: s.mazo.map(m => m.length), ok: s.ok, mano: p < 0 ? [] : s.mano[p], en: s.en, plan: p < 0 ? [] : s.plan[p] } }
+const pub = (s: S, pid: string | null, now: number) => { const p = quien(s, pid); return { k: 'estado', de: p, fase: s.fase, t: s.t, resta: s.hasta - now, dur: s.dur, L: s.L, pid: s.pid, bar: s.fase === 'elige' ? s.bar.map((b, i) => i === p ? b : '') : s.bar, n: s.mano.map(m => m.length), mazo: s.mazo.map(m => m.length), ok: s.ok, mano: p < 0 ? [] : s.mano[p], en: s.en, plan: p < 0 ? [] : s.plan[p] } }
 const avisa = (c: Ctx<S>, now: number, pid = '') => { if (pid) return c.a(pid, pub(c.s, pid, now)); c.todos(pub(c.s, null, now)); for (const j of c.jug) if (!j.bot) c.a(j.pid, pub(c.s, j.pid, now)) }
 const turno = (c: Ctx<S>, now: number) => {
   const s = c.s; s.t++; s.fase = 'turno'; s.ok = [false, false]; s.plan = [[], []]
@@ -15,7 +15,7 @@ const turno = (c: Ctx<S>, now: number) => {
 }
 const termina = (c: Ctx<S>) => {
   const s = c.s, v = s.L.map(l => Math.max(0, l.cor)), g = v[0] === v[1] ? -1 : v[0] > v[1] ? 0 : 1; s.fase = 'fin'
-  if (g >= 0) { if (s.min[g] >= 10) c.suma(s.pid[g], 'lim'); if (s.t <= 7) c.suma(s.pid[g], 'rap') }
+  if (g !== -1) { if (s.min[g] >= 10) c.suma(s.pid[g], 'lim'); if (s.t <= 7) c.suma(s.pid[g], 'rap') }
   const r = puestos(s.pid.map((pid, i) => ({ pid, pts: (i === g ? 200 : 0) + v[i] * 10 + (g < 0 ? 0 : s.L[i].baj * 5) }))); r.forEach(x => { const i = s.pid.indexOf(x.pid); x.pos = g < 0 || i === g ? 1 : 2; x.gano = i === g; x.mejor = s.L[i].baj }); c.fin(r)
 }
 const juega = (c: Ctx<S>, now: number) => {
