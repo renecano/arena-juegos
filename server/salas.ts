@@ -1,5 +1,6 @@
 import { JUEGOS, AVATARES, type JuegoId } from '../shared/catalog'
 import { hoy } from '../shared/progreso'
+import { METAS_DE, PAGA_META, eligeMetas } from '../shared/metas'
 import { azar, type Asiento, type Ctx, type Extra, type Juego, type Puesto } from './tipos'
 import { ajedrez } from './games/ajedrez'
 import { carreras } from './games/carreras'
@@ -17,11 +18,16 @@ export interface Premio { juego: JuegoId, pos: number, n: number, gano: boolean,
 
 export class Sala {
   jug: Asiento[] = []; cons = new Map<string, Con>(); esp = new Map<string, { nombre: string, avatar: string }>(); lejos = new Map<string, number>()
-  estado: 'espera' | 'juega' | 'fin' = 'espera'; host = ''; s: any = null; op: Record<string, any> = {}; res: any = null; tFin = 0; humanos = 0; toca = Date.now(); vacia = 0; chat: any[] = []; publica = false; solo = false
+  estado: 'espera' | 'juega' | 'fin' = 'espera'; host = ''; s: any = null; op: Record<string, any> = {}; res: any = null; tFin = 0; humanos = 0; toca = Date.now(); vacia = 0; chat: any[] = []; publica = false; solo = false; metas: string[] = []; cue: Record<string, Record<string, number>> = {}
   constructor(public cod: string, public juego: JuegoId) {}
   get info() { return JUEGOS[this.juego] }
   get L() { return LOGICA[this.juego] }
-  ctx(): Ctx<any> { return { s: this.s, jug: this.jug, op: this.op, todos: m => this.todos({ t: 'g', d: m }), a: (p, m) => this.a(p, { t: 'g', d: m }), fin: p => this.termina(p) } }
+  ctx(): Ctx<any> { return { s: this.s, jug: this.jug, op: this.op, todos: m => this.todos({ t: 'g', d: m }), a: (p, m) => this.a(p, { t: 'g', d: m }), fin: p => this.termina(p), suma: (p, k, v = 1, max) => this.suma(p, k, v, max) } }
+  lasMetas() { return (METAS_DE[this.juego] ?? []).filter(m => this.metas.includes(m.id)) }
+  suma(pid: string, k: string, v: number, max = false) {
+    if (this.jug.find(j => j.pid === pid)?.bot !== 0) return; const q = this.cue[pid] ??= {}; q[k] = max ? Math.max(q[k] ?? 0, v) : (q[k] ?? 0) + v
+    if (this.lasMetas().some(m => m.k === k)) this.a(pid, { t: 'metas', ids: this.metas, c: q })
+  }
   todos(m: object) { const porInst = new Map<string, Con[]>(); for (const c of this.cons.values()) { const l = porInst.get(c.inst); l ? l.push(c) : porInst.set(c.inst, [c]) } for (const l of porInst.values()) grupo(l, m) }
   a(pid: string, m: object) { this.cons.get(pid)?.manda(m) }
   meta(): Meta { return { cod: this.cod, juego: this.juego, publica: this.publica, estado: this.estado, n: this.jug.length, max: this.info.max, esp: this.esp.size, host: this.jug.find(j => j.pid === this.host)?.nombre ?? '', jug: this.jug.map(j => ({ nombre: j.nombre, avatar: j.avatar, marco: j.marco })) } }
@@ -35,6 +41,7 @@ export class Sala {
     else this.esp.set(c.pid, { nombre: f.nombre, avatar: f.avatar })
     if (!this.jug.some(x => x.pid === this.host && !x.bot)) this.host = this.jug.find(x => !x.bot)?.pid ?? c.pid
     this.avisa(); this.a(c.pid, { t: 'chats', l: this.chat.slice(-30) })
+    if (this.s && j && this.metas.length) this.a(c.pid, { t: 'metas', ids: this.metas, c: this.cue[c.pid] ?? {} })
     if (this.s) this.a(c.pid, { t: 'juego', v: this.L.vista(this.ctx(), j ? c.pid : null, Date.now()) })
   }
   /** Se cayó la conexión: se le guarda el lugar un momento. */
@@ -61,12 +68,14 @@ export class Sala {
     if (this.juego === 'royale' && !this.solo) { const n = this.op.rel ?? 2; while (n && this.jug.length < this.info.max) { this.bot(n); this.jug[this.jug.length - 1].rel = true } if (this.jug.length < 2) return 'Falta un rival: invita a alguien o activa los bots.' }
     if (this.jug.length < this.info.min) return `Faltan jugadores: mínimo ${this.info.min}. Puedes añadir un bot.`
     this.estado = 'juega'; this.res = null; this.humanos = this.jug.filter(j => !j.bot).length; this.toca = Date.now()
-    this.s = this.L.crear(this.jug, this.op, Date.now()); this.avisa()
+    this.s = this.L.crear(this.jug, this.op, Date.now()); this.metas = eligeMetas(this.juego, this.jug.length); this.cue = {}; this.avisa()
+    if (this.metas.length) for (const j of this.jug) if (!j.bot) this.a(j.pid, { t: 'metas', ids: this.metas, c: {} })
     for (const pid of this.cons.keys()) this.a(pid, { t: 'juego', nuevo: true, v: this.L.vista(this.ctx(), this.jug.some(j => j.pid === pid) ? pid : null, Date.now()) })
     return ''
   }
   termina(p: Puesto[]) {
     if (this.estado !== 'juega') return
+    for (const x of p) { if (x.gano || x.pos === 1) this.suma(x.pid, 'top1', 1); if (x.pos <= 3) this.suma(x.pid, 'top3', 1); if (x.pos <= 5) this.suma(x.pid, 'top5', 1); if (!x.extra && this.metas.length) { const ok = this.lasMetas().filter(m => (this.cue[x.pid]?.[m.k] ?? 0) >= m.n); x.extra = { mo: ok.reduce((a, m) => a + PAGA_META[m.nivel], 0), metas: ok.map(m => m.txt), via: [] } } }
     this.estado = 'fin'; this.tFin = Date.now(); const n = this.jug.length, UMB: Record<JuegoId, number> = { ajedrez: 0, carreras: 1, cultura: 5000, abismo: 3500, bomba: 8, royale: 3 }
     if (n === 1) p[0].gano = p[0].pts >= UMB[this.juego]
     const empate = n > 1 && p.every(x => x.pos === 1) && !p.some(x => x.gano)

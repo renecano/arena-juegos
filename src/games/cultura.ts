@@ -2,6 +2,7 @@ import { CATEGORIAS, type CatId } from '../../shared/categorias'
 import { h, ico, avatar, num } from '../ui'
 import { sfx } from '../sfx'
 import type { Montar } from '../juego'
+import { foro, objetos } from './cultura-arte'
 import './cultura.css'
 const DIB: Record<CatId, string> = {
   ia: 'M8 8h8v8H8zM10 4v4M14 4v4M10 16v4M14 16v4M4 10h4M4 14h4M16 10h4M16 14h4', finanzas: 'M3 20h18M6 17v-5M11 17V8M16 17v-7M4 9l6-5 5 4 6-5M17 3h4v4', tecnologia: 'M4 5h16v11H4zM2 20h20M9 16v4M15 16v4', literatura: 'M12 6c-2-2-5-2-9-2v14c4 0 7 0 9 2 2-2 5-2 9-2V4c-4 0-7 0-9 2zM12 6v14',
@@ -12,8 +13,9 @@ const DIB: Record<CatId, string> = {
 const F = ['M12 3l9 18H3z', 'M12 2l10 10-10 10L2 12z', 'M12 3a9 9 0 100 18 9 9 0 000-18', 'M3 3h18v18H3z'], svg = (d: string, t: number, lleno = false) => h('span', { class: 'ico', html: `<svg width="${t}" height="${t}" viewBox="0 0 24 24" ${lleno ? 'fill="currentColor"' : 'fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"'}><path d="${d}"/></svg>` })
 export const montar: Montar = e => {
   let v: any = {}, mia = -1, fuera: number[] = [], doble = false, com = { m: 1, d: 1 }, fin = 0, vivo = true, id = 0, ts = -1, clave = ''
-  const fondo = h('div', { class: 'cu-rayos' }), giro = h('div', { class: 'cu-gi' }), cab = h('div', { class: 'cu-cab' }), q = h('h1', { class: 'cu-q' }), ops = h('div', { class: 'cu-ops' }), barra = h('i'), seg = h('b', { class: 'cu-seg' }), pod = h('div', { class: 'cu-pod' }), com1 = h('div', { class: 'cu-com' }), nota = h('p', { class: 'cu-nota' })
-  const raiz = h('div', { class: 'cu' }, fondo, giro, h('div', { class: 'cu-c' }, cab, q, h('div', { class: 'cu-t' }, h('span', {}, barra), seg), ops, h('div', { class: 'cu-pie' }, nota, com1)), pod); e.el.append(raiz)
+  const fondo = h('canvas', { class: 'cu-foro' }), flota = h('div', { class: 'cu-flo' }), luces = h('div', { class: 'cu-luz' }, h('i'), h('i')), giro = h('div', { class: 'cu-gi' }), cab = h('div', { class: 'cu-cab' }), q = h('h1', { class: 'cu-q' }), ops = h('div', { class: 'cu-ops' }), barra = h('i'), seg = h('b', { class: 'cu-seg' }), pod = h('div', { class: 'cu-pod' }), com1 = h('div', { class: 'cu-com' }), nota = h('p', { class: 'cu-nota' })
+  const raiz = h('div', { class: 'cu' }, fondo, luces, flota, giro, h('div', { class: 'cu-c' }, cab, q, h('div', { class: 'cu-t' }, h('span', {}, barra), seg), ops, h('div', { class: 'cu-pie' }, nota, com1)), pod); e.el.append(raiz)
+  let col = '#8b5cff'; const pintaForo = () => foro(fondo, raiz.clientWidth || 1, raiz.clientHeight || 1, col), mide = new ResizeObserver(pintaForo); mide.observe(raiz)
   const responde = (i: number) => { if (v.fase !== 'pregunta' || mia >= 0 || !e.juega() || fuera.includes(i)) return; mia = i; sfx.pop(); e.envia({ k: 'resp', r: i }); botones() }
   const botones = () => {
     const re = v.fase === 'revela' || v.fase === 'fin'
@@ -25,12 +27,15 @@ export const montar: Montar = e => {
     const k = m.n + m.fase; v = { ...m }; fin = performance.now() + (m.falta ?? 0); if (m.com) com = { m: m.com.m, d: m.com.d }
     if (m.n < 0) { q.textContent = '¿Quién sabe más?'; cab.replaceChildren(h('span', { class: 'cu-cat' }, 'Prepárate')); podios(); return }
     if (m.fase === 'previa' && k !== clave) { mia = -1; fuera = []; doble = false; sfx.turbo() } if (m.mia != null) mia = m.mia
-    const [nom, col] = CATEGORIAS[m.cat as CatId]; raiz.style.setProperty('--k', col); raiz.dataset.f = m.fase; if (k !== clave && m.fase === 'previa') { giro.replaceChildren(svg(DIB[m.cat as CatId], 420)); giro.style.animation = 'none'; void giro.offsetWidth; giro.style.animation = '' }
+    const [nom, tono] = CATEGORIAS[m.cat as CatId]; raiz.style.setProperty('--k', tono); raiz.dataset.f = m.fase; if (tono !== col) { col = tono; pintaForo() }
+    if (raiz.dataset.c !== m.cat) { raiz.dataset.c = m.cat; const o = objetos(m.cat as CatId), otra = (x: HTMLCanvasElement) => { const c = document.createElement('canvas'); c.width = c.height = 360; c.getContext('2d')!.drawImage(x, 0, 0); return c }; flota.replaceChildren(...Array.from({ length: 6 }, (_, i) => { const c = otra(o[i % o.length]); c.className = 'f' + i; return c })); giro.replaceChildren(...o.slice(0, 2)) }
+    if (k !== clave && m.fase === 'previa') { giro.style.animation = 'none'; void giro.offsetWidth; giro.style.animation = '' }
     cab.replaceChildren(h('span', { class: 'cu-cat' }, svg(DIB[m.cat as CatId], 24), nom), h('span', { class: 'cu-n' }, `${m.n + 1} de ${m.de}`), h('span', { class: 'cu-dif', title: ['', 'Fácil', 'Media', 'Difícil'][m.dif] }, '●'.repeat(m.dif), h('i', {}, '●'.repeat(3 - m.dif)))); q.textContent = m.q; q.classList.toggle('larga', m.q.length > 90)
     nota.textContent = m.fase === 'revela' ? (!e.juega() ? '' : mia === m.ok ? (m.racha[e.yo] > 2 ? `¡${m.racha[e.yo]} seguidas!` : '¡Correcto!') : mia < 0 ? 'Se acabó el tiempo' : 'Esta vez no') : ''; if (m.fase === 'revela' && k !== clave && e.juega()) mia === m.ok ? sfx.bien() : sfx.mal()
     clave = k; botones(); podios()
   }
   const cuadro = () => { if (!vivo) return; id = requestAnimationFrame(cuadro); const f = Math.max(0, fin - performance.now()); if (v.fase === 'pregunta') { barra.style.transform = `scaleX(${f / v.dur})`; const s = Math.ceil(f / 1000); if (s !== ts) { ts = s; seg.textContent = String(s); raiz.classList.toggle('apura', s <= 4); if (s <= 4 && s && mia < 0 && e.juega()) sfx.tic() } } else { barra.style.transform = `scaleX(${v.fase === 'previa' ? 1 : 0})`; seg.textContent = ''; raiz.classList.remove('apura') } }; cuadro()
   const tk = (x: KeyboardEvent) => { if (/INPUT|TEXTAREA/.test((x.target as HTMLElement).tagName)) return; const i = '1234'.indexOf(x.key); if (i >= 0) responde(i) }; addEventListener('keydown', tk)
-  return { sync: pinta, msg(m) { if (m.k === 'estado') pinta(m); else if (m.k === 'ya') { v.ya = [...(v.ya ?? []), m.pid]; podios(); if (m.pid !== e.yo) sfx.clic() } else if (m.k === 'mitad') { fuera = m.fuera; botones() } else if (m.k === 'doble') { doble = true; botones() } }, sala() { if (v.pts) podios() }, destruye() { vivo = false; cancelAnimationFrame(id); removeEventListener('keydown', tk); raiz.remove() } }
+  if (import.meta.env.DEV) (window as any).__cu = { get v() { return v }, pinta: (m: any) => pinta(m) }
+  return { sync: pinta, msg(m) { if (m.k === 'estado') pinta(m); else if (m.k === 'ya') { v.ya = [...(v.ya ?? []), m.pid]; podios(); if (m.pid !== e.yo) sfx.clic() } else if (m.k === 'mitad') { fuera = m.fuera; botones() } else if (m.k === 'doble') { doble = true; botones() } }, sala() { if (v.pts) podios() }, destruye() { vivo = false; mide.disconnect(); cancelAnimationFrame(id); removeEventListener('keydown', tk); raiz.remove() } }
 }

@@ -21,7 +21,7 @@ const cierra = (c: Ctx<S>, now: number) => {
     if (r && r.r === ok) {
       s.racha[j.pid] = (s.racha[j.pid] ?? 0) + 1; s.bien[j.pid] = (s.bien[j.pid] ?? 0) + 1
       const g = Math.round((400 + 100 * p.dif + 500 * (1 - r.t / s.dur) + Math.min(5, s.racha[j.pid] - 1) * 60) * (s.doble.includes(j.pid) ? 2 : 1))
-      s.sum[j.pid] = g; s.pts[j.pid] += g
+      s.sum[j.pid] = g; s.pts[j.pid] += g; c.suma(j.pid, 'bien'); c.suma(j.pid, 'rac', s.racha[j.pid], true); if (r.t < 4000) c.suma(j.pid, 'rap'); if (s.doble.includes(j.pid)) c.suma(j.pid, 'dob'); if (p.dif > 2) c.suma(j.pid, 'dif')
     } else { s.racha[j.pid] = 0; s.sum[j.pid] = 0 }
   }
   s.fase = 'revela'; s.hasta = now + 5200; c.todos({ k: 'estado', ...pub(c, now) })

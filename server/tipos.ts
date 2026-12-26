@@ -8,6 +8,8 @@ export interface Ctx<S> {
   s: S, jug: Asiento[], op: Record<string, any>
   todos(m: object): void
   a(pid: string, m: object): void
+  /** Suma a la cuenta de una meta de esta partida (o la deja en `v` si es un máximo). */
+  suma(pid: string, k: string, v?: number, max?: boolean): void
   fin(p: Puesto[]): void
 }
 export interface Juego<S = any> {

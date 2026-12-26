@@ -4,12 +4,15 @@ import { canvasTex, loadEnv, normalTex, makeNoise, Particles } from '../three/ki
 import { h, avatar } from '../ui'
 import { sfx } from '../sfx'
 import type { Montar } from '../juego'
+import { feria } from './bomba-arte'
 import './bomba.css'
 const ABC = 'abcdefghijlmnopqrstuvz', limpia = (s: string) => s.toLowerCase().replace(/ñ/g, '\u0001').normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/\u0001/g, 'ñ').replace(/[^a-zñ]/g, '')
 const POR: Record<string, string> = { sil: 'No lleva la sílaba', usada: 'Esa ya salió', no: 'No está en el diccionario' }
 export const montar: Montar = async e => {
   const E = crearEscena(e.el, { fov: 34, brillo: [.3, .5, 1], trazo: { umbral: .06, grosor: 2.6 } }), { s, cam } = E; let vivo = true, v: any = null, fin = 0, boom = 0, txt = '', ult = 0
-  s.background = canvasTex(1024, (g, z) => { const r = g.createRadialGradient(z / 2, z * .48, 20, z / 2, z * .5, z * .75); r.addColorStop(0, '#e2542c'); r.addColorStop(.42, '#7a1f38'); r.addColorStop(1, '#1d0a22'); g.fillStyle = r; g.fillRect(0, 0, z, z) }); s.environment = await loadEnv('sunset'); s.environmentIntensity = .7
+  s.background = new T.Color(0x3a1450); const tela = new T.CanvasTexture(feria()); tela.colorSpace = T.SRGBColorSpace; tela.generateMipmaps = true; const fondo = new T.Mesh(new T.PlaneGeometry(44, 23.2), new T.MeshBasicMaterial({ map: tela, toneMapped: false })); fondo.position.set(0, .6, -14); s.add(fondo);
+  // El fondo se ajusta a la pantalla para que siempre se vean la rueda, las carpas y los faroles.
+  const encuadra = () => { const d = cam.position.z + 14, alto = 2 * d * Math.tan(cam.fov * Math.PI / 360), k = Math.max(alto * 1.17 / 23.2, (alto * cam.aspect + 2.4) / 44); fondo.scale.setScalar(k); fondo.position.y = 2.1 - 2 * d / cam.position.z - alto / 2 - .3 + 11.6 * k }; s.environment = await loadEnv('sunset'); s.environmentIntensity = .7
   const ruido = makeNoise(4), sol = new T.DirectionalLight(0xffe0b8, 2.6); sol.position.set(4, 9, 6); sol.castShadow = true; sol.shadow.mapSize.set(1024, 1024); const azul = new T.PointLight(0x5b8cff, 60, 30); azul.position.set(-6, 3, -4); const luz = new T.PointLight(0xff9a3a, 30, 18, 1.6); s.add(sol, azul, luz)
   // Bomba de hierro con cara: mira a quien le toca y se pone nerviosa
   const B = new T.Group(), cu = new T.Group(); s.add(B); B.add(cu)
@@ -44,7 +47,7 @@ export const montar: Montar = async e => {
     hierro.emissiveIntensity = ner ** 2 * (.5 + Math.sin(t * 22) * .25); ojos.forEach(o => { o.p.position.x = x * .13; o.p.position.y = -y * .15; const pa = (t % 3.7) < .12 ? .08 : 1; o.g.scale.set(1 + ner * .18, (1 + ner * .18) * pa, 1) }); cejas.forEach((c, n) => { c.rotation.z = (n ? 1 : -1) * (-.28 + ner * .75); c.position.y = .86 + ner * .1 }); boca.rotation.z = ner > .3 ? 0 : Math.PI; boca.position.y = ner > .3 ? -.62 : -.38; boca.scale.setScalar(1 + ner * .25)
     const m = Math.min(.985, .02 + k * .96); mecha.geometry.setDrawRange(0, Math.floor(nInd / 6 * (1 - m)) * 6); cuerda.getPointAt(1 - m, pt); cu.localToWorld(pt); luz.position.copy(pt); luz.intensity = boom > 0 ? 160 : 24 + Math.random() * 22; if (boom <= 0) { chis.emit(pt, { spread: 2.7, v: [0, 1, 0], color: Math.random() < .5 ? 0xffe08a : 0xff8a2a, size: .1, life: .38, g: 5, n: v.fase === 'juega' ? 5 : 2 }); if (Math.random() < .5) humo.emit(pt, { v: [.2, 1.2, 0], spread: .25, color: 0x9a7a80, a: .16, size: .3, grow: .6, life: 1.3 }) }
     for (const z of trozos) if (z.m.visible) { z.v.y -= 12 * dt; z.m.position.addScaledVector(z.v, dt); z.m.rotation.x += dt * 7; z.m.rotation.y += dt * 5; if (z.m.position.y < -6) z.m.visible = false }
-    const sac = Math.max(0, boom - .5); cam.position.set((Math.random() - .5) * sac, 2.1 + (Math.random() - .5) * sac, cam.aspect < .8 ? 19 : 13); cam.lookAt(0, .1, 0); const sg = Math.ceil(f / (ner > .5 ? 260 : ner > 0 ? 520 : 1000)); if (sg !== ult && v.fase === 'juega') { ult = sg; sfx.tic(.12 + ner * .25) } chis.update(dt); humo.update(dt)
+    const sac = Math.max(0, boom - .5); cam.position.set((Math.random() - .5) * sac, 2.1 + (Math.random() - .5) * sac, cam.aspect < .8 ? 19 : 13); cam.lookAt(0, .1, 0); encuadra(); fondo.position.x = -Math.sin(t * .1) * .8; const sg = Math.ceil(f / (ner > .5 ? 260 : ner > 0 ? 520 : 1000)); if (sg !== ult && v.fase === 'juega') { ult = sg; sfx.tic(.12 + ner * .25) } chis.update(dt); humo.update(dt)
   })
   if (import.meta.env.DEV) (window as any).__ab = { E, get v() { return v } }
   return {
@@ -53,7 +56,7 @@ export const montar: Montar = async e => {
       if (m.k === 'estado') { v = m; fin = performance.now() + m.falta; pinta() } else if (m.k === 'esc') { if (m.pid !== e.yo) { txt = m.t; escribe(); sfx.tic(.05) } }
       else if (m.k === 'bien') { sfx.bien(); flota(m.pid, m.p, 'bien'); if (m.vida) { setTimeout(() => flota(m.pid, '+1 vida', 'vida'), 500); sfx.moneda() } }
       else if (m.k === 'mal') { sfx.mal(); txt = m.p; escribe('mal'); info.textContent = POR[m.por]; if (m.pid === e.yo) inp.select() }
-      else if (m.k === 'bum') { boom = 1.1; sfx.boom(); chis.emit({ x: 0, y: .2, z: 0 }, { spread: 12, color: 0xff7a1e, size: .9, life: .9, n: 200, g: 3 }); chis.emit({ x: 0, y: .2, z: 0 }, { spread: 5, color: 0xfff0b0, size: 2.6, life: .4, n: 40 }); humo.emit({ x: 0, y: .3, z: 0 }, { spread: 3.4, color: 0x2a1a22, a: .6, size: 1.7, grow: 2.2, life: 1.8, n: 60 }); trozos.forEach(z => { z.m.visible = true; z.m.position.set(0, .2, 0); z.v.set((Math.random() - .5) * 15, 3 + Math.random() * 9, (Math.random() - .5) * 13) }); flota(m.pid, m.vidas > 0 ? '-1 vida' : 'Eliminado', 'mal'); if (m.ej) { const x = h('div', { class: 'bo-ej' }, 'Servía: ', h('b', {}, m.ej)); capa.append(x); setTimeout(() => x.remove(), 3000) } capa.classList.add('tiembla'); setTimeout(() => capa.classList.remove('tiembla'), 500) }
+      else if (m.k === 'bum') { boom = 1.1; sfx.boom(); chis.emit({ x: 0, y: .2, z: 0 }, { spread: 12, color: 0xff8a2e, size: .34, life: 1.1, n: 240, g: 5 }); chis.emit({ x: 0, y: .2, z: 0 }, { spread: 5, color: 0xfff0b0, size: 1.7, life: .35, n: 26 }); humo.emit({ x: 0, y: .3, z: 0 }, { spread: 3.4, color: 0x2a1a22, a: .6, size: 1.7, grow: 2.2, life: 1.8, n: 60 }); trozos.forEach(z => { z.m.visible = true; z.m.position.set(0, .2, 0); z.v.set((Math.random() - .5) * 15, 3 + Math.random() * 9, (Math.random() - .5) * 13) }); flota(m.pid, m.vidas > 0 ? '-1 vida' : 'Eliminado', 'mal'); if (m.ej) { const x = h('div', { class: 'bo-ej' }, 'Servía: ', h('b', {}, m.ej)); capa.append(x); setTimeout(() => x.remove(), 3000) } capa.classList.add('tiembla'); setTimeout(() => capa.classList.remove('tiembla'), 500) }
     },
     sala() { pinta() }, destruye() { vivo = false; void vivo; clearTimeout(te); E.destruye(); capa.remove() },
   }

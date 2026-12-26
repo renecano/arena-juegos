@@ -32,7 +32,7 @@ const mueveA = (c: C, j: J, x: number, z: number, como: string) => { const p = {
 const muere = (c: C, v: J, de: number, w: number, now: number) => {
   const s = c.s, i = s.j.indexOf(v); if (!v.vivo) return
   v.pos = s.j.filter(x => x.vivo).length; v.vivo = false; v.hp = 0; v.usa = ''
-  const m = de >= 0 && de !== i ? s.j[de] : null; if (m) { m.ks++; if (m.vivo) { m.hp = Math.min(100, m.hp + 20); m.es = Math.min(100, m.es + 15); m.sucio = true } }
+  const m = de >= 0 && de !== i ? s.j[de] : null; if (m) { m.ks++; c.suma(m.pid, 'baj'); if (m.vivo) { m.hp = Math.min(100, m.hp + 20); m.es = Math.min(100, m.es + 15); m.sucio = true } }
   c.todos({ k: 'x', i, de: m ? de : -1, w, q: v.pos - 1 })
   const l: Partial<Item>[] = [...v.ar.filter(Boolean).map(a => ({ ...a! })), ...(['vida', 'escudo', 'bomba'] as const).flatMap(k => Array.from({ length: Math.min(2, v[k]) }, () => ({ c: k })))]
   if (l.length) suelta(c, riega(v.x, v.z, l) as any)
@@ -45,7 +45,7 @@ const lastima = (c: C, v: J, d: number, de: number, w: number, now: number, l?: 
   if (w !== -1 && v.inv > now) { l?.push([s.j.indexOf(v), 0, de, 1]); return }
   const q = de >= 0 ? s.j[de] : null; if (q?.bot) { d *= v.bot ? .45 : NIVEL[q.bot]!.dano; if (!v.bot) { if (v.agr && v.agr[0] !== de && now - v.agr[1] < 1500) d *= .5; else v.agr = [de, now] } }
   d = Math.max(1, Math.round(d)); let r = d; if (w !== -1 && v.es > 0) { const e = Math.min(v.es, r); v.es -= e; r -= e }
-  v.hp -= r; v.tDano = now; if (q && q !== v) { q.dano += d; if (v.b) { v.b.rival = de; v.b.visto = now; v.b.pensar = Math.min(v.b.pensar, now + 200) } }
+  v.hp -= r; v.tDano = now; if (q && q !== v) { q.dano += d; c.suma(q.pid, 'dan', d); if (v.b) { v.b.rival = de; v.b.visto = now; v.b.pensar = Math.min(v.b.pensar, now + 200) } }
   const e = [s.j.indexOf(v), d, de, 0]; if (l) l.push(e); else c.todos({ k: 'h', l: [e] })
   if (v.hp <= 0) muere(c, v, de, w, now)
 }
@@ -87,7 +87,7 @@ const toma = (c: C, j: J, it: Item, cambia: boolean) => {
 }
 const abre = (c: C, j: J) => {
   const s = c.s, M = crearMapa(), a = M.cofres.findIndex((q, i) => !s.cof[i] && Math.hypot(q.x - j.x, q.z - j.z) < 2.5)
-  if (a >= 0) { s.cof[a] = 1; c.todos({ k: 'cof', i: a, de: s.j.indexOf(j) }); suelta(c, riega(M.cofres[a].x, M.cofres[a].z, [arma([.3, .4, .24, .06]), { c: cosa() }, { c: Math.random() < .5 ? 'escudo' : cosa() }]) as any); return true }
+  if (a >= 0) { s.cof[a] = 1; c.suma(j.pid, 'cof'); c.todos({ k: 'cof', i: a, de: s.j.indexOf(j) }); suelta(c, riega(M.cofres[a].x, M.cofres[a].z, [arma([.3, .4, .24, .06]), { c: cosa() }, { c: Math.random() < .5 ? 'escudo' : cosa() }]) as any); return true }
   const k = s.cajas.findIndex(q => !q.ab && Date.now() > q.cae && Math.hypot(q.x - j.x, q.z - j.z) < 2.7)
   if (k >= 0) { s.cajas[k].ab = true; c.todos({ k: 'caj', i: k }); const w = azar(BOLSA); suelta(c, riega(s.cajas[k].x, s.cajas[k].z, [{ w: 7, r: 3, m: ARMAS[7].carga }, { w, r: 3, m: ARMAS[w].carga }, { c: 'escudo' }, { c: 'escudo' }, { c: 'vida' }, { c: 'bomba' }]) as any); return true }
   const it = s.it.filter(x => x.w != null).map(x => ({ x, d: Math.hypot(x.x - j.x, x.z - j.z) })).filter(x => x.d < 2.3).sort((p, q) => p.d - q.d)[0]; return it ? toma(c, j, it.x, true) : false

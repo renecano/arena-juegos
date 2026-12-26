@@ -31,8 +31,9 @@ const sigue = (c: Ctx<S>, now: number, cambia: boolean) => {
 }
 const acierta = (c: Ctx<S>, pid: string, p: string, now: number) => {
   const s = c.s; s.usadas.push(p); s.bien[pid]++
+  c.suma(pid, 'pal'); c.suma(pid, 'lar', p.length, true); if (s.dur - (s.hasta - now) < 4000) c.suma(pid, 'rap')
   let vida = false; const l = new Set(s.letras[pid]); for (const x of p) if (ABC.includes(x)) l.add(x)
-  if (l.size === ABC.length) { l.clear(); if (s.vidas[pid] < 4) s.vidas[pid]++; vida = true }
+  if (l.size === ABC.length) { l.clear(); if (s.vidas[pid] < 4) s.vidas[pid]++; vida = true; c.suma(pid, 'vid') }
   s.letras[pid] = [...l].join('')
   c.todos({ k: 'bien', pid, p, vida }); sigue(c, now, true)
 }

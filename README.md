@@ -7,7 +7,7 @@ Plataforma de juegos en el navegador, para una persona o en línea, con niveles,
 | **Campo de Reyes** | Ajedrez 3D en un campo de batalla: cada pieza es un guerrero y cada captura, un duelo. Con marcador, reloj y rival de 3 niveles. |
 | **Rueda Suelta** | Carreras de karts en 3 circuitos. Ocho pilotos con poder propio, derrapes con turbo y bots. |
 | **Sabelotodo** | Cultura general en 14 temas: IA, finanzas, tecnología, literatura, historia, ciencia y más. |
-| **Abismo** | Siete preguntas abiertas: mientras más rara la respuesta, más te hundes (hasta 7,000 m). Hay una inmersión diaria igual para todos. |
+| **Abismo** | Siete preguntas abiertas: mientras más rara la respuesta, más te hundes (hasta casi 11,000 m), con zonas, cofres y una bitácora de hallazgos. Hay una inmersión diaria igual para todos. |
 | **Isla Brava** | Battle royale de 16 en una isla con 9 lugares: eliges dónde caer, abres cofres, juntas armas y huyes de la tormenta. Los lugares vacíos se llenan con bots. |
 | **Mecha Corta** | Escribe una palabra con la sílaba antes de que explote la bomba. |
 

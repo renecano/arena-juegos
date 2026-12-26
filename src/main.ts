@@ -8,6 +8,7 @@ import { sfx, enMudo, alternaMudo } from './sfx'
 import { JUEGOS, ORDEN, CATALOGO, EJERCITOS, PILOTOS, KARTS, AVATARES, MARCOS, REACCIONES, GRATIS, type JuegoId } from '../shared/catalog'
 import { HALLAZGOS, RAREZA, ZONAS } from '../shared/abismo'
 import { nivelDe, ligaDe, LIGAS, LOGROS, misionesDe, type Perfil } from '../shared/progreso'
+import { METAS_DE, PAGA_META } from '../shared/metas'
 import { PODERES } from '../shared/isla'
 import { CATEGORIAS } from '../shared/categorias'
 import type { Pantalla, Montar } from './juego'
@@ -146,8 +147,22 @@ const comun = () => {
   const pon = (x: any) => { const abajo = lista.scrollTop + lista.clientHeight > lista.scrollHeight - 30; lista.append(h('p', {}, h('b', {}, x.n), ' ', x.m)); if (abajo) lista.scrollTop = 1e6 }
   chats.forEach(pon); (cja as any).pon = (x: any) => { pon(x); if (cja.hidden && x.pid !== p().id) { punto.hidden = false; chatNuevo++ } }
   const mirando = h('span', { class: 'mirando' }, ico('ojo', 16), s.esp.length)
-  return { cja, mirando, el: h('div', { class: 'herr' }, h('button', { class: 'plano', 'aria-label': 'Salir', onclick: salir }, ico('volver')), h('button', { class: 'plano', 'aria-label': 'Sonido', onclick: (e: Event) => (e.currentTarget as HTMLElement).replaceChildren(ico(alternaMudo() ? 'mudo' : 'sonido')) }, ico(enMudo() ? 'mudo' : 'sonido')), mirando, h('span', { class: 'der' }, h('button', { class: 'plano', 'aria-label': 'Reacciones', onclick: () => { panel.hidden = !panel.hidden; cja.hidden = true } }, ico('cara')), h('button', { class: 'plano', 'aria-label': 'Chat', onclick: () => { cja.hidden = !cja.hidden; panel.hidden = true; punto.hidden = true; lista.scrollTop = 1e6; if (!cja.hidden) i.focus() } }, ico('chat'), punto)), panel, cja) }
+  const lis = h('div', { class: 'metas-l', hidden: true }), bot = h('button', { class: 'plano metas-b', hidden: true, 'aria-label': 'Tus metas', onclick: () => { clearTimeout(tMet); lis.hidden = !lis.hidden } }, ico('trofeo', 18), h('b', {}, '0/3'))
+  return { cja, mirando, met: { bot, lis }, el: h('div', { class: 'herr' }, h('button', { class: 'plano', 'aria-label': 'Salir', onclick: salir }, ico('volver')), h('button', { class: 'plano', 'aria-label': 'Sonido', onclick: (e: Event) => (e.currentTarget as HTMLElement).replaceChildren(ico(alternaMudo() ? 'mudo' : 'sonido')) }, ico(enMudo() ? 'mudo' : 'sonido')), mirando, bot, lis, h('span', { class: 'der' }, h('button', { class: 'plano', 'aria-label': 'Reacciones', onclick: () => { panel.hidden = !panel.hidden; cja.hidden = true } }, ico('cara')), h('button', { class: 'plano', 'aria-label': 'Chat', onclick: () => { cja.hidden = !cja.hidden; panel.hidden = true; punto.hidden = true; lista.scrollTop = 1e6; if (!cja.hidden) i.focus() } }, ico('chat'), punto)), panel, cja) }
 }
+/** Metas de la partida en curso: un botón arriba con el avance y una lista que se abre sola al empezar. */
+let metas: { ids: string[], c: Record<string, number> } | null = null, tMet = 0
+const pintaMetas = (abre = false) => {
+  const j = red.sala?.juego as JuegoId, l = (METAS_DE[j] ?? []).filter(m => metas?.ids.includes(m.id)); if (!C || !metas || !l.length) return
+  const { bot, lis } = C.met, listo = (m: typeof l[0]) => (metas!.c[m.k] ?? 0) >= m.n; bot.hidden = false; bot.lastElementChild!.textContent = `${l.filter(listo).length}/${l.length}`
+  lis.replaceChildren(h('b', {}, 'Tus metas'), ...l.map(m => { const a = Math.min(m.n, Math.floor(metas!.c[m.k] ?? 0)); return h('div', { class: a >= m.n ? 'ok' : '' }, h('i', { style: `width:${a / m.n * 100}%` }), h('span', {}, m.txt), h('small', {}, m.n > 1 && a < m.n ? `${num(a)}/${num(m.n)}` : ''), h('em', {}, moneda(15), PAGA_META[m.nivel])) }))
+  if (abre) { lis.hidden = false; clearTimeout(tMet); tMet = window.setTimeout(() => lis.hidden = true, 5500) }
+}
+red.on('metas', m => {
+  const antes = metas; metas = { ids: m.ids, c: m.c }; const nueva = !antes || antes.ids !== m.ids && antes.ids.join() !== m.ids.join() || !Object.keys(m.c).length
+  if (!nueva) for (const x of METAS_DE[red.sala?.juego as JuegoId] ?? []) if (m.ids.includes(x.id) && (m.c[x.k] ?? 0) >= x.n && (antes!.c[x.k] ?? 0) < x.n && modoJuego) { sfx.moneda(); const e = h('div', { class: 'metok', role: 'status' }, moneda(30), h('span', {}, h('b', {}, 'Meta cumplida'), `${x.txt}, +${PAGA_META[x.nivel]} monedas`)); document.querySelector('.metok')?.remove(); app.append(e); setTimeout(() => e.remove(), 3600) }
+  pintaMetas(nueva)
+})
 let C: ReturnType<typeof comun> | null = null
 const opciones = (s: SalaPub) => {
   const soy = s.host === p().id, op = (o: object) => red.envia({ t: 'op', op: o }), r: Node[] = []
@@ -179,7 +194,7 @@ const abreJuego = async (v: any) => {
   quitaJuego(); limpia(); modoJuego = true; const s = red.sala!, j = s.juego as JuegoId, yo = ++montando
   app.className = 'en-juego'; const el = h('div', { class: 'lienzo j-' + j }); C = comun(); capa = h('div', { class: 'flotan' })
   const carga = h('div', { class: 'cargando', style: `--c:${JUEGOS[j].color}` }, h('b', {}, JUEGOS[j].nombre), h('span', {}, 'Preparando la partida'))
-  app.replaceChildren(el, C.el, capa, carga)
+  app.replaceChildren(el, C.el, capa, carga); pintaMetas(true)
   try {
     let m; try { m = await cargar[j]() } catch (e) {
       // Se publicó una versión nueva con esta pestaña abierta: los archivos viejos ya no existen. Se recarga una vez y se vuelve a la misma sala

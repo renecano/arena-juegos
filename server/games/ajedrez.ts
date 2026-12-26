@@ -32,9 +32,10 @@ export const ajedrez: Juego<S> = {
       if (s.limite) { s.reloj[i] = Math.max(0, s.reloj[i] - Math.max(0, now - s.desde)) + s.inc }
       s.desde = now; s.turno = 1 - i; s.pgn.push(r.san); s.fen = g.fen(); s.tablas = ''
       let gano = 0
-      if (r.captured) { gano += VAL[r.captured] * 10; s.caidos[i].push(r.captured) }
-      if (r.promotion) gano += 20
-      if (g.isCheck()) gano += 5
+      if (r.captured) { gano += VAL[r.captured] * 10; s.caidos[i].push(r.captured); c.suma(c.jug[i].pid, 'cap'); c.suma(c.jug[i].pid, 'cap_' + r.captured) }
+      if (r.promotion) { gano += 20; c.suma(c.jug[i].pid, 'cor') }
+      if (g.isCheck()) { gano += 5; c.suma(c.jug[i].pid, 'jaq') }
+      if (/^O-O/.test(r.san)) c.suma(c.jug[i].pid, 'enr'); if (g.isCheckmate()) c.suma(c.jug[i].pid, 'mate')
       s.pts[i] += gano
       s.ult = { de: r.from, a: r.to, san: r.san, pieza: r.piece, cap: r.captured, pr: r.promotion, fl: r.flags, i }
       c.todos({ k: 'mov', ...s.ult, n: s.pgn.length, fen: s.fen, reloj: s.reloj, desde: s.desde, now, pts: s.pts, gano, jaque: g.isCheck(), caidos: s.caidos })

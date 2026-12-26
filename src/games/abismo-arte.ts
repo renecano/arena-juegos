@@ -4,21 +4,21 @@ const T2 = Math.PI * 2
 export const lienzo = (w: number, h: number) => { const c = document.createElement('canvas'); c.width = Math.ceil(w); c.height = Math.ceil(h); return c }
 export const mezcla = (a: string, b: string, t: number) => { const p = (s: string) => [1, 3, 5].map(i => parseInt(s.slice(i, i + 2), 16)), x = p(a), y = p(b); return '#' + x.map((v, i) => Math.round(v + (y[i] - v) * t).toString(16).padStart(2, '0')).join('') }
 export const azarDe = (n: number) => { const s = Math.sin(n * 127.1 + 311.7) * 43758.5453; return s - Math.floor(s) }
-const lin = (g: G, x0: number, y0: number, x1: number, y1: number, ...c: string[]) => { const l = g.createLinearGradient(x0, y0, x1, y1); c.forEach((k, i) => l.addColorStop(i / (c.length - 1), k)); return l }
-const rad = (g: G, x: number, y: number, r: number, ...c: string[]) => { const l = g.createRadialGradient(x, y, 0, x, y, r); c.forEach((k, i) => l.addColorStop(i / (c.length - 1), k)); return l }
-const P = (d: string) => new Path2D(d)
-const elip = (x: number, y: number, a: number, b = a, r = 0) => { const p = new Path2D(); p.ellipse(x, y, a, b, r, 0, T2); return p }
+export const lin = (g: G, x0: number, y0: number, x1: number, y1: number, ...c: string[]) => { const l = g.createLinearGradient(x0, y0, x1, y1); c.forEach((k, i) => l.addColorStop(i / (c.length - 1), k)); return l }
+export const rad = (g: G, x: number, y: number, r: number, ...c: string[]) => { const l = g.createRadialGradient(x, y, 0, x, y, r); c.forEach((k, i) => l.addColorStop(i / (c.length - 1), k)); return l }
+export const P = (d: string) => new Path2D(d)
+export const elip = (x: number, y: number, a: number, b = a, r = 0) => { const p = new Path2D(); p.ellipse(x, y, a, b, r, 0, T2); return p }
 /** Rellena una forma con volumen: degradado, media luna de sombra abajo a la derecha y de luz arriba a la izquierda. */
-const vol = (g: G, p: Path2D, c1: string, c2: string, o: { y0?: number, y1?: number, d?: number, luz?: number, som?: number } = {}) => {
+export const vol = (g: G, p: Path2D, c1: string, c2: string, o: { y0?: number, y1?: number, d?: number, luz?: number, som?: number } = {}) => {
   const { y0 = -100, y1 = 100, d = 8, luz = .38, som = .26 } = o
   g.fillStyle = lin(g, 0, y0, 0, y1, c1, c2); g.fill(p); g.save(); g.clip(p)
   const fuera = (dx: number, dy: number, c: string) => { const q = new Path2D(); q.rect(-900, -900, 1800, 1800); q.addPath(p, new DOMMatrix([1, 0, 0, 1, dx, dy])); g.fillStyle = c; g.fill(q, 'evenodd') }
   fuera(-d, -d * 1.2, `rgba(20,0,50,${som})`); fuera(d * .55, d * .7, `rgba(255,255,255,${luz})`); g.restore()
 }
-const linea = (g: G, p: Path2D, c: string | CanvasGradient, w: number) => { g.strokeStyle = c; g.lineWidth = w; g.lineCap = g.lineJoin = 'round'; g.stroke(p) }
-const ojo = (g: G, x: number, y: number, r: number, mx = .2, my = .1, iris = '#1c1030') => { g.fillStyle = '#fff'; g.fill(elip(x, y, r, r * 1.08)); g.fillStyle = iris; g.fill(elip(x + r * mx, y + r * my, r * .62)); g.fillStyle = '#fff'; g.fill(elip(x + r * (mx - .24), y + r * (my - .28), r * .22)) }
-const sonrisa = (g: G, x: number, y: number, w: number, c = '#1c1030', l = 4) => linea(g, P(`M${x - w} ${y}Q${x} ${y + w * .9} ${x + w} ${y}`), c, l)
-const giro = (g: G, x: number, y: number, a: number, f: () => void, sx = 1, sy = 1) => { g.save(); g.translate(x, y); g.rotate(a); g.scale(sx, sy); f(); g.restore() }
+export const linea = (g: G, p: Path2D, c: string | CanvasGradient, w: number) => { g.strokeStyle = c; g.lineWidth = w; g.lineCap = g.lineJoin = 'round'; g.stroke(p) }
+export const ojo = (g: G, x: number, y: number, r: number, mx = .2, my = .1, iris = '#1c1030') => { g.fillStyle = '#fff'; g.fill(elip(x, y, r, r * 1.08)); g.fillStyle = iris; g.fill(elip(x + r * mx, y + r * my, r * .62)); g.fillStyle = '#fff'; g.fill(elip(x + r * (mx - .24), y + r * (my - .28), r * .22)) }
+export const sonrisa = (g: G, x: number, y: number, w: number, c = '#1c1030', l = 4) => linea(g, P(`M${x - w} ${y}Q${x} ${y + w * .9} ${x + w} ${y}`), c, l)
+export const giro = (g: G, x: number, y: number, a: number, f: () => void, sx = 1, sy = 1) => { g.save(); g.translate(x, y); g.rotate(a); g.scale(sx, sy); f(); g.restore() }
 
 // ---------- Hallazgos, en una caja de 200 x 200 centrada en cero
 const tentaculo = (x0: number, y0: number, x1: number, y1: number, x2: number, y2: number, x3: number, y3: number, w0: number, w1: number) => {
