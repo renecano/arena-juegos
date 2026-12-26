@@ -22,7 +22,7 @@ export const crearProbador = async (): Promise<Probador> => {
   })
   return { el, pon(p, aspecto, festeja) {
     const k = aspecto ? aspecto : p.id, mio = ++turno; (aro.material as T.MeshBasicMaterial).color.set(p.color)
-    let q = cache.get(k); if (!q) { q = crearMuneco(p, () => undefined, false, aspecto).then(x => { if (x.arma) x.arma.visible = false; return x }); cache.set(k, q); q.catch(() => cache.delete(k)) }
+    let q = cache.get(k); if (!q) { q = crearMuneco(p, () => undefined, false, aspecto, { alta: true }).then(x => { if (x.arma) x.arma.visible = false; return x }); cache.set(k, q); q.catch(() => cache.delete(k)) }
     q.then(x => { if (mio !== turno || !vivo) return; if (m !== x) { if (m) s.remove(m.g); m = x; s.add(x.g) } if (festeja) x.todo('cheer') }).catch(() => {})
   }, quita() { vivo = false; r.setAnimationLoop(null); r.dispose(); r.forceContextLoss(); el.remove() } }
 }

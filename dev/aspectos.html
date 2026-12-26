@@ -7,6 +7,6 @@ const s=new T.Scene;s.background=new T.Color(0x5b7f8c);s.environment=await loadE
 const fil=Math.ceil(L.length/col),pw=kart?3.6:5,ph=kart?3.4:2.9,k=Math.max(pw*col/W,ph*fil/H),c=new T.OrthographicCamera(-W*k/2,W*k/2,H*k/2,-H*k/2,.1,80);c.position.set(0,6,30);c.lookAt(0,0,0)
 for(let i=0;i<L.length;i++){const x=(i%col-(col-1)/2)*pw,y=((fil-1)/2-Math.floor(i/col))*ph-1.2
 if(kart){const m=await crearKart(PILOTOS[0],'#e0322b',L[i]);m.pinta({v:0,giro:0,slip:0,y:0,pitch:0,dt:.3,turbo:false,escudo:false,fant:false,trompo:0,salto:0});m.grupo.position.set(x,y,0);m.grupo.rotation.y=.6;s.add(m.grupo);continue}
-for(const b of [0,1]){const m=await crearMuneco(PILOTOS[0],()=>undefined,q.has('raya'),L[i]);m.arma.visible=false;m.g.position.set(x+(b-.5)*2.3,y,0);for(let j=0;j<8;j++)m.pinta({dt:.05,vx:0,vz:0,a:b?Math.PI+.5:.35,f:0,lejos:false});s.add(m.g)}}
+for(const b of [0,1]){const m=await crearMuneco(PILOTOS[0],()=>undefined,q.has('raya'),L[i],{alta:!q.has('baja')});m.arma.visible=false;m.g.position.set(x+(b-.5)*2.3,y,0);for(let j=0;j<8;j++)m.pinta({dt:.05,vx:0,vz:0,a:b?Math.PI+.5:.35,f:0,lejos:false});s.add(m.g)}}
 r.render(s,c);window.ok=1
 </script>
