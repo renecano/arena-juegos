@@ -5,7 +5,7 @@ import { nivelDe, ligaDe, misionesDe, hoy, LOGROS, TOPE_BOTS, xpDeNivel, type Pe
 import { redis, redisSub, INST, abreFicha, sella, nuevoPerfil, limpiaNombre, leePerfil, guardaPerfil, alDia, marca, top, tiene } from './almacen'
 import { HALLAZGOS, RAREZA } from '../shared/abismo'
 import { montaAmigos, nuevoAm, type EstadoAm } from './amigos'
-import { recuerdaContexto, donde } from './kv'
+import { recuerdaContexto, donde, lee, pon } from './kv'
 import { Sala, ponGrupo, type Con, type Meta, type Premio } from './salas'
 
 const salas = new Map<string, Sala>()
@@ -100,7 +100,11 @@ const saleDe = (s: Sala, c: Con, castiga: boolean) => {
   if (castiga && s.estado === 'juega' && s.humanos >= 2 && s.jug.some(j => j.pid === c.pid)) { const m = { t: '_premio', d: { juego: s.juego, pos: s.jug.length, n: s.jug.length, gano: false, empate: false, pts: 0, humanos: s.humanos, bot: 0, publica: s.publica, solo: false, abandono: true } satisfies Premio }; c.inst === INST ? premia(c as Cli, m.d) : c.manda(m) }
   s.sale(c.pid)
 }
-const entra = async (c: Cli, cod: string, ver: boolean) => {
+// Registro de salas abiertas: al que no encuentra la suya aquí le dice si vale la pena buscarla en otras copias
+const anota = (s: Sala) => { s.nota = Date.now(); return Promise.all([pon('s:' + s.cod, { t: Date.now() }, 200), pon('salas', { t: Date.now() }, 200)]) }
+/** Solo se afirma que no existe si el registro responde; si está en pausa o vacío, no se sabe y hay que seguir buscando. */
+const noExiste = async (cod: string) => !await lee('s:' + cod) && !!await lee('salas')
+const entra = async (c: Cli, cod: string, ver: boolean, vuelta = 0) => {
   cod = cod.toUpperCase().replace(/[^A-Z]/g, '').slice(0, 4)
   if (c.sala && c.sala !== cod) fuera(c)
   let s = salas.get(cod)
@@ -109,7 +113,7 @@ const entra = async (c: Cli, cod: string, ver: boolean) => {
     if (d && d.inst !== INST && Date.now() - d.t < 40e3) { c.sala = cod; c.lejana = d.inst; pubInst(d.inst, { k: 'in', cod, pid: c.pid, inst: INST, f: asiento(c.p!), m: { t: 'entra', ver } }); return }
     if (d) { s = Sala.importa(d.d); salas.set(cod, s) } // su servidor se apagó: seguimos desde la última copia
   }
-  if (!s) { c.sala = ''; return c.manda({ t: 'nosala' }) }
+  if (!s) { c.sala = ''; return c.manda({ t: 'nosala', no: !vuelta && !redis && await noExiste(cod) }) }
   c.sala = cod; c.lejana = ''; s.entra(c, asiento(c.p!), ver); publica()
 }
 const enSala = (s: Sala, c: Con, f: any, m: any) => {
@@ -150,14 +154,14 @@ const maneja = async (c: Cli, m: any) => {
     if (!p) { if (!m.nombre) return c.manda({ t: 'quien' }); p = nuevoPerfil(m.nombre) }
     const otra = porPid.get(p.id); if (otra && otra !== c) { otra.manda({ t: 'otra' }); otra.p = null; setTimeout(() => otra.ws.close(4001), 100) }
     c.p = p; c.pid = p.id; porPid.set(p.id, c); const bono = alDia(p); await guardaPerfil(p)
-    mandaPerfil(c, { bono, racha: p.racha, fijo: !!redis }); if (m.sala) await entra(c, m.sala, !!m.ver); amigos.paso(c, true); return
+    mandaPerfil(c, { bono, racha: p.racha, fijo: !!redis }); if (m.sala) await entra(c, m.sala, !!m.ver, m.v | 0); if (!m.sala || c.sala) amigos.paso(c, true); return
   }
   const p = c.p; if (!p) return
   if (String(m.t).startsWith('am-')) return amigos.pide(c, m)
   switch (m.t) {
     case 'lobby': c.lobby = !!m.ver; if (c.lobby) c.manda(await lobby()); return
     case 'crear': {
-      if (!(m.juego in JUEGOS)) return; fuera(c); const s = new Sala(codigo(), m.juego); s.publica = !!m.publica && !m.solo; s.solo = !!m.solo; s.op = limpiaOp(m.op); salas.set(s.cod, s)
+      if (!(m.juego in JUEGOS)) return; fuera(c); const s = new Sala(codigo(), m.juego); s.publica = !!m.publica && !m.solo; s.solo = !!m.solo; s.op = limpiaOp(m.op); salas.set(s.cod, s); anota(s)
       c.sala = s.cod; s.host = c.pid; s.entra(c, asiento(p)); const nb = Math.max(0, Math.min(JUEGOS[s.juego].max - 1, m.bots | 0)); for (let i = 0; i < nb; i++) s.bot(m.nivel)
       if (m.ya) s.empieza(); else s.avisa(); publica(true); return
     }
@@ -222,7 +226,7 @@ let rel: NodeJS.Timeout | null = null, n = 0
 const reloj = () => { rel ??= setInterval(() => {
   n++; const now = Date.now()
   for (const c of clis) c.ficha = Math.min(90, c.ficha + 3)
-  for (const s of salas.values()) { s.tick(now); if (s.muerta) { salas.delete(s.cod); redis?.del('s:' + s.cod).catch(() => {}) } }
+  for (const s of salas.values()) { s.tick(now); if (!redis && s.cons.size && now - s.nota > 80e3) anota(s); if (s.muerta) { salas.delete(s.cod); redis?.del('s:' + s.cod).catch(() => {}) } }
   if (n % 20 === 0) for (const c of clis) amigos.paso(c)
   if (n % 40 === 0) { publica(); const l = [...clis].filter(c => c.lobby && !c.sala); if (l.length) lobby().then(m => { const s = JSON.stringify(m); for (const c of l) crudo(c, s) }) }
   if (!clis.size && !salas.size) { clearInterval(rel!); rel = null }

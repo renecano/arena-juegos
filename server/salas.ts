@@ -21,6 +21,7 @@ const PILS = ['caballero', 'maga', 'barbaro', 'picaro', 'encapuchada', 'huesos',
 export interface Premio { juego: JuegoId, pos: number, n: number, gano: boolean, empate: boolean, pts: number, mejor?: number, humanos: number, bot: number, publica: boolean, solo: boolean, diaria?: boolean, abandono?: boolean, rival?: string, extra?: Extra }
 
 export class Sala {
+  nota = 0
   jug: Asiento[] = []; cons = new Map<string, Con>(); esp = new Map<string, { nombre: string, avatar: string }>(); lejos = new Map<string, number>()
   estado: 'espera' | 'juega' | 'fin' = 'espera'; host = ''; s: any = null; op: Record<string, any> = {}; res: any = null; tFin = 0; humanos = 0; toca = Date.now(); vacia = 0; chat: any[] = []; publica = false; solo = false; metas: string[] = []; cue: Record<string, Record<string, number>> = {}
   constructor(public cod: string, public juego: JuegoId) {}

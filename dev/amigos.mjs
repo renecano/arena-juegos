@@ -33,6 +33,8 @@ const f1 = b.f; b.w.close(); b = await cli(B, 'Beto', f1); await new Promise(r =
 // Solicitud a alguien de la misma sala. En vivo puede tocar otra copia: se reintenta como el navegador
 const cod = a.h.sala.s.cod; let e; for (let i = 0; i < 14 && !e?.h.sala; i++) { e?.w.close(); e = await cli(A, 'Eva', undefined, cod); await hasta(() => e.h.sala || e.h.nosala, 4e3) }
 e.e({ t: 'am-dm', id: a.p.id, m: 'spam' }); e.e({ t: 'am-invita', id: a.p.id }); e.e({ t: 'am-pide', id: a.p.id }); ok('solicitud desde la sala', await hasta(() => a.h.amigos.solic.length === 1)); ok('un desconocido no puede escribir', !a.l.some(m => m.m === 'spam') && !a.h.invita)
+const z = await cli(B, 'Zoe', undefined, 'QQQQ'); await hasta(() => z.h.nosala, 4e3); ok('una sala que no existe se sabe a la primera', z.h.nosala?.no === true)
+if (!vivo) { const y = await cli(B, 'Yei', undefined, cod); await hasta(() => y.h.nosala, 4e3); ok('una de otra copia se sigue buscando', y.h.nosala?.no === false) }
 a.e({ t: 'am-si', id: e.p.id }); ok('aceptada en los dos lados', await hasta(() => a.p.amigos.length === 2 && e.p.amigos?.length === 1))
 a.e({ t: 'am-quita', id: b.p.id }); ok('quitar borra de los dos lados', await hasta(() => a.p.amigos.length === 1 && !b.p.amigos.some(x => x.id === a.p.id)))
 b.e({ t: 'am-dm', id: a.p.id, m: 'colado' }); await new Promise(r => setTimeout(r, 1200)); ok('y ya no puede escribir', !a.l.some(m => m.m === 'colado'))

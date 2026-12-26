@@ -58,7 +58,7 @@ red.on('sala', () => { if (reto && red.sala?.juego === reto.juego && red.sala.ho
 const estado = (a: AmigoVivo) => !a.on ? 'Sin conexión' : a.sala ? `${a.sala.estado === 'juega' ? 'Jugando' : 'En una sala de'} ${JUEGOS[a.sala.juego]?.nombre ?? ''}` : 'En línea'
 const orden = (l: AmigoVivo[]) => [...l].sort((a, b) => +b.on - +a.on || a.nombre.localeCompare(b.nombre))
 const comparte = async (url: string, text: string, ok: string) => { if (navigator.share && matchMedia('(pointer: coarse)').matches) navigator.share({ title: 'Zafarrancho', text, url }).catch(() => {}); else try { await navigator.clipboard.writeText(url); aviso(ok) } catch { modal('Copia el enlace', h('input', { value: url, readonly: true, onfocus: (e: Event) => (e.target as HTMLInputElement).select() })) } }
-const miEnlace = () => comparte(`${location.origin}/#amigo=${st.enlace}`, 'Agrégame en Zafarrancho', 'Enlace copiado. Quien lo abra queda en tu lista de amigos.')
+const miEnlace = () => { red.envia({ t: 'am-espera' }); comparte(`${location.origin}/#amigo=${st.enlace}`, 'Agrégame en Zafarrancho', 'Enlace copiado. Quien lo abra queda en tu lista de amigos.') }
 const punto = (a: AmigoVivo) => h('span', { class: 'am-av' + (a.on ? ' on' : '') }, avatar(a.avatar, a.marco, 44))
 
 /** Fila de la sala: un toque y la invitación sale. */
