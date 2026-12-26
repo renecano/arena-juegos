@@ -38,11 +38,13 @@ const hornea = async (id: string) => {
       if (oculto[v] || q.vidrio != null || q.m === 'luz') continue
       const [tx, ty, tz] = Math.abs(ny) < .9 ? [nz, 0, -nx] : [0, -nz, ny], tl = Math.hypot(tx, ty, tz), [ax, ay, az] = [tx / tl, ty / tl, tz / tl], [bx, by, bz] = [ny * az - nz * ay, nz * ax - nx * az, nx * ay - ny * ax]; let oc = 0
       for (let d = 0; d < 5; d++) { const k = d ? .8 : 0, A = d * Math.PI / 2 + .4, u = Math.cos(A) * k, w = Math.sin(A) * k, l = 1 / Math.hypot(1, k), dx = (nx + ax * u + bx * w) * l, dy = (ny + ay * u + by * w) * l, dz = (nz + az * u + bz * w) * l; for (const r of [.035, .09, .2]) { const X = x + dx * r, Y = y + dy * r, Z = z + dz * r; let m = r * l; for (const o of sol) if (o.eje === q.eje || !o.eje) if (lejos(o.s, X, Y, Z) < m) m = Math.min(m, o.s.d(X, Y, Z)); oc += Math.max(0, 1 - Math.max(0, m) / (r * l)) * (d ? .16 : .3) * (r < .05 ? .6 : r < .1 ? .5 : .4) } }
-      ao[v] = Math.max(.12, 1 - oc * 1.05)
+      ao[v] = Math.max(q.c === 0xfffaf0 ? .78 : .12, 1 - oc * 1.05)
     }
     const idx: number[] = []; for (let i = 0; i < M.i.length; i += 3) if (!(oculto[M.i[i]] && oculto[M.i[i + 1]] && oculto[M.i[i + 2]])) idx.push(M.i[i], M.i[i + 1], M.i[i + 2]); if (!idx.length) continue
-    const P3 = new Float32Array(M.p), N3 = new Float32Array(M.n), I = new Uint32Array(idx), simp = (e: number, pn: number) => MeshoptSimplifier.simplifyWithAttributes(I, P3, 3, N3, 3, [pn, pn, pn], null, 0, e, ['ErrorAbsolute'])[0]
-    const a = simp(.0016, .012), b = simp(.0065, .02), L = lotes[q.vidrio != null ? 'vidrio' : q.atras ? 'atras' : 'cuerpo'], usa = new Map<number, number>(), mt = MAT[q.m]
+    const P3 = new Float32Array(M.p), N3 = new Float32Array(M.n), I = new Uint32Array(idx), pinta = typeof q.c === 'function', at = pinta ? new Float32Array(nv * 6) : N3
+    if (typeof q.c === 'function') for (let v = 0; v < nv; v++) { const c = q.c(M.p[v * 3], M.p[v * 3 + 1], M.p[v * 3 + 2]); at.set([N3[v * 3], N3[v * 3 + 1], N3[v * 3 + 2], (c >> 16 & 255) / 255, (c >> 8 & 255) / 255, (c & 255) / 255], v * 6) }
+    const simp = (e: number, pn: number, pc: number) => MeshoptSimplifier.simplifyWithAttributes(I, P3, 3, at, pinta ? 6 : 3, pinta ? [pn, pn, pn, pc, pc, pc] : [pn, pn, pn], null, 0, e, ['ErrorAbsolute'])[0]
+    const a = simp(.0016, .012, .25), b = simp(.0065, .02, .12), L = lotes[q.vidrio != null ? 'vidrio' : q.atras ? 'atras' : 'cuerpo'], usa = new Map<number, number>(), mt = MAT[q.m]
     const mete = (v: number) => {
       let n = usa.get(v); if (n != null) return n; n = L.p.length / 3; usa.set(v, n); const [x, y, z] = [M.p[v * 3], M.p[v * 3 + 1], M.p[v * 3 + 2]], c = typeof q.c === 'function' ? q.c(x, y, z) : q.c
       L.p.push(x, y, z); L.n.push(M.n[v * 3], M.n[v * 3 + 1], M.n[v * 3 + 2]); L.c.push(c >> 16 & 255, c >> 8 & 255, c & 255, q.vidrio != null ? q.vidrio * 255 : ao[v] * 255); L.m.push(mt[0] * 255, mt[1] * 255, mt[2] * 17, mt[3] * 255)

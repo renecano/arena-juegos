@@ -1,7 +1,7 @@
 // Piezas comunes: materiales, cuerpo, manos, caras.  Coordenadas en pose de T, pies en y=0, mirando a +Z.
 import { S, V, aro, bloque, cap, cil, corta, curva, esf, infla, lado, lamina, par, pon, recorte, resta, ruido, tramo, une } from './sdf'
 /** metal, aspereza, relieve (ver acabado.ts), luz propia */
-export const MAT = { vinil: [0, .4, 0, 0], goma: [0, .2, 0, 0], piel: [0, .5, 0, 0], cuero: [0, .5, 1, 0], tela: [0, .88, 2, 0], lana: [0, .95, 3, 0], pelo: [0, .8, 4, 0], escama: [0, .36, 5, 0], oro: [1, .2, 6, 0], acero: [1, .3, 6, 0], cobre: [1, .26, 6, 0], laca: [0, .1, 0, 0], piedra: [0, .8, 7, 0], madera: [0, .7, 8, 0], astro: [.3, .3, 9, 0], nieve: [0, .75, 10, 0], luz: [0, .5, 0, 1], cristal: [0, .05, 0, 0] } as const
+export const MAT = { vinil: [0, .4, 0, 0], goma: [0, .2, 0, 0], piel: [0, .5, 0, 0], cuero: [0, .5, 1, 0], tela: [0, .88, 2, 0], lana: [0, .95, 3, 0], pelo: [0, .8, 4, 0], escama: [0, .36, 5, 0], oro: [1, .2, 6, 0], acero: [1, .3, 6, 0], cobre: [1, .26, 6, 0], laca: [0, .17, 0, 0], piedra: [0, .8, 7, 0], madera: [0, .7, 8, 0], astro: [.3, .3, 9, 0], nieve: [0, .75, 10, 0], luz: [0, .5, 0, 1], cristal: [0, .05, 0, 0] } as const
 export type Mat = keyof typeof MAT
 export type Peso = 'torso' | 'brazo' | 'pierna' | 'falda' | 'head' | 'chest' | 'hips' | 'spine' | 'mano'
 export interface Eje { padre: 'head' | 'chest' | 'hips', p: V, k: V }
@@ -40,7 +40,7 @@ export const cuello = (c: number, m: Mat, y = 1.2, R = .2, r = .075) => p(aro([0
 export const panuelo = (c: number, m: Mat = 'tela'): P[] => [cuello(c, m, 1.2, .2, .07), p(corta(.02, lamina(TORSO, .025, .018), recorte([[-.24, 1.2], [.24, 1.2], [.03, .84], [-.03, .84]], .4, .02, [0, 0, .32])), c, m, 'torso')]
 /** Capa con pliegues; cuelga del cuello y se mece. */
 export const capa = (c: number, m: Mat = 'tela', forro?: number, y0 = .13, an = .46): P[] => {
-  const eje: Eje = { padre: 'chest', p: [0, 1.16, -.18], k: [.32, 0, .1] }, h = 1.17 - y0, F = (dz: number, g: number) => S((x, y, z) => { const t = Math.max(0, Math.min(1, (1.17 - y) / h)), w = .24 + (an - .24) * Math.sqrt(t), zz = -.2 - .17 * t ** .8 + .28 * (x / w) ** 2 * (.6 + .3 * t) + Math.sin(x * 26) * .016 * t + dz, a = Math.abs(x) - w, b = Math.max(y0 + Math.cos(x * 13) * .025 - y, y - 1.19), q = Math.abs(z - zz) - g; return Math.max(a, b, q) * .62 + 0 }, [-an, y0 - .03, -.62], [an, 1.2, .2])
+  const eje: Eje = { padre: 'chest', p: [0, 1.16, -.18], k: [.32, 0, .1] }, h = 1.17 - y0, F = (dz: number, g: number) => S((x, y, z) => { const t = Math.max(0, Math.min(1, (1.17 - y) / h)), w = .24 + (an - .24) * Math.sqrt(t), zz = -.215 - .12 * Math.min(1, t * 4) - .17 * t ** .8 + .28 * (x / w) ** 2 * (.6 + .3 * t) + Math.sin(x * 26) * .016 * t + dz, a = Math.abs(x) - w, b = Math.max(y0 + Math.cos(x * 13) * .025 - y, y - 1.19), q = Math.abs(z - zz) - g; return Math.max(a, b, q) * .62 + 0 }, [-an, y0 - .03, -.74], [an, 1.2, .2])
   return con([p(F(0, .017), c, m, 'chest'), ...(forro != null ? [p(F(.02, .012), forro, m, 'chest')] : [])], { eje, atras: true, h: .015 })
 }
 export const hombreras = (c: number, m: Mat, o: { r?: number, capas?: number, borde?: number, pico?: number } = {}): P[] => {
@@ -67,8 +67,8 @@ export const ojos = (t: S, o: Ojos = {}): P[] => {
   const k = blanco != null ? .042 : .018; l.push(...[-1, 1].map(s => p(sobre(t, k, s * x + mira, y - (blanco != null ? .01 : 0), a, b, 0, .025), iris ?? c, 'goma', 'head', { h: .008 })))
   if (iris != null) l.push(...[-1, 1].map(s => p(sobre(t, k + .008, s * x + mira, y - .01, a * .55, b * .62, 0, .015), c, 'goma', 'head', { h: .007 })))
   l.push(...[-1, 1].map(s => p(une(0, sobre(t, k + .013, s * x + mira + a * .28, y + b * .42, a * .34, b * .26, 0, .01), sobre(t, k + .012, s * x + mira - a * .3, y - b * .45, a * .16, b * .12, 0, .008)), 0xffffff, 'luz', 'head', { h: .006 })))
-  if (enojo) l.push(p(par(sobre(t, k + .022, x + .01, y + b * 1.02, a * 2.1, b * .5, enojo, .03)), -1, 'vinil', 'head', { h: .011 }))
-  if (ceja != null) l.push(p(par(sobre(t, .045, x + .01, y + b * 1.62, a * 1.75, gceja, enojo || .12, .03)), ceja, 'pelo', 'head', { h: .01 }))
+  if (Math.abs(enojo) > .15) l.push(p(par(sobre(t, k + .022, x + .01, y + b * 1.02, a * 2.1, b * .5, enojo, .03)), -1, 'vinil', 'head', { h: .011 }))
+  if (ceja != null) l.push(p(par(sobre(t, .045, x + .01, y + b * 1.62, a * 1.75, gceja, enojo || -.1, .03)), ceja, 'pelo', 'head', { h: .01 }))
   return l
 }
 export interface Boca { y?: number, w?: number, h?: number, curva?: number, dientes?: 0 | 1 | 2, lengua?: boolean, colmillo?: boolean, x?: number }
@@ -89,3 +89,18 @@ export const nariz = (t: S, c: number, y = .37, r: V = [.07, .06, .07], m: Mat =
 export const piel = (c: number, rub: number, t: number, x = .28, y = .3, r = .13) => (X: number, Y: number, Z: number) => mezcla(c, rub, Z > 0 ? t * Math.max(0, 1 - Math.hypot(Math.abs(X) - x, Y - y) / r) ** .7 : 0)
 export const anillo = (n: number, f: (i: number, a: number) => S) => une(0, ...Array.from({ length: n }, (_, i) => f(i, i / n * Math.PI * 2)))
 export const cuernos = (l: V[], r0: number, c: P['c'], m: Mat = 'vinil', anillos = 0) => p(par(une(0, curva(l, t => r0 * (1 - t) ** .75 + .006, undefined, 22), ...Array.from({ length: anillos }, (_, i) => { const t = .12 + i * .13, k = Math.min(l.length - 1.001, t * (l.length - 1)), j = Math.floor(k), u = k - j, q = l[j].map((v, e) => v + (l[j + 1][e] - v) * u) as V; return esf(q, r0 * (1 - t) ** .75 * 1.13) }))), c, m, 'head')
+
+/** Gorro, capucha o melena: la cabeza inflada con un hueco ovalado para la cara. */
+export const capucha = (t: S, k: number, hy = .42, ha = .37, hb = .36, bajo = -.05): S => resta(.045, corta(.03, infla(t, k), lado([0, -1, 0], -bajo)), esf([0, hy, .56], [ha, hb, .5]))
+/** Casquete que cubre de `y` hacia arriba, inclinado con `i` (positivo: sube al frente). */
+export const casquete = (t: S, k: number, y: number, i = .25, r = .03): S => corta(r, infla(t, k), pon(lado([0, -1, i], 0), [0, y, 0]))
+export const pelo = (t: S, c: number, k = .055, o: { hy?: number, ha?: number, hb?: number, bajo?: number, fr?: number } = {}) => p(ruido(capucha(t, k, o.hy ?? .36, o.ha ?? .4, o.hb ?? .36, o.bajo ?? .1), .014, o.fr ?? 15, [1, .35, 1]), c, 'pelo', 'head')
+export const barba = (t: S, c: number, largo = .12, k = .06): P => p(ruido(resta(.03, une(.1, corta(.05, infla(t, k), esf([0, .1, .22], [.45, .27, .36])), esf([0, .02 - largo * .4, .32], [.24, .1 + largo, .15])), esf([0, .245, .56], [.17, .1, .3])), .013, 17, [1, .3, 1]), c, 'pelo', 'head')
+export const bigote = (t: S, c: number, w = .3, sube_ = .08): P => { const z = zEn(t, .1, .33) + .05; return p(par(curva([[.0, .345, z + .015], [w * .45, .315, z], [w * .85, .33, z - .05], [w * 1.12, .345 + sube_, z - .1]], q => .055 * (1 - q) ** .6 + .012)), c, 'pelo', 'head', { h: .012 }) }
+export const pescuezo = (c: number, m: Mat = 'piel') => p(cil([0, 1.2, -.01], .16, .15, .1, .03), c, m, 'chest')
+/** Repite una pieza en espejo cuando no es simétrica por sí sola. */
+export const espejo = (s: S): S => S((x, y, z) => s.d(-x, y, z), [-s.b[0], s.a[1], s.a[2]], [-s.a[0], s.b[1], s.b[2]])
+/** Flor de pétalos dobles mirando hacia n (giro en X e Y). */
+export const flor = (q: V, r: number, c: number, centro: number, rot: V = [0, 0, 0], n = 7): P[] => [p(pon(une(0, anillo(n, (_i, a) => esf([Math.sin(a) * r * .62, Math.cos(a) * r * .62, 0], [r * .4, r * .4, r * .2])), anillo(n, (_i, a) => esf([Math.sin(a + .4) * r * .35, Math.cos(a + .4) * r * .35, r * .16], [r * .3, r * .3, r * .18]))), q, rot), c, 'vinil', 'head', { h: .009 }), p(pon(esf([0, 0, r * .3], r * .24), q, rot), centro, 'lana', 'head', { h: .009 })]
+/** Rayo plano para emblemas. */
+export const RAYO = (k: number, x = 0, y = 0) => [[.05, .5], [-.3, -.06], [-.04, -.06], [-.12, -.5], [.3, .12], [.05, .12], [.24, .5]].map(q => [q[0] * k + x, q[1] * k + y])

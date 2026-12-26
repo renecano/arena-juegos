@@ -1,12 +1,12 @@
 <body style="margin:0;background:#445"><script type="module">
 // Todos los aspectos en fila, de frente y de espaldas. ?ids=s_robot,s_dino para ver solo algunos.
 import * as T from 'three';import {crearMuneco} from '/src/three/muneco.ts';import {crearKart} from '/src/three/kart.ts';import {loadEnv} from '/src/three/kit.ts';import {ASPECTOS,PILOTOS} from '/shared/catalog.ts'
-const q=new URLSearchParams(location.search),L=(q.get('ids')||ASPECTOS.map(a=>a.id).join()).split(','),col=+(q.get('col')||5),W=innerWidth,H=innerHeight,kart=q.has('kart')
+const q=new URLSearchParams(location.search),L=(q.get('ids')||ASPECTOS.map(a=>a.id).join()).split(','),col=+(q.get('col')||5),W=innerWidth,H=innerHeight,kart=q.has('kart'),pil=id=>PILOTOS.find(p=>p.id===id)??PILOTOS[0]
 const r=new T.WebGLRenderer({antialias:true,preserveDrawingBuffer:true});r.setSize(W,H);r.toneMapping=T.ACESFilmicToneMapping;r.shadowMap.enabled=true;document.body.append(r.domElement)
 const s=new T.Scene;s.background=new T.Color(0x5b7f8c);s.environment=await loadEnv('park');s.environmentIntensity=.6;const d=new T.DirectionalLight(0xfff0d8,2.6);d.position.set(4,8,9);s.add(d)
 const fil=Math.ceil(L.length/col),pw=kart?3.6:5,ph=kart?3.4:2.9,k=Math.max(pw*col/W,ph*fil/H),c=new T.OrthographicCamera(-W*k/2,W*k/2,H*k/2,-H*k/2,.1,80);c.position.set(0,6,30);c.lookAt(0,0,0)
 for(let i=0;i<L.length;i++){const x=(i%col-(col-1)/2)*pw,y=((fil-1)/2-Math.floor(i/col))*ph-1.2
-if(kart){const m=await crearKart(PILOTOS[0],'#e0322b',L[i]);m.pinta({v:0,giro:0,slip:0,y:0,pitch:0,dt:.3,turbo:false,escudo:false,fant:false,trompo:0,salto:0});m.grupo.position.set(x,y,0);m.grupo.rotation.y=.6;s.add(m.grupo);continue}
-for(const b of [0,1]){const m=await crearMuneco(PILOTOS[0],()=>undefined,q.has('raya'),L[i],{alta:!q.has('baja')});m.arma.visible=false;m.g.position.set(x+(b-.5)*2.3,y,0);for(let j=0;j<8;j++)m.pinta({dt:.05,vx:0,vz:0,a:b?Math.PI+.5:.35,f:0,lejos:false});s.add(m.g)}}
+if(kart){const m=await crearKart(pil(L[i]),'#e0322b',L[i]);m.pinta({v:0,giro:0,slip:0,y:0,pitch:0,dt:.3,turbo:false,escudo:false,fant:false,trompo:0,salto:0});m.grupo.position.set(x,y,0);m.grupo.rotation.y=.6;s.add(m.grupo);continue}
+for(const b of [0,1]){const m=await crearMuneco(pil(L[i]),()=>undefined,q.has('raya'),L[i],{alta:!q.has('baja')});m.arma.visible=false;m.g.position.set(x+(b-.5)*2.3,y,0);for(let j=0;j<8;j++)m.pinta({dt:.05,vx:0,vz:0,a:b?Math.PI+.5:.35,f:0,lejos:false});s.add(m.g)}}
 r.render(s,c);window.ok=1
 </script>
