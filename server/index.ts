@@ -150,7 +150,7 @@ const maneja = async (c: Cli, m: any) => {
     if (!p) { if (!m.nombre) return c.manda({ t: 'quien' }); p = nuevoPerfil(m.nombre) }
     const otra = porPid.get(p.id); if (otra && otra !== c) { otra.manda({ t: 'otra' }); otra.p = null; setTimeout(() => otra.ws.close(4001), 100) }
     c.p = p; c.pid = p.id; porPid.set(p.id, c); const bono = alDia(p); await guardaPerfil(p)
-    mandaPerfil(c, { bono, racha: p.racha, fijo: !!redis }); if (m.sala) await entra(c, m.sala, !!m.ver); amigos.paso(c, true); return
+    mandaPerfil(c, { bono, racha: p.racha, fijo: !!redis }); if (m.sala) await entra(c, m.sala, !!m.ver); if (!m.sala || c.sala) amigos.paso(c, true); return
   }
   const p = c.p; if (!p) return
   if (String(m.t).startsWith('am-')) return amigos.pide(c, m)

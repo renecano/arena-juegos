@@ -26637,7 +26637,7 @@ var tPub = 0, publica = (forzar = !1) => {
     let otra = porPid.get(p2.id);
     otra && otra !== c && (otra.manda({ t: "otra" }), otra.p = null, setTimeout(() => otra.ws.close(4001), 100)), c.p = p2, c.pid = p2.id, porPid.set(p2.id, c);
     let bono = alDia(p2);
-    await guardaPerfil(p2), mandaPerfil(c, { bono, racha: p2.racha, fijo: !!redis }), m.sala && await entra(c, m.sala, !!m.ver), amigos.paso(c, !0);
+    await guardaPerfil(p2), mandaPerfil(c, { bono, racha: p2.racha, fijo: !!redis }), m.sala && await entra(c, m.sala, !!m.ver), (!m.sala || c.sala) && amigos.paso(c, !0);
     return;
   }
   let p = c.p;

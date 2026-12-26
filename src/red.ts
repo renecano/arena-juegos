@@ -2,12 +2,16 @@ import type { Perfil } from '../shared/progreso'
 export interface Asiento { pid: string, nombre: string, avatar: string, marco: string, nivel: number, trofeos: number, bot: number, ok: boolean, listo: boolean, eq: { ejercito: string, piloto: string, kart: string, aspecto?: string } }
 export interface SalaPub { cod: string, juego: any, publica: boolean, solo: boolean, estado: 'espera' | 'juega' | 'fin', host: string, op: any, jug: Asiento[], esp: { pid: string, nombre: string, avatar: string }[], res: any }
 type M = Record<string, any>
-const INTENTOS = 12
+const INTENTOS = 20
 class Red extends EventTarget {
   ws: WebSocket | null = null; p: Perfil | null = null; sala: SalaPub | null = null; lista = false; estado: 'conecta' | 'ok' | 'cae' = 'conecta'; private espera = 800; private quiere = ''; private quiereVer = false; private relevo = 0; cola: M[] = []; nombre = ''; private relevando = false; private busca = ''; private buscaVer = false; private vueltas = 0
   on(t: string, f: (m: any) => void) { const g = (e: Event) => f((e as CustomEvent).detail); this.addEventListener(t, g); return () => this.removeEventListener(t, g) }
   emite(t: string, d: any = {}) { this.dispatchEvent(new CustomEvent(t, { detail: d })) }
   destino(cod: string, ver = false) { this.quiere = cod; this.quiereVer = ver }
+  /** Conexiones que cayeron en otra copia del servidor. Se quedan abiertas mientras se busca: si se cerraran, Vercel volvería a mandarnos a la misma copia, que ya quedó libre. */
+  private apartadas: WebSocket[] = []
+  private aparta(ws: WebSocket) { ws.onclose = null; ws.onmessage = null; this.apartadas.push(ws) }
+  private suelta() { for (const w of this.apartadas.splice(0)) w.close() }
   conecta(sustituye = false) {
     // Hay varias copias del servidor y cada sala vive en una: si caemos en otra, se vuelve a intentar hasta dar con ella
     let perfil: M | null = null
@@ -18,12 +22,12 @@ class Red extends EventTarget {
       if (sustituye) {
         // La conexión nueva solo releva a la vieja cuando ya encontró la sala
         if (m.t === 'perfil' && this.sala) { perfil = m; return }
-        if (m.t === 'nosala' && ++this.vueltas < INTENTOS) { ws.onclose = null; ws.close(); setTimeout(() => this.conecta(true), 700); return }
-        if (m.t === 'nosala') { ws.close(); return }
+        if (m.t === 'nosala' && ++this.vueltas < INTENTOS) { this.aparta(ws); setTimeout(() => this.conecta(true), 150); return }
+        this.suelta(); if (m.t === 'nosala') { ws.close(); return }
         const v = this.ws; this.ws = ws; sustituye = false; this.relevando = false; if (v && v !== ws) { v.onclose = null; v.onmessage = null; v.close() }
         if (perfil) this.llega(perfil)
       }
-      if (ws === this.ws && m.t === 'nosala' && this.busca && ++this.vueltas < INTENTOS) { this.quiere = this.busca; this.quiereVer = this.buscaVer; if (this.vueltas === 2) this.emite('buscando'); this.lista = false; clearTimeout(this.relevo); ws.onclose = null; ws.close(); setTimeout(() => this.conecta(), 250); return }
+      if (ws === this.ws && m.t === 'nosala' && this.busca && ++this.vueltas < INTENTOS) { this.quiere = this.busca; this.quiereVer = this.buscaVer; if (this.vueltas === 2) this.emite('buscando'); this.lista = false; clearTimeout(this.relevo); this.aparta(ws); setTimeout(() => this.conecta(), 100); return }
       if (ws !== this.ws || (this.relevando && m.t === 'otra')) return
       this.llega(m)
     }
@@ -31,10 +35,10 @@ class Red extends EventTarget {
       if (sustituye) { this.relevando = false; if (this.ws?.readyState === 1) { this.lista = true; this.relevo = window.setTimeout(() => this.releva(), 9000) } else this.conecta(); return }
       if (ws !== this.ws || this.relevando) return
       clearTimeout(this.relevo); this.lista = false; if (this.estado === 'cae') return
-      this.estado = 'conecta'; this.emite('estado'); setTimeout(() => this.conecta(), this.espera); this.espera = Math.min(12e3, this.espera * 1.7)
+      this.vueltas = 0; this.suelta(); this.estado = 'conecta'; this.emite('estado'); setTimeout(() => this.conecta(), this.espera); this.espera = Math.min(12e3, this.espera * 1.7)
     }
   }
-  private releva() { this.lista = false; this.relevando = true; this.conecta(true) }
+  private releva() { this.lista = false; this.vueltas = 0; this.relevando = true; this.conecta(true) }
   private llega(m: M) {
     if (m.t === 'perfil') {
       this.p = m.p; localStorage.setItem('ficha', m.ficha)
@@ -46,8 +50,8 @@ class Red extends EventTarget {
       }
       this.quiere = ''
     } else if (m.t === 'ficha') { this.p = m.p; localStorage.setItem('ficha', m.ficha); return }
-    else if (m.t === 'sala') { this.sala = m.s; this.busca = ''; this.vueltas = 0 }
-    else if (m.t === 'nosala' || m.t === 'fuera') { this.sala = null; this.quiere = this.busca = '' }
+    else if (m.t === 'sala') { this.sala = m.s; this.busca = ''; this.vueltas = 0; this.suelta() }
+    else if (m.t === 'nosala' || m.t === 'fuera') { this.sala = null; this.quiere = this.busca = ''; this.suelta() }
     else if (m.t === 'otra') { this.estado = 'cae'; this.emite('estado') }
     this.emite(m.t, m)
   }
