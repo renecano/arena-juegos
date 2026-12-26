@@ -27,6 +27,9 @@ export const JUEGOS: Record<JuegoId, JuegoInfo> = {
 }
 export const ORDEN: JuegoId[] = ['ajedrez', 'tropezon', 'golf', 'garabato', 'royale', 'carreras', 'cultura', 'abismo', 'bomba']
 
+/** Juegos donde sale el personaje de cada quien; en los de `CON_PODER` además cuenta el poder del piloto. */
+export const CON_PERSONAJE: JuegoId[] = ['carreras', 'royale', 'tropezon', 'golf'], CON_PODER: JuegoId[] = ['carreras', 'royale']
+
 export interface Piloto { id: string, nombre: string, poder: string, desc: string, modelo: string, precio: number, nivel: number, color: string, vel: number, ace: number, giro: number, peso: number, recarga: number, arma?: string[] }
 /** vel, ace, giro y peso van de 1 a 5. */
 export const PILOTOS: Piloto[] = [

@@ -14,6 +14,8 @@ Plataforma de juegos en el navegador, para una persona o en línea, con niveles,
 | **Isla Brava** | Battle royale de 16 en una isla con 9 lugares: eliges dónde caer, abres cofres, juntas armas y huyes de la tormenta. Los lugares vacíos se llenan con bots. |
 | **Mecha Corta** | Escribe una palabra con la sílaba antes de que explote la bomba. |
 
+Hay 20 personajes para elegir (Colección, sección Personajes) que se ven en Isla Brava, Tropezón, Sartenazo y Rueda Suelta. La lista está en `ASPECTOS` (`shared/catalog.ts`) y sus modelos en `src/three/aspectos.ts`; `dev/aspectos.html` los enseña todos y `npm run arte aspectos` rehace sus retratos.
+
 ## Desarrollo
 
 ```bash
