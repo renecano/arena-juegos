@@ -68,6 +68,7 @@ input,textarea{background:#081619;border:2px solid var(--linea);border-radius:12
 .aviso{bottom:auto;top:74px}
 @media(max-width:720px){.barra{padding:8px 10px;gap:4px}.logo{font-size:17px;padding:0}.barra .yo{gap:3px}.saldo{padding:7px 9px}.cartel:not(.c-ajedrez){min-height:310px}.cartel:not(.c-ajedrez) .desc{display:none}.cartel .lema{margin-bottom:13px}.cartel .acciones{flex-wrap:nowrap;gap:7px}.cartel .btn{padding:11px 12px;font-size:14.5px;white-space:nowrap}.cartas.grandes{grid-template-columns:1fr 1fr}.aviso{top:112px;width:max-content}}
 /* Juegos nuevos */
+.cartel.c-brasa{grid-column:span 6;min-height:min(48vh,430px)!important}.cartel.c-brasa img{height:100%!important;object-position:50% 55%!important}
 .cartel.c-tropezon{grid-column:span 6;min-height:min(48vh,430px)!important}.cartel.c-tropezon img{height:100%!important;object-position:50% 45%!important}.cartel.c-golf,.cartel.c-garabato{grid-column:span 3}@media(max-width:720px){.cartel.c-golf,.cartel.c-garabato{grid-column:span 6}}
 .nuevo{position:absolute;top:16px;left:16px;padding:6px 13px;border-radius:9px;background:var(--sol);color:#14282d;font-weight:800;transform:rotate(-4deg);box-shadow:0 3px 0 #0006}
 /* bitácora de Abismo */

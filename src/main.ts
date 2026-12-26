@@ -65,7 +65,7 @@ const bitacora = async () => {
 const selector = (t: string, ops: (readonly [any, string])[] | any[], val: any, f: (v: any) => void, activo = true) => {
   const d = h('div', { class: 'selector' }, h('span', {}, t), h('div', {}, ops.map(([v, x]: any) => h('button', { class: v === val ? 'activo' : '', disabled: !activo, onclick: (e: Event) => { d.querySelectorAll('button').forEach(b => b.classList.remove('activo')); (e.currentTarget as HTMLElement).classList.add('activo'); sfx.clic(); f(v) } }, x)))); return d
 }
-const NUEVOS: JuegoId[] = ['tropezon', 'golf', 'garabato']
+const NUEVOS: JuegoId[] = ['brasa', 'tropezon', 'golf', 'garabato']
 const cartel = (j: JuegoId) => {
   const i = JUEGOS[j], s = p().stats[j]
   return h('article', { class: 'cartel c-' + j, style: `--c:${i.color};--c2:${i.color2}` },

@@ -15,7 +15,7 @@ interface S {
 }
 type C = Ctx<S>
 const r1 = (x: number) => Math.round(x * 10) / 10, ang = (a: number) => Math.atan2(Math.sin(a), Math.cos(a)), dist = (a: Centro, b: Centro) => Math.hypot(a.x - b.x, a.z - b.z)
-const NIVEL = [null, { ve: 12, reac: 1000, dano: .45, cad: 1.7, err: .2 }, { ve: 15, reac: 620, dano: .62, cad: 1.35, err: .11 }, { ve: 19, reac: 330, dano: .85, cad: 1.08, err: .05 }] as const
+const NIVEL = [null, { ve: 12, reac: 1000, dano: .32, cad: 1.9, err: .2 }, { ve: 15, reac: 620, dano: .5, cad: 1.45, err: .11 }, { ve: 19, reac: 330, dano: .75, cad: 1.12, err: .05 }] as const
 const TERMA = PARAJES[0], reloj = (s: S, now: number) => now - s.t0
 const mochila = (j: J) => ({ k: 'inv', inv: j.inv, util: j.util, arco: j.arco, act: j.act, flechas: j.flechas, trampas: j.trampas, abrigo: j.abrigo, panza: Math.round(j.panza), fama: Math.round(j.fama), sal: j.sal })
 const manda = (c: C, j: J) => { if (!j.bot) c.a(j.pid, mochila(j)) }
@@ -86,11 +86,11 @@ const piensa = (c: C, j: J, i: number, now: number) => {
   // De noche manda el frío
   const fr = [...s.fog].filter(f => dist(f, Z) < Z.r).sort((p, q) => dist(p, j) - dist(q, j))[0], df = fr ? dist(fr, j) : 99
   if ((m.noche || m.final) && j.calor < 62 && df > FOGATA.radio) { if (j.inv.lena >= 3 && df > 16) { if (!fabrica(c, j, 'fogata', now)) return } else if (fr && df < 34) return va({ x: fr.x + (j.x - fr.x) / df * 2.4, z: fr.z + (j.z - fr.z) / df * 2.4 }, 'fuego') }
-  const v = b.rival >= 0 ? s.j[b.rival] : null; if (v?.vivo) { const d = dist(v, j); j.act = j.arco && j.flechas > 0 && d > 4.5 ? 1 : 0; if (j.hp < 28 && v.hp > j.hp && d > 3) { const a = Math.atan2(j.x - v.x, j.z - v.z) + (Math.random() - .5); return va(acomoda({ x: j.x + Math.sin(a) * 11, z: j.z + Math.cos(a) * 11 }), 'corre') } if (v.bot && !m.final) { // entre bots las peleas se sueltan a los pocos segundos
+  const v = b.rival >= 0 ? s.j[b.rival] : null; if (v?.vivo) { const d = dist(v, j); j.act = j.arco && j.flechas > 0 && d > 4.5 ? 1 : 0; if (j.hp < 28 && v.hp > j.hp && d > 3) { const a = Math.atan2(j.x - v.x, j.z - v.z) + (Math.random() - .5); return va(acomoda({ x: j.x + Math.sin(a) * 11, z: j.z + Math.cos(a) * 11 }), 'corre') } if ((v.bot || m.j === 0 && j.bot < 3) && !m.final) { // las peleas tempranas se sueltan a los pocos segundos
       if (now < b.paz) { if (d < 7 && now - j.tDano < 2500) { const a = Math.atan2(j.x - v.x, j.z - v.z) + (Math.random() - .5); return va(acomoda({ x: j.x + Math.sin(a) * 10, z: j.z + Math.cos(a) * 10 }), 'corre') } }
       else if (b.tipo !== 'pelea') b.pelea = now; else if (now - b.pelea > [5000, 7000, 12000][m.j]) { b.paz = now + [16e3, 12e3, 6e3][m.j]; b.tipo = '' }
     }
-    const picado = now - j.tDano < 4000 || d < 3.2, bravo = t > 12e3 && (i * 7 + Math.floor(t / 9000) * 5) % 10 < [3, 5, 8][m.j] + (v.bot ? 0 : j.bot - 1); if ((!v.bot || now > b.paz) && !(j.hp < 48 && !m.final && !picado) && (picado || bravo) && d < (j.act ? 17 : 12) || m.final) { if (j.trampas && d < 6 && Math.random() < .12) ponTrampa(c, j, now); b.tipo = 'pelea'; return } }
+    const picado = now - j.tDano < 4000 || d < 3.2, bravo = t > 12e3 && (i * 7 + Math.floor(t / 9000) * 5) % 10 < [3, 5, 8][m.j] + (v.bot ? 0 : j.bot - 2); if (((!v.bot && (m.j > 0 || j.bot > 2)) || now > b.paz) && !(j.hp < 48 && !m.final && !picado) && (picado || bravo) && d < (j.act ? 17 : 12) || m.final) { if (j.trampas && d < 6 && Math.random() < .12) ponTrampa(c, j, now); b.tipo = 'pelea'; return } }
   if (b.tipo === 'pelea') b.tipo = ''
   if (!j.junta) { for (const id of ['lanza', 'arco', 'flechas', 'abrigo', 'trampa'] as RecetaId[]) { if (id === 'flechas' && j.flechas > 5) continue; const guarda = m.noche ? 0 : id === 'lanza' ? 0 : 3; if (j.inv.lena - (RECETAS.find(r => r.id === id)!.pide.lena ?? 0) >= guarda && !fabrica(c, j, id, now)) break } }
   if ((m.noche || m.final) && fr && df < FOGATA.radio && j.calor < 90) return va(j, 'fuego')
@@ -118,7 +118,7 @@ export const brasa: Juego<S> = {
     const V = crearValle(), sit = baraja(V.salidas.map((_, i) => i)), c: Centro[] = [{ x: 0, z: 0 }]
     for (let k = 1; k <= JORNADAS; k++) { const p = c[k - 1], libre = HELADA[k - 1] - HELADA[k]; let q = p; for (let n = 0; n < 60; n++) { const a = Math.random() * 6.28, d = Math.sqrt(Math.random()) * libre * .75, x = p.x + Math.cos(a) * d, z = p.z + Math.sin(a) * d; if (Math.hypot(x, z) < borde(x, z) - HELADA[k] * .7 && !choca(x, z, 1.5)) { q = { x: r1(x), z: r1(z) }; break } } c.push(q) }
     const j = jug.map((q, i): J => { const p = PILOTOS.find(x => x.id === q.eq.piloto) ?? PILOTOS[0], o = V.salidas[sit[i % sit.length]]
-      return { pid: q.pid, nombre: q.nombre, bot: q.bot, pil: p.id, asp: (q.eq as any).aspecto ?? '', poder: p.poder, x: o.x, z: o.z, a: Math.atan2(-o.x, -o.z), hp: 100, calor: 100, panza: 75, inv: { lena: p.poder === 'Rayo' ? 3 : 0, piedra: 0, fibra: 0, comida: 1 }, util: 0, arco: false, act: 0, flechas: 0, trampas: p.poder === 'Aceite' ? 1 : 0, abrigo: false, fama: 0, tiro: 0, atora: 0, rueda: 0, ult: 0, junta: 0, nodo: -1, come: 0, tDano: 0, prot: now + SALIDA_MS + 8000, vivo: true, pos: 0, ks: 0, sal: 0, pres: 1, tm: 0, suc: true, frio: false, b: q.bot ? { mx: 0, mz: 0, tipo: '', pensar: now + SALIDA_MS + Math.random() * 900, rival: -1, visto: 0, dur: 0, px: 0, pz: 0, tr: 0, giro: 1, tg: 0, pelea: 0, paz: 0 } : null } })
+      return { pid: q.pid, nombre: q.nombre, bot: q.bot, pil: p.id, asp: q.eq.aspecto ?? '', poder: p.poder, x: o.x, z: o.z, a: Math.atan2(-o.x, -o.z), hp: 100, calor: 100, panza: 75, inv: { lena: p.poder === 'Rayo' ? 3 : 0, piedra: 0, fibra: 0, comida: 1 }, util: 0, arco: false, act: 0, flechas: 0, trampas: p.poder === 'Aceite' ? 1 : 0, abrigo: false, fama: 0, tiro: 0, atora: 0, rueda: 0, ult: 0, junta: 0, nodo: -1, come: 0, tDano: 0, prot: now + SALIDA_MS + 8000, vivo: true, pos: 0, ks: 0, sal: 0, pres: 1, tm: 0, suc: true, frio: false, b: q.bot ? { mx: 0, mz: 0, tipo: '', pensar: now + SALIDA_MS + Math.random() * 900, rival: -1, visto: 0, dur: 0, px: 0, pz: 0, tr: 0, giro: 1, tg: 0, pelea: 0, paz: 0 } : null } })
     return { fase: 'salida', t0: now + SALIDA_MS, ult: now, seg: 0, c, j, nod: V.nodos.map(() => 0), ali: V.alijos.map(() => 0), nid: 0, fog: [], tra: [], fle: [], tiz: [], far: [], mon: [], apl: {}, jor: 0, noche: false, fin: 0, acabo: false }
   },
   msg(c, pid, m, now) {
