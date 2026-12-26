@@ -1,16 +1,16 @@
 import type { Juego, Ctx } from '../tipos'
 import { azar, baraja } from '../tipos'
 import { PILOTOS } from '../../shared/catalog'
-import { COME, F, FAMA, FINAL_MS, FLECHAS_MAX, FOGATA, HELADA, JORNADA, JORNADAS, JUNTA_MS, PARAJES, RADIO, REBROTA, RECETAS, RECURSOS, RODAR, SALIDA_MS, TIZNADO, TRAMPA, UTILES, acomoda, borde, choca, crearValle, despejado, helada, momento, velocidad, type Centro, type Recurso, type RecetaId } from '../../shared/brasa'
+import { COME, F, FAMA, FINAL_MS, FLECHAS_MAX, FOGATA, HELADA, JORNADA, JORNADAS, JUNTA_MS, TALA, PARAJES, RADIO, REBROTA, RECETAS, RECURSOS, RODAR, SALIDA_MS, TIZNADO, TRAMPA, UTILES, acomoda, arbolCerca, borde, choca, crearValle, despejado, helada, momento, velocidad, type Centro, type Recurso, type RecetaId } from '../../shared/brasa'
 
 interface Bot { mx: number, mz: number, tipo: string, pensar: number, rival: number, visto: number, dur: number, px: number, pz: number, tr: number, giro: number, tg: number, pelea: number, paz: number }
 interface J {
   pid: string, nombre: string, bot: number, pil: string, asp: string, poder: string, x: number, z: number, a: number, hp: number, calor: number, panza: number, inv: Record<Recurso, number>, util: number, arco: boolean, act: number, flechas: number, trampas: number, abrigo: boolean
-  fama: number, tiro: number, atora: number, rueda: number, ult: number, junta: number, nodo: number, come: number, tDano: number, prot: number, vivo: boolean, pos: number, ks: number, sal: number, pres: number, tm: number, suc: boolean, frio: boolean, b: Bot | null
+  fama: number, tiro: number, atora: number, rueda: number, ult: number, junta: number, nodo: number, arb: number, come: number, tDano: number, prot: number, vivo: boolean, pos: number, ks: number, sal: number, pres: number, tm: number, suc: boolean, frio: boolean, b: Bot | null
 }
 interface Monton { id: number, x: number, z: number, m: Partial<Record<Recurso, number>>, util: number, fl: number }
 interface S {
-  fase: 'salida' | 'juega', t0: number, ult: number, seg: number, c: Centro[], j: J[], nod: number[], ali: number[], nid: number, fog: { id: number, x: number, z: number, q: number, fin: number }[], tra: { id: number, x: number, z: number, q: number, lista: number }[]
+  fase: 'salida' | 'juega', t0: number, ult: number, seg: number, c: Centro[], j: J[], nod: number[], arb: number[], arbT: number[], ali: number[], nid: number, fog: { id: number, x: number, z: number, q: number, fin: number }[], tra: { id: number, x: number, z: number, q: number, lista: number }[]
   fle: { id: number, q: number, x: number, z: number, vx: number, vz: number, d: number }[], tiz: { id: number, x: number, z: number, a: number, hp: number, tiro: number, r: number, sale: number }[], far: { id: number, x: number, z: number, cae: number, q: number }[], mon: Monton[], apl: Record<string, number>, jor: number, noche: boolean, fin: number, acabo: boolean
 }
 type C = Ctx<S>
@@ -22,6 +22,13 @@ const manda = (c: C, j: J) => { if (!j.bot) c.a(j.pid, mochila(j)) }
 const banderas = (j: J, now: number) => (now - j.tDano < 180 ? F.herido : 0) | (j.atora > now ? F.atorado : 0) | (j.frio ? F.frio : 0) | (j.abrigo ? F.abrigo : 0) | (j.junta ? F.junta : 0) | (j.come ? F.come : 0) | (j.rueda > now ? F.rueda : 0)
 const da = (j: J, m: Partial<Record<Recurso, number>>) => { let n = 0; for (const [k, v] of Object.entries(m) as [Recurso, number][]) { const q = Math.min(v, RECURSOS[k].max - j.inv[k]); if (q > 0) { j.inv[k] += q; n += q } } return n }
 const interrumpe = (j: J) => { j.junta = 0; j.come = 0 }
+const enPie = (s: S, k: number, now: number) => s.arbT[k] <= now
+/** Un golpe a un árbol: suelta leña y, al último, cae. */
+const hachazo = (c: C, j: J, k: number, now: number) => {
+  const s = c.s, i = s.j.indexOf(j); if (!enPie(s, k, now)) return; if (s.arb[k] <= 0) s.arb[k] = TALA.vida
+  const d = Math.min(s.arb[k], j.util === 2 ? 2 : 1); s.arb[k] -= d; const cae = s.arb[k] <= 0; if (cae) { s.arbT[k] = now + TALA.crece; c.suma(j.pid, 'tal') }
+  da(j, { lena: d + (cae ? TALA.extra : 0) }); c.suma(j.pid, 'jun'); c.todos({ k: 'ar', n: k, i, q: s.arb[k], ms: cae ? TALA.crece : 0 }); manda(c, j)
+}
 
 const fama = (c: C, j: J, n: number, now: number) => {
   if (!j.vivo) return; j.fama += n
@@ -49,9 +56,10 @@ const ataca = (c: C, j: J, a: number, now: number) => {
   if (arco && j.flechas <= 0) return
   j.tiro = now; j.a = a; interrumpe(j); j.prot = 0; c.todos({ k: 't', i, w: arco ? 3 : j.util, a: Math.round(a * 1000) / 1000 })
   if (arco) { j.flechas--; s.fle.push({ id: ++s.nid, q: i, x: j.x + Math.sin(a) * .6, z: j.z + Math.cos(a) * .6, vx: Math.sin(a) * U.vel!, vz: Math.cos(a) * U.vel!, d: U.alc }); c.todos({ k: 'fl', id: s.nid, q: i, x: r1(j.x), z: r1(j.z), a: Math.round(a * 1000) / 1000 }); manda(c, j); return }
-  const d = U.dano * (j.poder === 'Terremoto' ? 1.2 : 1), mg = j.bot ? 0 : .45, da2 = (p: Centro) => { const q = dist(p, j); return q < U.alc + RADIO + mg && (q < 1 || Math.abs(ang(Math.atan2(p.x - j.x, p.z - j.z) - a)) < U.abre + .12) }
-  for (const v of [...s.j]) if (v !== j && v.vivo && !(v.rueda > now) && da2(v)) lastima(c, v, d, i, U.id, now)
-  for (let k = s.tiz.length; k--;) if (da2(s.tiz[k])) pega(c, k, d, i, now)
+  let dio = false; const d = U.dano * (j.poder === 'Terremoto' ? 1.2 : 1), mg = j.bot ? 0 : .45, da2 = (p: Centro) => { const q = dist(p, j); return q < U.alc + RADIO + mg && (q < 1 || Math.abs(ang(Math.atan2(p.x - j.x, p.z - j.z) - a)) < U.abre + .12) }
+  for (const v of [...s.j]) if (v !== j && v.vivo && !(v.rueda > now) && da2(v)) { dio = true; lastima(c, v, d, i, U.id, now) }
+  for (let k = s.tiz.length; k--;) if (da2(s.tiz[k])) { dio = true; pega(c, k, d, i, now) }
+  if (!dio && !j.bot && j.inv.lena < RECURSOS.lena.max) { const k = arbolCerca(j, q => { const t = crearValle().arboles[q]; return enPie(s, q, now) && Math.abs(ang(Math.atan2(t.x - j.x, t.z - j.z) - a)) < .8 }); if (k >= 0) hachazo(c, j, k, now) }
 }
 const fabrica = (c: C, j: J, id: RecetaId, now: number): string => {
   const s = c.s, R = RECETAS.find(x => x.id === id), i = s.j.indexOf(j); if (!R) return ''
@@ -69,10 +77,12 @@ const usa = (c: C, j: J, now: number) => {
   const f = s.far.findIndex(q => now > q.cae && dist(q, j) < 2.4); if (f >= 0) { const q = s.far.splice(f, 1)[0]; const r = azar([0, 1, 2, 3]); da(j, { lena: 3, comida: 2 }); if (r === 0) { if (j.arco) j.flechas = Math.min(FLECHAS_MAX, j.flechas + 7); else { j.arco = true; j.flechas = 6 } } else if (r === 1) j.abrigo = true; else if (r === 2) j.util = 2; j.hp = Math.min(100, j.hp + 35); j.calor = Math.min(100, j.calor + 40); c.todos({ k: 'far-', id: q.id, i }); manda(c, j); return true }
   const m = s.mon.findIndex(q => dist(q, j) < 2.2); if (m >= 0) { const q = s.mon[m]; da(j, q.m); if (q.util > j.util) j.util = q.util; if (q.fl) j.flechas = Math.min(FLECHAS_MAX, j.flechas + q.fl); s.mon.splice(m, 1); c.todos({ k: '-', id: q.id, i }); manda(c, j); return true }
   const a = V.alijos.findIndex((q, k) => !s.ali[k] && dist(q, j) < 2.5); if (a >= 0) { s.ali[a] = 1; c.suma(j.pid, 'ali'); fama(c, j, FAMA.alijo, now); c.todos({ k: 'ali', a, i }); const u = Math.random(); suelta(c, V.alijos[a].x + (j.x - V.alijos[a].x) * .5, V.alijos[a].z + (j.z - V.alijos[a].z) * .5, { comida: 2, lena: 2, ...(u < .5 ? { fibra: 3 } : { piedra: 3 }) }, u < .42 ? 2 : u < .7 ? 1 : 0, u > .6 ? 6 : 0); return true }
-  let k = -1, md = 2.3; V.nodos.forEach((q, n) => { const d = dist(q, j); if (s.nod[n] < now && d < md && j.inv[q.t] < RECURSOS[q.t].max) { md = d; k = n } }); if (k < 0) return false
-  j.junta = now + JUNTA_MS; j.nodo = k; j.come = 0; return true
+  let k = -1, md = 2.3; V.nodos.forEach((q, n) => { const d = dist(q, j); if (s.nod[n] < now && d < md && j.inv[q.t] < RECURSOS[q.t].max) { md = d; k = n } })
+  const empieza = (p: Centro, ms: number, ar: number) => { j.junta = now + ms; j.nodo = ar < 0 ? k : -1; j.arb = ar; j.come = 0; if (j.bot) j.a = Math.atan2(p.x - j.x, p.z - j.z); c.todos({ k: 'ju', i, n: j.nodo, ar, ms }); return true }
+  if (k >= 0) return empieza(V.nodos[k], JUNTA_MS, -1)
+  const ar = j.inv.lena < RECURSOS.lena.max ? arbolCerca(j, q => enPie(s, q, now)) : -1; return ar >= 0 && empieza(V.arboles[ar], TALA.ms, ar)
 }
-const come = (j: J, now: number) => { if (j.inv.comida && !j.come && (j.panza < 96 || j.hp < 100)) { j.come = now + COME.ms; j.junta = 0 } }
+const come = (c: C, j: J, now: number) => { if (j.inv.comida && !j.come && (j.panza < 96 || j.hp < 100)) { j.come = now + COME.ms; j.junta = 0; c.todos({ k: 'co', i: c.s.j.indexOf(j) }) } }
 
 // ---------- Bots
 const piensa = (c: C, j: J, i: number, now: number) => {
@@ -80,7 +90,7 @@ const piensa = (c: C, j: J, i: number, now: number) => {
   const va = (p: Centro, tipo: string) => { b.mx = p.x; b.mz = p.z; b.tipo = tipo }
   let rv = -1, md = N.ve * (m.osc > .5 ? .75 : 1); s.j.forEach((v, k) => { if (k === i || !v.vivo) return; const d = dist(v, j) - (k === b.rival ? 3 : 0); if (d < md && (d < 4 || despejado(j.x, j.z, v.x, v.z))) { md = d; rv = k } })
   if (rv >= 0) { if (rv !== b.rival || now - b.visto > 3000) b.dur = now + N.reac * (.7 + Math.random() * .6); b.rival = rv; b.visto = now } else if (now - b.visto > 3000 || (b.rival >= 0 && !s.j[b.rival].vivo)) b.rival = -1
-  if (j.panza < 50 || j.hp < 55) { if (j.inv.comida && now - j.tDano > 2500 && (rv < 0 || md > 9)) come(j, now) }
+  if (j.panza < 50 || j.hp < 55) { if (j.inv.comida && now - j.tDano > 2500 && (rv < 0 || md > 9)) come(c, j, now) }
   const lejos = dist(j, Z) - Z.r + 2.5; if (lejos > 0) return va({ x: Z.x + (Math.random() - .5) * Z.r * .7, z: Z.z + (Math.random() - .5) * Z.r * .7 }, 'huye')
   const ls = dist(j, sig) - rs; if (!m.final && ls > 0 && (m.noche || m.falta / 1000 < ls / 5 + 4)) { const a = Math.random() * 6.28, r = rs * .6 * Math.random(); if (b.tipo !== 'zona') va({ x: sig.x + Math.cos(a) * r, z: sig.z + Math.sin(a) * r }, 'zona'); return }
   // De noche manda el frío
@@ -96,7 +106,7 @@ const piensa = (c: C, j: J, i: number, now: number) => {
   if ((m.noche || m.final) && fr && df < FOGATA.radio && j.calor < 90) return va(j, 'fuego')
   // Botín más conveniente
   let w = 34, o: Centro | null = null; const mira = (p: Centro, k: number) => { const d = dist(p, j) * k; if (d < w && dist(p, Z) < Z.r - 1 && (dist(p, sig) < rs || m.falta > 16e3 && !m.noche)) { w = d; o = p } }
-  s.far.forEach(q => mira(q, .35)); s.mon.forEach(q => mira(q, .45)); V.alijos.forEach((q, k) => { if (!s.ali[k]) mira(q, .5) }); V.nodos.forEach((q, k) => { if (s.nod[k] < now) { const h = j.inv[q.t], tope = { lena: 7, piedra: j.util ? 2 : 4, fibra: j.arco && j.abrigo ? 3 : 6, comida: 3 }[q.t]; if (h < tope) mira(q, 1 + h * .12) } })
+  s.far.forEach(q => mira(q, .35)); s.mon.forEach(q => mira(q, .45)); V.alijos.forEach((q, k) => { if (!s.ali[k]) mira(q, .5) }); V.nodos.forEach((q, k) => { if (s.nod[k] < now) { const h = j.inv[q.t], tope = { lena: 7, piedra: j.util ? 2 : 4, fibra: j.arco && j.abrigo ? 3 : 6, comida: 3 }[q.t]; if (h < tope) mira(q, 1 + h * .12) } }); if (j.inv.lena < 5) V.arboles.forEach((q, k) => { if (enPie(s, k, now)) mira(q, 1.35 + j.inv.lena * .12) })
   if (o) { if (dist(o, j) < 1.9) { usa(c, j, now); va(j, 'junta') } else va(o, 'botin'); return }
   if (b.tipo !== 'pasea' || Math.hypot(b.mx - j.x, b.mz - j.z) < 2) { const a = Math.random() * 6.28, r = Math.max(2, Math.min(rs, Z.r) * .8) * Math.sqrt(Math.random()); va(acomoda({ x: sig.x + Math.cos(a) * r, z: sig.z + Math.sin(a) * r }), 'pasea') }
 }
@@ -118,8 +128,8 @@ export const brasa: Juego<S> = {
     const V = crearValle(), sit = baraja(V.salidas.map((_, i) => i)), c: Centro[] = [{ x: 0, z: 0 }]
     for (let k = 1; k <= JORNADAS; k++) { const p = c[k - 1], libre = HELADA[k - 1] - HELADA[k]; let q = p; for (let n = 0; n < 60; n++) { const a = Math.random() * 6.28, d = Math.sqrt(Math.random()) * libre * .75, x = p.x + Math.cos(a) * d, z = p.z + Math.sin(a) * d; if (Math.hypot(x, z) < borde(x, z) - HELADA[k] * .7 && !choca(x, z, 1.5)) { q = { x: r1(x), z: r1(z) }; break } } c.push(q) }
     const j = jug.map((q, i): J => { const p = PILOTOS.find(x => x.id === q.eq.piloto) ?? PILOTOS[0], o = V.salidas[sit[i % sit.length]]
-      return { pid: q.pid, nombre: q.nombre, bot: q.bot, pil: p.id, asp: q.eq.aspecto ?? '', poder: p.poder, x: o.x, z: o.z, a: Math.atan2(-o.x, -o.z), hp: 100, calor: 100, panza: 75, inv: { lena: p.poder === 'Rayo' ? 3 : 0, piedra: 0, fibra: 0, comida: 1 }, util: 0, arco: false, act: 0, flechas: 0, trampas: p.poder === 'Aceite' ? 1 : 0, abrigo: false, fama: 0, tiro: 0, atora: 0, rueda: 0, ult: 0, junta: 0, nodo: -1, come: 0, tDano: 0, prot: now + SALIDA_MS + 8000, vivo: true, pos: 0, ks: 0, sal: 0, pres: 1, tm: 0, suc: true, frio: false, b: q.bot ? { mx: 0, mz: 0, tipo: '', pensar: now + SALIDA_MS + Math.random() * 900, rival: -1, visto: 0, dur: 0, px: 0, pz: 0, tr: 0, giro: 1, tg: 0, pelea: 0, paz: 0 } : null } })
-    return { fase: 'salida', t0: now + SALIDA_MS, ult: now, seg: 0, c, j, nod: V.nodos.map(() => 0), ali: V.alijos.map(() => 0), nid: 0, fog: [], tra: [], fle: [], tiz: [], far: [], mon: [], apl: {}, jor: 0, noche: false, fin: 0, acabo: false }
+      return { pid: q.pid, nombre: q.nombre, bot: q.bot, pil: p.id, asp: q.eq.aspecto ?? '', poder: p.poder, x: o.x, z: o.z, a: Math.atan2(-o.x, -o.z), hp: 100, calor: 100, panza: 75, inv: { lena: p.poder === 'Rayo' ? 3 : 0, piedra: 0, fibra: 0, comida: 1 }, util: 0, arco: false, act: 0, flechas: 0, trampas: p.poder === 'Aceite' ? 1 : 0, abrigo: false, fama: 0, tiro: 0, atora: 0, rueda: 0, ult: 0, junta: 0, nodo: -1, arb: -1, come: 0, tDano: 0, prot: now + SALIDA_MS + 8000, vivo: true, pos: 0, ks: 0, sal: 0, pres: 1, tm: 0, suc: true, frio: false, b: q.bot ? { mx: 0, mz: 0, tipo: '', pensar: now + SALIDA_MS + Math.random() * 900, rival: -1, visto: 0, dur: 0, px: 0, pz: 0, tr: 0, giro: 1, tg: 0, pelea: 0, paz: 0 } : null } })
+    return { fase: 'salida', t0: now + SALIDA_MS, ult: now, seg: 0, c, j, nod: V.nodos.map(() => 0), arb: V.arboles.map(() => TALA.vida), arbT: V.arboles.map(() => 0), ali: V.alijos.map(() => 0), nid: 0, fog: [], tra: [], fle: [], tiz: [], far: [], mon: [], apl: {}, jor: 0, noche: false, fin: 0, acabo: false }
   },
   msg(c, pid, m, now) {
     const s = c.s, j = s.j.find(x => x.pid === pid), num = (x: any): x is number => typeof x === 'number' && Number.isFinite(x); if (s.acabo || s.fase !== 'juega') return
@@ -135,7 +145,7 @@ export const brasa: Juego<S> = {
       }
       case 'f': if (num(m.a)) ataca(c, j, m.a, now); return
       case 'e': usa(c, j, now); return
-      case 'come': come(j, now); return
+      case 'come': come(c, j, now); return
       case 'fab': { const e = fabrica(c, j, m.id, now); if (e) c.a(pid, { k: 'nota', m: e }); return }
       case 'tra': ponTrampa(c, j, now); return
       case 'act': if (m.n === 0 || (m.n === 1 && j.arco)) { j.act = m.n; manda(c, j) } return
@@ -164,7 +174,7 @@ export const brasa: Juego<S> = {
     }
     s.j.forEach((j, i) => {
       if (!j.vivo) return; if (j.b) mueveBot(c, j, i, dt, now); if (!j.vivo) return
-      if (j.junta && now >= j.junta) { j.junta = 0; const q = V.nodos[j.nodo]; if (q && s.nod[j.nodo] < now && dist(q, j) < 3) { s.nod[j.nodo] = now + REBROTA; da(j, { [q.t]: q.t === 'comida' ? 1 : 2 }); c.suma(j.pid, 'jun'); c.todos({ k: 'nod', n: j.nodo, i, ms: REBROTA }); manda(c, j) } }
+      if (j.junta && now >= j.junta) { j.junta = 0; const t = V.arboles[j.arb], q = V.nodos[j.nodo]; if (t) { if (dist(t, j) < t.r + TALA.alc + .7) hachazo(c, j, j.arb, now) } else if (q && s.nod[j.nodo] < now && dist(q, j) < 3) { s.nod[j.nodo] = now + REBROTA; da(j, { [q.t]: q.t === 'comida' ? 1 : 2 }); c.suma(j.pid, 'jun'); c.todos({ k: 'nod', n: j.nodo, i, ms: REBROTA }); manda(c, j) } }
       if (j.come && now >= j.come) { j.come = 0; if (j.inv.comida) { const k = j.poder === 'Portal' ? 2 : 1; j.inv.comida--; j.panza = Math.min(100, j.panza + COME.panza * k); j.hp = Math.min(100, j.hp + COME.vida * k); c.suma(j.pid, 'com'); c.todos({ k: 'com', i }); manda(c, j) } }
       const k = s.tra.findIndex(q => q.q !== i && q.lista < now && dist(q, j) < TRAMPA.radio); if (k >= 0 && j.rueda < now) { const q = s.tra.splice(k, 1)[0]; j.atora = now + TRAMPA.ms; c.todos({ k: 'tra-', id: q.id, x: q.x, z: q.z, i }); c.suma(s.j[q.q].pid, 'tra'); lastima(c, j, TRAMPA.dano * (s.j[q.q].poder === 'Aceite' ? 2 : 1), q.q, 'trampa', now) }
       if (lento && !j.bot) manda(c, j)
@@ -184,7 +194,7 @@ export const brasa: Juego<S> = {
   sale(c, pid, now) { const j = c.s.j.find(x => x.pid === pid); if (j?.vivo) muere(c, j, -1, 'fue', now) },
   vista(c, pid, now) {
     const s = c.s, i = pid ? s.j.findIndex(x => x.pid === pid) : -1, y = s.j[i]
-    return { fase: s.fase, t: reloj(s, now), c: s.c, yo: i, j: s.j.map(j => ({ pid: j.pid, nombre: j.nombre, bot: j.bot, pil: j.pil, asp: j.asp, x: j.x, z: j.z, a: j.a, hp: j.hp, calor: j.calor, vivo: j.vivo, ks: j.ks, pos: j.pos, w: j.act && j.arco ? 3 : j.util })), nod: s.nod.map(q => Math.max(0, q - now)), ali: s.ali, fog: s.fog.map(f => ({ ...f, ms: f.fin - now })), tra: s.tra.filter(q => q.q === i).map(({ id, x, z }) => ({ id, x, z })), far: s.far.map(f => ({ ...f, ms: f.cae - now })), mon: s.mon, inv: y ? mochila(y) : null }
+    return { fase: s.fase, t: reloj(s, now), c: s.c, yo: i, j: s.j.map(j => ({ pid: j.pid, nombre: j.nombre, bot: j.bot, pil: j.pil, asp: j.asp, x: j.x, z: j.z, a: j.a, hp: j.hp, calor: j.calor, vivo: j.vivo, ks: j.ks, pos: j.pos, w: j.act && j.arco ? 3 : j.util })), nod: s.nod.map(q => Math.max(0, q - now)), arb: s.arbT.flatMap((q, k) => q > now ? [[k, q - now]] : []), ali: s.ali, fog: s.fog.map(f => ({ ...f, ms: f.fin - now })), tra: s.tra.filter(q => q.q === i).map(({ id, x, z }) => ({ id, x, z })), far: s.far.map(f => ({ ...f, ms: f.cae - now })), mon: s.mon, inv: y ? mochila(y) : null }
   },
 }
 

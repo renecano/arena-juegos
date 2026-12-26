@@ -25,10 +25,14 @@ export const RECURSOS = { lena: { n: 'Leña', max: 12 }, piedra: { n: 'Piedra', 
 export type Recurso = keyof typeof RECURSOS
 export interface Nodo { x: number, z: number, t: Recurso, e: number }
 export const REBROTA = 42e3, JUNTA_MS = 620
+/** Talar: cada golpe suelta leña y el último tira el árbol. El hacha vale por dos. Deja un tocón y vuelve a crecer. */
+export const TALA = { vida: 3, ms: 640, alc: 2, extra: 1, crece: 70e3 }
 
 export interface Circulo { x: number, z: number, r: number }
 export interface Cosa { t: string, x: number, z: number, a: number, e: number }
-export interface Valle { cosas: Cosa[], sol: Circulo[], nodos: Nodo[], alijos: { x: number, z: number, a: number }[], salidas: { x: number, z: number }[] }
+export interface Valle { cosas: Cosa[], sol: Circulo[], nodos: Nodo[], alijos: { x: number, z: number, a: number }[], salidas: { x: number, z: number }[], arboles: Arbol[] }
+/** Árbol que se puede talar: `c` es su lugar en `cosas` y `r` lo grueso del tronco. */
+export interface Arbol { x: number, z: number, r: number, c: number }
 /** Radio de choque por modelo, sin escalar. */
 const CHOQUE: Record<string, number> = { tree_pine_orange_large: .5, tree_pine_yellow_medium: .42, tree_dead_large: .42, tree_dead_medium: .36, tree_single_A: .075, rock_single_C: .17, rock_single_D: .17, rock_single_E: .19, mountain_A: .72, mountain_B: .72, building_destroyed: .52, building_mine_yellow: .75, building_windmill_yellow: .36, tent: .24, column: .42, pillar_decorated: .8, crates_stacked: 1, trunk_large_A: .6, resource_stone: .2 }
 let valle: Valle | null = null
@@ -49,7 +53,8 @@ export const crearValle = (): Valle => {
   for (let i = 0; i < 84; i++) { const p = busca(2.4, b => b === 'prado' || b === 'pantano'); if (p) { const n = parajeEn(p[0], p[1])?.b === 'pantano'; n ? pon('tree_dead_medium', p[0], p[1], R() * 6, .9 + R() * .4) : R() < .68 ? pon('tree_single_A', p[0], p[1], R() * 6, 5.5 + R() * 2.4) : pon('rock_single_D', p[0], p[1], R() * 6, 6 + R() * 4) } }
   const siembra = (t: Recurso, n: number, ok: (b: Suelo) => boolean) => { for (let i = 0; i < n; i++) { const p = busca(1.2, ok); if (p) nodos.push({ x: p[0], z: p[1], t, e: .85 + R() * .35 }) } }
   siembra('lena', 20, b => b === 'pinar'); siembra('lena', 26, b => b !== 'hielo' && b !== 'terma'); siembra('piedra', 12, b => b === 'cantera' || b === 'ruina'); siembra('piedra', 16, b => b !== 'terma' && b !== 'hielo'); siembra('fibra', 12, b => b === 'pantano'); siembra('fibra', 16, b => b === 'prado'); siembra('comida', 7, b => b === 'hielo'); siembra('comida', 17, b => b !== 'cantera' && b !== 'terma')
-  return valle = { cosas, sol, nodos, alijos, salidas }
+  const arboles = cosas.flatMap((q, c): Arbol[] => /^tree/.test(q.t) ? [{ x: q.x, z: q.z, r: CHOQUE[q.t] * q.e, c }] : [])
+  return valle = { cosas, sol, nodos, alijos, salidas, arboles }
 }
 const CEL = 6, NC = Math.ceil(MEDIO * 2 / CEL); let rej: number[][] | null = null
 const cerca = (x: number, z: number) => { if (!rej) { rej = Array.from({ length: NC * NC }, () => []); const f = (v: number) => Math.max(0, Math.min(NC - 1, Math.floor((v + MEDIO) / CEL))); crearValle().sol.forEach((s, i) => { for (let a = f(s.x - s.r - 1); a <= f(s.x + s.r + 1); a++) for (let b = f(s.z - s.r - 1); b <= f(s.z + s.r + 1); b++) rej![b * NC + a].push(i) }) } const a = Math.floor((x + MEDIO) / CEL), b = Math.floor((z + MEDIO) / CEL); return a < 0 || b < 0 || a >= NC || b >= NC ? [] : rej[b * NC + a] }
@@ -83,6 +88,8 @@ export const TIZNADO = { vida: 40, vel: 5.1, dano: 11, cad: 1100, ve: 17 }
 /** Aplausos: al llenar la barra, el público te suelta un farol con regalo. */
 export const FAMA = { lleno: 100, golpe: 4, baja: 40, fabrica: 6, tiznado: 14, alijo: 10, aplauso: 22, cadaAplauso: 9000 }
 export const F = { herido: 1, atorado: 2, frio: 4, abrigo: 8, junta: 16, come: 32, rueda: 64, farol: 128 }
+/** Árbol más a la mano desde un punto, o -1. `ok` descarta los que ya están en el suelo. */
+export const arbolCerca = (p: { x: number, z: number }, ok: (k: number) => boolean, alc = TALA.alc) => { let k = -1, m = alc; crearValle().arboles.forEach((q, i) => { const d = Math.hypot(q.x - p.x, q.z - p.z) - q.r; if (d < m && ok(i)) { m = d; k = i } }); return k }
 
 // ---------- Días y noches. Cada noche la helada encoge el valle.
 export const DIA_MS = 42e3, NOCHE_MS = 33e3, JORNADA = DIA_MS + NOCHE_MS, JORNADAS = 3, SALIDA_MS = 6000
