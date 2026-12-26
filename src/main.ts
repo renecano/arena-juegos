@@ -18,7 +18,7 @@ import type { Pantalla, Montar } from './juego'
 import type { Probador } from './three/probador'
 
 const app = document.getElementById('app')!
-const cargar: Record<JuegoId, () => Promise<{ montar: Montar }>> = { ajedrez: () => import('./games/ajedrez'), carreras: () => import('./games/carreras'), cultura: () => import('./games/cultura'), abismo: () => import('./games/abismo'), bomba: () => import('./games/bomba'), royale: () => import('./games/royale'), tropezon: () => import('./games/tropezon'), golf: () => import('./games/golf'), garabato: () => import('./games/garabato'), brasa: () => import('./games/brasa') }
+const cargar: Record<JuegoId, () => Promise<{ montar: Montar }>> = { ajedrez: () => import('./games/ajedrez'), carreras: () => import('./games/carreras'), cultura: () => import('./games/cultura'), abismo: () => import('./games/abismo'), bomba: () => import('./games/bomba'), royale: () => import('./games/royale'), tropezon: () => import('./games/tropezon'), golf: () => import('./games/golf'), garabato: () => import('./games/garabato'), brasa: () => import('./games/brasa'), cartas: () => import('./games/cartas') }
 const p = () => red.p as Perfil
 let vista = 'jugar', limpiezas: (() => void)[] = []
 const oye = (t: string, f: (m: any) => void) => limpiezas.push(red.on(t, f))
@@ -46,9 +46,9 @@ const pinta = () => {
 // ---------- Portada
 const crea = (juego: JuegoId, o: object) => red.envia({ t: 'crear', juego, ...o })
 const solo = (j: JuegoId) => {
-  const pick = (n: number, extra: object = {}) => { m.cierra(); crea(j, { solo: true, ya: true, nivel: n, bots: j === 'ajedrez' ? 1 : j === 'carreras' ? 5 : j === 'royale' ? 15 : j === 'brasa' ? 11 : j === 'tropezon' ? 9 : 3, op: extra }) }
+  const pick = (n: number, extra: object = {}) => { m.cierra(); crea(j, { solo: true, ya: true, nivel: n, bots: j === 'ajedrez' || j === 'cartas' ? 1 : j === 'carreras' ? 5 : j === 'royale' ? 15 : j === 'brasa' ? 11 : j === 'tropezon' ? 9 : 3, op: extra }) }
   const op: any = {}
-  const m = modal(JUEGOS[j].nombre, h('p', { class: 'sub' }, j === 'ajedrez' ? 'Elige qué tan duro pega tu rival.' : 'Elige el nivel de los bots.'),
+  const m = modal(JUEGOS[j].nombre, h('p', { class: 'sub' }, j === 'ajedrez' || j === 'cartas' ? 'Elige qué tan duro pega tu rival.' : 'Elige el nivel de los bots.'),
     j === 'carreras' ? selector('Pista', ['Azar', 'Valle Real', 'Neón', 'Volcán'].map((t, i) => [i - 1, t]), -1, v => op.pista = v) : null,
     j === 'carreras' ? selector('Vueltas', [1, 2, 3, 5].map(x => [x, String(x)]), 3, v => op.vueltas = v) : null,
     j === 'ajedrez' ? selector('Color', [['', 'Azar'], ['b', 'Blancas'], ['n', 'Negras']], '', v => op.color = v) : null,
@@ -68,7 +68,7 @@ const bitacora = async () => {
 const selector = (t: string, ops: (readonly [any, string])[] | any[], val: any, f: (v: any) => void, activo = true) => {
   const d = h('div', { class: 'selector' }, h('span', {}, t), h('div', {}, ops.map(([v, x]: any) => h('button', { class: v === val ? 'activo' : '', disabled: !activo, onclick: (e: Event) => { d.querySelectorAll('button').forEach(b => b.classList.remove('activo')); (e.currentTarget as HTMLElement).classList.add('activo'); sfx.clic(); f(v) } }, x)))); return d
 }
-const NUEVOS: JuegoId[] = ['brasa', 'tropezon', 'golf', 'garabato']
+const NUEVOS: JuegoId[] = ['cartas', 'brasa', 'tropezon', 'golf', 'garabato']
 const cartel = (j: JuegoId) => {
   const i = JUEGOS[j], s = p().stats[j]
   return h('article', { class: 'cartel c-' + j, style: `--c:${i.color};--c2:${i.color2}` },

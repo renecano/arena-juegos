@@ -1,7 +1,7 @@
 import * as T from 'three'
 import { crearEscena } from '../three/escena'
 import { U } from '../three/isla'
-import { crearFarol, crearFogata, crearMonton, crearNodo, crearTiznado, crearTrampa, crearTrineo, crearUtil, crearVistaValle, olvidaValle, pintaValle, type VistaValle } from '../three/valle'
+import { crearFarol, crearFogata, crearMonton, crearNodo, crearTiznado, crearTrampa, crearTrineo, crearUtil, crearVistaValle, olvidaValle, pintaValle, TRAZO, type VistaValle } from '../three/valle'
 import { crearMuneco, olvidaArmas, type Muneco } from '../three/muneco'
 import { F, HELADA, JORNADAS, OFICIOS, RECETAS, RECURSOS, RODAR, UTILES, acomoda, altura, crearValle, helada, momento, velocidad, type Centro, type Recurso, type RecetaId } from '../../shared/brasa'
 import { BANDERA } from '../../shared/isla'
@@ -23,7 +23,7 @@ const svg = (k: string, t = 24) => h('span', { class: 'ico', html: `<svg width="
 const RETRASO = 115, ang = (a: number) => Math.atan2(Math.sin(a), Math.cos(a)), REC = Object.keys(RECURSOS) as Recurso[]
 
 export const montar: Montar = async e => {
-  const E = crearEscena(e.el, { fov: 38, brillo: [.32, .6, 1], lejos: 800 }), { s, cam } = E, V = crearValle(), tac = matchMedia('(pointer: coarse)').matches, capa = h('div', { class: 'br-capa' + (tac ? ' tac' : '') }); e.el.append(capa)
+  const E = crearEscena(e.el, { fov: 38, brillo: [.32, .6, 1], lejos: 800, trazo: TRAZO }), { s, cam } = E, V = crearValle(), tac = matchMedia('(pointer: coarse)').matches, capa = h('div', { class: 'br-capa' + (tac ? ' tac' : '') }); e.el.append(capa)
   let vivo = true, I: VistaValle | null = null, v: any = null, yo = -1, mira = -1, t0 = 0, listo = false, corre = false, fin = false; const js: P[] = [], ahora = () => performance.now(), soy = () => js[yo] as P | undefined, juego = () => !!soy()?.vivo && corre && !fin, reloj = () => ahora() - t0
   let inv: Inv = { inv: { lena: 0, piedra: 0, fibra: 0, comida: 0 }, util: 0, arco: false, act: 0, flechas: 0, trampas: 0, abrigo: false, panza: 75, fama: 0, sal: 0 }; let C: Centro[] = [{ x: 0, z: 0 }]
   const nivelSon = (x: number, z: number) => { const c = js[mira]; return c ? Math.max(0, 1 - Math.hypot(x - c.x, z - c.z) / 32) ** 1.5 : .3 }

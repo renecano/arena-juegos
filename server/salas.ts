@@ -12,7 +12,8 @@ import { tropezon } from './games/tropezon'
 import { golf } from './games/golf'
 import { garabato } from './games/garabato'
 import { brasa } from './games/brasa'
-export const LOGICA: Record<JuegoId, Juego> = { ajedrez, carreras, cultura, abismo, bomba, royale, tropezon, golf, garabato, brasa }
+import { cartas } from './games/cartas'
+export const LOGICA: Record<JuegoId, Juego> = { ajedrez, carreras, cultura, abismo, bomba, royale, tropezon, golf, garabato, brasa, cartas }
 
 export interface Con { pid: string, inst: string, manda(m: object): void }
 export interface Meta { cod: string, juego: JuegoId, publica: boolean, estado: string, n: number, max: number, esp: number, host: string, jug: { nombre: string, avatar: string, marco: string }[] }
@@ -21,6 +22,7 @@ const PILS = ['caballero', 'maga', 'barbaro', 'picaro', 'encapuchada', 'huesos',
 export interface Premio { juego: JuegoId, pos: number, n: number, gano: boolean, empate: boolean, pts: number, mejor?: number, humanos: number, bot: number, publica: boolean, solo: boolean, diaria?: boolean, abandono?: boolean, rival?: string, extra?: Extra }
 
 export class Sala {
+  nota = 0
   jug: Asiento[] = []; cons = new Map<string, Con>(); esp = new Map<string, { nombre: string, avatar: string }>(); lejos = new Map<string, number>()
   estado: 'espera' | 'juega' | 'fin' = 'espera'; host = ''; s: any = null; op: Record<string, any> = {}; res: any = null; tFin = 0; humanos = 0; toca = Date.now(); vacia = 0; chat: any[] = []; publica = false; solo = false; metas: string[] = []; cue: Record<string, Record<string, number>> = {}
   constructor(public cod: string, public juego: JuegoId) {}
@@ -80,7 +82,7 @@ export class Sala {
   termina(p: Puesto[]) {
     if (this.estado !== 'juega') return
     for (const x of p) { if (x.gano || x.pos === 1) this.suma(x.pid, 'top1', 1); if (x.pos <= 3) this.suma(x.pid, 'top3', 1); if (x.pos <= 5) this.suma(x.pid, 'top5', 1); if (!x.extra && this.metas.length) { const ok = this.lasMetas().filter(m => (this.cue[x.pid]?.[m.k] ?? 0) >= m.n); x.extra = { mo: ok.reduce((a, m) => a + PAGA_META[m.nivel], 0), metas: ok.map(m => m.txt), via: [] } } }
-    this.estado = 'fin'; this.tFin = Date.now(); const n = this.jug.length, UMB: Record<JuegoId, number> = { ajedrez: 0, carreras: 1, cultura: 5000, abismo: 3500, bomba: 8, royale: 3, tropezon: 150, golf: 250, garabato: 900, brasa: 3 }
+    this.estado = 'fin'; this.tFin = Date.now(); const n = this.jug.length, UMB: Record<JuegoId, number> = { ajedrez: 0, carreras: 1, cultura: 5000, abismo: 3500, bomba: 8, royale: 3, tropezon: 150, golf: 250, garabato: 900, brasa: 3, cartas: 0 }
     if (n === 1) p[0].gano = p[0].pts >= UMB[this.juego]
     const empate = n > 1 && p.every(x => x.pos === 1) && !p.some(x => x.gano)
     this.res = [...p].sort((a, b) => a.pos - b.pos).map(x => { const j = this.jug.find(q => q.pid === x.pid)!; return { ...x, nombre: j.nombre, avatar: j.avatar, marco: j.marco, bot: j.bot } })
