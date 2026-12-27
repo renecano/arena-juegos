@@ -13,12 +13,13 @@ create table if not exists perfiles (id text primary key, datos jsonb not null, 
 create table if not exists cuentas (usuario text primary key, perfil text not null unique, clave text not null, recupera text not null, fallos int not null default 0, hasta timestamptz, creada timestamptz not null default now());
 create table if not exists puntos (tabla text not null, id text not null, v double precision not null, vence timestamptz, primary key (tabla, id));
 create index if not exists puntos_top on puntos (tabla, v desc);
-create index if not exists puntos_id on puntos (id);`
+create index if not exists puntos_id on puntos (id);
+create table if not exists salud (id bigserial primary key, t timestamptz not null default now(), datos jsonb not null);`
 let lista: Promise<void> | null = null
 const prepara = async () => {
   const c = await pool!.connect()
   try {
-    if (!(await c.query(`select to_regclass('puntos_id') x`)).rows[0].x) await c.query(`begin; select pg_advisory_xact_lock(7201); ${TABLAS} commit;`)
+    if (!(await c.query(`select to_regclass('salud') x`)).rows[0].x) await c.query(`begin; select pg_advisory_xact_lock(7201); ${TABLAS} commit;`)
     else await c.query('delete from puntos where vence < now()')
   } catch (e) { await c.query('rollback').catch(() => {}); throw e } finally { c.release() }
 }

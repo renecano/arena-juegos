@@ -4,6 +4,7 @@ import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.j
 import { canvasTex, loadEnv, loadGlb, Particles, rng } from './kit'
 import { cieloPintado } from './cielo'
 import { sinTrazo } from './dibujo'
+import { enParcelas } from './parcelas'
 import type { Escena } from './escena'
 import { armar, posa, type Pieza, type Solido, type V3 } from '../../shared/fisica'
 
@@ -120,7 +121,7 @@ export const crearAmbiente = async (E: Escena, t: Tema, o: { caja: [number, numb
   if (t.deco !== 'golf') {
     // Mar de nubes: bolas aplastadas con sombra pintada por altura
     const mn = new T.ShaderMaterial({ uniforms: { a: { value: new T.Color(t.nube) }, b: { value: new T.Color(t.sombra) }, n: { value: new T.Color(t.niebla) } }, vertexShader: 'varying float y;varying vec3 nn;varying float d;void main(){vec4 w=modelMatrix*instanceMatrix*vec4(position,1.);nn=normalize(mat3(instanceMatrix)*normal);y=position.y;vec4 m=viewMatrix*w;d=-m.z;gl_Position=projectionMatrix*m;}', fragmentShader: 'uniform vec3 a,b,n;varying float y;varying vec3 nn;varying float d;void main(){float k=smoothstep(-.1,.75,normalize(nn).y*.6+y*.4+dot(normalize(nn),vec3(-.4,.2,-.3))*.35);vec3 c=mix(b,a,floor(k*4.+.5)/4.*.55+k*.45);gl_FragColor=vec4(mix(c,n,smoothstep(70.,330.,d)),0.);\n#include <tonemapping_fragment>\n#include <colorspace_fragment>\n}' })
-    const L = 420, n = baja ? 260 : 620; const nu = inst(new T.IcosahedronGeometry(1, baja ? 2 : 3), mn, n, () => { const k = 5 + R() * 13; return [cx + (R() - .5) * L, o.y - 7 - R() * 4 - k * .2, cz + (R() - .5) * (L + z1 - z0), k * 1.5, k * .55, k * 1.2] }); anima.push((_d, q) => { nu.position.y = Math.sin(q * .3) * .4 })
+    const L = 420, n = baja ? 260 : 620; const nu = enParcelas(s, inst(new T.IcosahedronGeometry(1, q === 'alta' ? 3 : 2), mn, n, () => { const k = 5 + R() * 13; return [cx + (R() - .5) * L, o.y - 7 - R() * 4 - k * .2, cz + (R() - .5) * (L + z1 - z0), k * 1.5, k * .55, k * 1.2] }), 90); anima.push((_d, q) => { nu.position.y = Math.sin(q * .3) * .4 })
     const suelo = new T.Mesh(new T.PlaneGeometry(1600, 1600).rotateX(-Math.PI / 2), new T.MeshBasicMaterial({ color: t.sombra })); suelo.position.set(cx, o.y - 11, cz); suelo.material.onBeforeCompile = x => { x.fragmentShader = sinTrazo(x.fragmentShader) }; G0.add(suelo)
     // Globos
     const C = ['#ff5d6e', '#ffd23f', '#4cc3ff', '#9be22d', '#ff8fd0'], gl = C.map(c => new T.MeshPhysicalMaterial({ map: canvasTex(128, (g, z) => { for (let i = 0; i < 8; i++) { g.fillStyle = i % 2 ? '#fff' : c; g.fillRect(i * z / 8, 0, z / 8 + 1, z) } }), roughness: .4, clearcoat: .6 })), ge = new T.SphereGeometry(1, 24, 18).scale(1, 1.14, 1), ca = BGU.mergeGeometries([new RoundedBoxGeometry(.55, .45, .55, 2, .1).translate(0, -1.8, 0), ...[[1, 1], [1, -1], [-1, 1], [-1, -1]].map(([a, b]) => new T.BoxGeometry(.04, .85, .04).rotateZ(a * -.2).rotateX(b * .2).translate(a * .32, -1.25, b * .32))].map(g => g.index ? g.toNonIndexed() : g))!, mc = new T.MeshStandardMaterial({ color: 0xa8683a })

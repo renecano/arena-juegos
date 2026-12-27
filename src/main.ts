@@ -8,6 +8,7 @@ import { arranca, vAmigos, cajaAmigos, marcaAmigos, invitar, agregar, mirando } 
 import { NOCHE, cartelNoche, cierraNoche, listaNoche, rondaDe, visteNoche } from './noche'
 import { cupoNoche } from '../shared/noche'
 import { chat, chatAbre, chatCarga, chatEn, chatLimpia, chatLlega } from './charla'
+import { comoVa, dejaDeMedir, mideDesde } from './salud'
 import { seccion as seccionCuenta, cajaCuenta, entrar as entraCuenta } from './cuenta'
 import { sfx, enMudo, alternaMudo } from './sfx'
 import { JUEGOS, ORDEN, CATALOGO, EJERCITOS, PILOTOS, KARTS, AVATARES, MARCOS, REACCIONES, ASPECTOS, RAREZA_ASPECTO, PROPIO, CON_PERSONAJE, CON_PODER, esSuyo, type Aspecto, type JuegoId } from '../shared/catalog'
@@ -178,7 +179,7 @@ const vPerfil = () => {
 
 // ---------- Sala
 let pant: Pantalla | null = null, montando = 0, pendientes: any[] = [], capa: HTMLElement, modoJuego = false
-const quitaJuego = () => { montando++; pant?.destruye(); pant = null; pendientes = []; modoJuego = false }
+const quitaJuego = () => { montando++; dejaDeMedir(true); pant?.destruye(); pant = null; pendientes = []; modoJuego = false }
 const salir = (luego?: () => void) => {
   const s = red.sala, juego = s?.estado === 'juega' && s.jug.some(j => j.pid === p().id) && s.jug.filter(j => !j.bot).length > 1
   const enNoche = !!s?.noche && !s.noche.fin && s.estado !== 'espera' && s.jug.some(j => j.pid === p().id) && s.jug.filter(j => !j.bot).length > 1
@@ -262,7 +263,7 @@ const abreJuego = async (v: any) => {
     const pn = await m.montar({ el, yo: p().id, juega: () => !!red.sala?.jug.some(x => x.pid === p().id), sala: () => red.sala!, envia: x => red.envia({ t: 'g', d: x }) })
     if (yo !== montando) { pn.destruye(); return }
     pant = pn; pn.sync(v, true); for (const x of pendientes.splice(0)) x.t === 'juego' ? pn.sync(x.v, false) : pn.msg(x.d)
-    carga.remove()
+    carga.remove(); mideDesde(j)
   } catch (e) { console.error(e); if (yo === montando) carga.replaceChildren(h('b', {}, 'No se pudo cargar el juego'), h('span', {}, 'Puede ser la conexión o que tu navegador no tenga gráficos 3D activos.'), h('button', { class: 'btn', onclick: () => location.reload() }, 'Reintentar')) }
 }
 /** La carta que se lleva quien gana un duelo de Baraja Viva. */
@@ -278,7 +279,7 @@ const resultados = (s: SalaPub, premio?: any) => {
     h('ol', {}, s.res.map((r: any) => h('li', { class: r.pid === p().id ? 'yo' : '' }, h('span', { class: 'lugar' }, r.pos), avatar(r.avatar, r.marco, 38), h('b', { class: 'crece' }, r.nombre), r.bot || r.pid === p().id ? null : agregar(r.pid), h('span', {}, u(r))))),
     premio ? h('div', { class: 'botin' }, h('div', {}, insignia(p().trofeos, 64), h('b', { class: premio.tr < 0 ? 'neg' : '' }, `${premio.tr >= 0 ? '+' : ''}${premio.tr}`), h('small', {}, ligaDe(p().trofeos).etiqueta)), h('div', {}, h('b', {}, `+${premio.xp}`), h('small', {}, `Nivel ${n.nivel}`), h('span', { class: 'xp' }, h('i', { style: `width:${n.resto / n.meta * 100}%` }))), h('div', {}, moneda(40), h('b', {}, `+${premio.mo}`), h('small', {}, 'Monedas'))) : null,
     premio ? h('div', { class: 'novedades' }, premio.reto ? logrado(premio.reto) : null, premio.liga ? h('p', { class: 'gorda' }, `Subiste a ${LIGAS.find(l => l.id === premio.liga)!.nombre}`) : premio.div ? h('p', {}, `Ahora eres ${premio.div}`) : null, premio.nivel ? h('p', {}, `Nivel ${premio.nivel}: hay cosas nuevas en tu colección`) : null, premio.record ? h('p', {}, 'Nuevo récord personal') : null, premio.diaria ? h('p', {}, 'Tu inmersión del día ya está en el ranking') : null, premio.cumplidas.map((t: string) => h('p', {}, `Misión cumplida: ${t}`)), premio.extra?.metas.length ? h('p', {}, `Metas cumplidas: ${premio.extra.metas.length} de 3`) : null, premio.nuevos?.length ? h('div', { class: 'nuevos' }, h('p', {}, `Nuevo en tu bitácora, que ya lleva ${p().bit?.length ?? 0} de ${HALLAZGOS.length}`), h('div', {}, premio.nuevos.map((x: string) => { const z = HALLAZGOS.find(q => q.id === x)!; return h('span', { style: `--k:${RAREZA[z.r].c}` }, h('img', { src: `/arte/abismo/${x}.webp`, alt: '' }), z.nombre) }))) : null, premio.carta ? ganada(premio.carta) : null, premio.logros.map((l: string) => h('p', {}, `Logro: ${LOGROS.find(x => x.id === l)!.nombre}`))) : null,
-    h('div', { class: 'acciones centro' }, soy ? h('button', { class: 'btn', onclick: () => red.envia({ t: 'iniciar' }) }, s.op.reto ? 'Repetir por gusto' : 'Revancha') : h('span', { class: 'nota' }, 'Quien abrió la sala puede lanzar la revancha.'), h('button', { class: 'btn claro', onclick: () => { quitaJuego(); app.className = ''; app.replaceChildren(vSala()) } }, 'Volver a la sala'), h('button', { class: 'btn claro', onclick: () => salir() }, 'Salir')), pie))
+    h('div', { class: 'acciones centro' }, soy ? h('button', { class: 'btn', onclick: () => red.envia({ t: 'iniciar' }) }, s.op.reto ? 'Repetir por gusto' : 'Revancha') : h('span', { class: 'nota' }, 'Quien abrió la sala puede lanzar la revancha.'), h('button', { class: 'btn claro', onclick: () => { quitaJuego(); app.className = ''; app.replaceChildren(vSala()) } }, 'Volver a la sala'), h('button', { class: 'btn claro', onclick: () => salir() }, 'Salir')), comoVa(), pie))
   if (s.noche) { visteNoche(e, s, u, () => salir()); const q = s.noche; if (!q.fin) cargar[q.juegos[q.i]]().catch(() => {}) }
   app.append(e); mirando(true); if (pie) chatEn(pie, true); const mia = e.querySelector<HTMLElement>('li.yo'), l = mia?.parentElement; if (mia && l) l.scrollTop = mia.offsetTop - l.offsetTop - l.clientHeight / 2
 }
@@ -288,7 +289,7 @@ red.on('sala', () => {
   limpia(); if (C) C.publico.lastChild!.textContent = String(s.esp.length)
   if (puesto === s.juego) pant?.sala?.(s)
   if (modoJuego && s.estado === 'espera') quitaJuego() // otra noche con el mismo grupo
-  if (s.estado === 'juega') { ultPremio = null; clearTimeout(tRes); if (C && modoJuego && !C.hueco.contains(chat)) chatEn(C.hueco, false); document.querySelector('.resultados')?.remove(); return }
+  if (s.estado === 'juega') { ultPremio = null; clearTimeout(tRes); if (document.querySelector('.resultados')) mideDesde(s.juego); if (C && modoJuego && !C.hueco.contains(chat)) chatEn(C.hueco, false); document.querySelector('.resultados')?.remove(); return }
   if (s.estado === 'fin' && modoJuego) { if (!document.querySelector('.resultados')) { clearTimeout(tRes); tRes = window.setTimeout(() => { if (red.sala?.estado === 'fin' && modoJuego) resultados(red.sala, ultPremio) }, s.juego === 'ajedrez' ? 4200 : 1500) } else resultados(s, ultPremio); return }
   // Entró entre un juego y otro de la noche: no hay partida que montar, solo el marcador
   if (s.noche && s.estado === 'fin') { if (!document.querySelector('.resultados')) { app.className = 'en-juego'; C = comun(); app.replaceChildren(C.el) } resultados(s); return }

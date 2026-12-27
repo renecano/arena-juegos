@@ -1,6 +1,7 @@
 import * as T from 'three'
 import * as BGU from 'three/addons/utils/BufferGeometryUtils.js'
 import { loadGlb, normalTex, canvasTex, makeNoise } from './kit'
+import { enCelular } from './parcelas'
 import { estudio } from './acabado'
 import type { Ejercito } from '../../shared/catalog'
 
@@ -339,7 +340,7 @@ export interface Guerrero { grupo: T.Group, tipo: Tipo, play(n: string, o?: { un
 const ESC: Record<Tipo, number> = { p: .98, r: 1.2, n: 1, b: 1.04, q: 1.12, k: 1.14 }
 
 export const crearGuerrero = async (tipo: Tipo, E: Ejercito): Promise<Guerrero> => {
-  const k = tipo + E.id; if (!geos.has(k)) geos.set(k, construir(tipo, E))
+  const k = tipo + E.id; if (!geos.has(k)) geos.set(k, construir(tipo, E).then(async x => ({ ...x, g: (await enCelular([x.g], .003))[0] })))
   const [{ g, usados, b }, C, cab] = await Promise.all([geos.get(k)!, clips, tipo === 'n' ? crearCaballo(E) : null])
   // Clonar solo los huesos
   const copia = new Map<T.Object3D, T.Object3D>(), raiz = new T.Group()
@@ -377,7 +378,7 @@ export const crearGuerrero = async (tipo: Tipo, E: Ejercito): Promise<Guerrero> 
 const suaveCache = new Map<string, Promise<{ g: T.BufferGeometry, b: Base }>>()
 const crearCaballo = async (E: Ejercito) => {
   const K = .4
-  if (!suaveCache.has(E.id)) suaveCache.set(E.id, loadGlb('horse').then(({ scene }) => {
+  if (!suaveCache.has(E.id)) suaveCache.set(E.id, loadGlb('horse').then(async ({ scene }) => {
     scene.updateMatrixWorld(true)
     const sk: T.SkinnedMesh[] = []; scene.traverse(o => { if ((o as T.SkinnedMesh).isSkinnedMesh) sk.push(o as T.SkinnedMesh) })
     const bones = sk[0].skeleton.bones, idx = new Map(bones.map((b, i) => [b.name, i]))
@@ -393,7 +394,7 @@ const crearCaballo = async (E: Ejercito) => {
     t.add(new T.TorusGeometry(1.42, .05, 6, 40).rotateX(Math.PI / 2).scale(.72, 1, 1.42).translate(0, 1.1, -.1), v => { const k = v.z > .6 ? 'Torso3' : v.z < -.8 ? 'Back' : 'Torso2'; return [[k, 1]] }, 'metal', E.oro, () => .6, .13)
     t.add(new T.SphereGeometry(.62, 18, 10).scale(1, .42, 1.15).translate(0, 3.12, -.1), 'Torso2', 'tela', 0x3b2616)
     t.add(new T.ConeGeometry(.09, .6, 8).rotateX(.5).translate(0, 4.62, 2.86), 'Head', 'metal', E.oro)
-    return { ...t.geometria(), b: base }
+    const x = t.geometria(); return { ...x, g: (await enCelular([x.g], .015))[0], b: base }
   }) as never)
   const { g, usados, b } = await suaveCache.get(E.id) as unknown as { g: T.BufferGeometry, usados: Mat[], b: Base }
   const copia = new Map<T.Object3D, T.Object3D>()

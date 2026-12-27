@@ -12,10 +12,11 @@ import { abreReto, cierraMes, cierraReto, mesViejo, sumaTemp } from './reto'
 import { mesDe, retoDe } from '../shared/reto'
 import { recuerdaContexto, donde, lee, pon } from './kv'
 import { limpiaLista, sorteo, nuevaNoche, premioNoche, cupoNoche, MIN_RONDAS, DESCANSO, type Corona } from '../shared/noche'
+import { apuntaSalud, leeSalud } from './salud'
 import { Sala, ponGrupo, type Con, type Meta, type Premio } from './salas'
 
 const salas = new Map<string, Sala>()
-interface Cli extends Con { ws: WebSocket, p: Perfil | null, sala: string, lejana: string, lobby: boolean, ficha: number, tChat: number, tReac: number, viva: boolean, am: EstadoAm, ip: string, ses: number }
+interface Cli extends Con { ws: WebSocket, p: Perfil | null, sala: string, lejana: string, lobby: boolean, ficha: number, tChat: number, tReac: number, tVa: number, viva: boolean, am: EstadoAm, ip: string, ses: number }
 const clis = new Set<Cli>()
 const porPid = new Map<string, Cli>()
 const crudo = (c: Cli, s: string) => { if (c.ws.readyState === 1) c.ws.send(s) }
@@ -242,6 +243,7 @@ const maneja = async (c: Cli, m: any) => {
     case 'mazo': { if (!barajaValida(p.cartas, m.l)) return c.manda({ t: 'aviso', m: 'Tu baraja necesita 12 cartas distintas de las que ya tienes' }); p.mazo = [...m.l]; await guardaPerfil(p); mandaPerfil(c, { mazo: true }); refresca(c); return }
     case 'equipar': { const i = CATALOGO.get(m.id); if (!i || !tiene(p, i.id)) return; equipa(p, i); await guardaPerfil(p); mandaPerfil(c); refresca(c); return }
     case 'nombre': { const n = limpiaNombre(m.n); if (n.length < 2) return; p.nombre = n; await guardaPerfil(p); mandaPerfil(c); refresca(c); return }
+    case 'va': if (Date.now() - c.tVa > 20e3) { c.tVa = Date.now(); apuntaSalud(m.d) } return
     case 'ping': return c.manda({ t: 'pong', x: m.x, now: Date.now() })
   }
   if (!c.sala) return
@@ -255,10 +257,13 @@ const equipa = (p: Perfil, i: { id: string, tipo: string }) => { if (i.tipo === 
 const refresca = (c: Cli) => { const s = salas.get(c.sala), j = s?.jug.find(x => x.pid === c.pid); if (s && j && s.estado !== 'juega') { Object.assign(j, asiento(c.p!)); s.avisa() } }
 
 // ---------- Servidor
-const server = http.createServer((req, res) => { res.setHeader('content-type', 'application/json'); res.end(JSON.stringify({ ok: true, salas: salas.size, en: clis.size, base: hayBase, redis: !!redis, inst: INST, apuntes: donde() })) })
+const server = http.createServer(async (req, res) => {
+  res.setHeader('content-type', 'application/json'); if (/[?&]celulares\b/.test(req.url ?? '')) { res.setHeader('cache-control', 'public, s-maxage=60'); res.end(JSON.stringify(await leeSalud())); return }
+  res.end(JSON.stringify({ ok: true, salas: salas.size, en: clis.size, base: hayBase, redis: !!redis, inst: INST, apuntes: donde() }))
+})
 const wss = new WebSocketServer({ server, maxPayload: 32 * 1024 })
 wss.on('connection', (ws, req) => {
-  const c: Cli = { ws, pid: '', inst: INST, p: null, sala: '', lejana: '', lobby: false, ficha: 60, tChat: 0, tReac: 0, viva: true, am: nuevoAm(), ip: String(req.headers['x-real-ip'] ?? req.socket.remoteAddress ?? ''), ses: 0, manda: m => { if ((m as any).t === '_premio') premia(c, (m as any).d); else if ((m as any).t === '_corona') corona(c, (m as any).d); else crudo(c, JSON.stringify(m)) } }
+  const c: Cli = { ws, pid: '', inst: INST, p: null, sala: '', lejana: '', lobby: false, ficha: 60, tChat: 0, tReac: 0, tVa: 0, viva: true, am: nuevoAm(), ip: String(req.headers['x-real-ip'] ?? req.socket.remoteAddress ?? ''), ses: 0, manda: m => { if ((m as any).t === '_premio') premia(c, (m as any).d); else if ((m as any).t === '_corona') corona(c, (m as any).d); else crudo(c, JSON.stringify(m)) } }
   recuerdaContexto(); clis.add(c); reloj(); let cola = Promise.resolve()
   ws.on('message', d => {
     if (--c.ficha < 0) return

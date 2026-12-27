@@ -78,14 +78,14 @@ const cuenta = () => {
 /** Viste la hoja de resultados con el marcador de la noche. `caja` ya trae lo ganado en la partida y el chat; aquí se reacomoda. */
 export const visteNoche = (caja: HTMLElement, s: SalaPub, u: (r: any) => string, salir: () => void) => {
   const n = N(), hoja = caja.firstElementChild as HTMLElement, soy = s.host === yo(), mio = s.jug.find(j => j.pid === yo()), x = n.t.find(q => q.pid === yo()), ult = n.ganan[n.i - 1], clave = `${s.cod}${n.i}${n.fin}`, anima = visto !== clave; visto = clave
-  const botin = hoja.querySelector('.botin'), nov = hoja.querySelector('.novedades'), chat = hoja.querySelector('.res-chat'), gente = s.jug.filter(j => !j.bot && j.ok), sig = JUEGOS[n.juegos[n.i]], acciones = h('div', { class: 'acciones' })
+  const botin = hoja.querySelector('.botin'), nov = hoja.querySelector('.novedades'), chat = hoja.querySelector('.res-chat'), va = hoja.querySelector('.como-va'), gente = s.jug.filter(j => !j.bot && j.ok), sig = JUEGOS[n.juegos[n.i]], acciones = h('div', { class: 'acciones' })
   caja.classList.add('noche'); if (!anima) caja.classList.add('quieta')
   if (n.fin) {
     const c = n.t.filter(q => n.campeon.includes(q.pid)), soyRey = n.campeon.includes(yo()!); hoja.style.setProperty('--c', NOCHE.color)
     if (anima) { sfx.gana(); if (c.length) for (const t of [500, 1500, 2700]) setTimeout(() => { if (caja.isConnected || document.querySelector('.resultados.noche')) confeti(90) }, t) }
     acciones.append(soy ? h('button', { class: 'btn', onclick: () => { sfx.clic(); pide('otra') } }, 'Otra noche con este grupo') : h('span', { class: 'nota' }, 'Quien abrió la sala puede armar otra noche.'), h('button', { class: 'btn claro', onclick: salir }, 'Salir'))
     hoja.replaceChildren(h('div', { class: 'no-izq' }, c[0] ? figura(c[0]) : null, h('div', { class: 'no-titulo' }, h('p', {}, ico('trofeo', 22), 'La corona de la noche es para'), h('h1', {}, soyRey && c.length === 1 ? '¡ti!' : c.map(q => q.nombre).join(' y ')), c[0] ? h('p', { class: 'nota' }, `${num(c[0].pts)} puntos y ${c[0].oros} ${c[0].oros === 1 ? 'ronda ganada' : 'rondas ganadas'}`) : null)),
-      h('div', { class: 'no-der' }, camino(n), tabla(n, anima, s.res, u), corona ? h('p', { class: 'no-premio' }, moneda(24), `Tu premio por la noche: ${num(corona.mo)} monedas`) : null, corona?.logros.length ? h('p', { class: 'no-premio' }, ico('trofeo', 20), `Logro: ${corona.logros.map(l => LOGROS.find(q => q.id === l)?.nombre).join(', ')}`) : null, nov, acciones, chat))
+      h('div', { class: 'no-der' }, camino(n), tabla(n, anima, s.res, u), corona ? h('p', { class: 'no-premio' }, moneda(24), `Tu premio por la noche: ${num(corona.mo)} monedas`) : null, corona?.logros.length ? h('p', { class: 'no-premio' }, ico('trofeo', 20), `Logro: ${corona.logros.map(l => LOGROS.find(q => q.id === l)?.nombre).join(', ')}`) : null, nov, acciones, va, chat))
     return
   }
   hoja.style.setProperty('--c', JUEGOS[ult.juego].color)
@@ -96,7 +96,7 @@ export const visteNoche = (caja: HTMLElement, s: SalaPub, u: (r: any) => string,
   if (soy) acciones.append(gente.length > 1 && !solo ? h('button', { class: 'btn claro', onclick: () => red.envia({ t: 'iniciar' }) }, 'Empezar ya') : '', h('button', { class: 'btn claro', onclick: () => { sfx.clic(); pide('pausa') } }, n.pausa ? 'Seguir' : 'Pausar'))
   acciones.append(h('button', { class: 'btn claro', onclick: salir }, 'Salir'))
   hoja.replaceChildren(h('div', { class: 'no-izq' }, h('p', { class: 'no-ronda' }, `Ronda ${n.i} de ${n.juegos.length}: ${JUEGOS[ult.juego].nombre}`), h('h1', {}, tit), camino(n), tabla(n, anima, s.res, u)),
-    h('div', { class: 'no-der' }, h('section', { class: 'no-sigue', style: `--c:${sig.color}` }, h('img', { src: `/arte/${sig.id}.webp`, alt: '' }), h('div', {}, h('small', {}, n.i === n.juegos.length - 1 ? 'Último juego, vale doble' : 'Sigue'), h('h2', {}, sig.nombre), h('p', {}, sig.lema)), n.pausa ? h('span', { class: 'no-pausa' }, solo ? 'Falta un rival' : 'En pausa') : cuenta()), acciones, botin, nov, chat))
+    h('div', { class: 'no-der' }, h('section', { class: 'no-sigue', style: `--c:${sig.color}` }, h('img', { src: `/arte/${sig.id}.webp`, alt: '' }), h('div', {}, h('small', {}, n.i === n.juegos.length - 1 ? 'Último juego, vale doble' : 'Sigue'), h('h2', {}, sig.nombre), h('p', {}, sig.lema)), n.pausa ? h('span', { class: 'no-pausa' }, solo ? 'Falta un rival' : 'En pausa') : cuenta()), acciones, botin, nov, va, chat))
 }
 /** Texto de la pantalla de carga. */
 export const rondaDe = (s: SalaPub) => s.noche ? `Ronda ${s.noche.i + 1} de ${s.noche.juegos.length}${s.noche.i === s.noche.juegos.length - 1 ? ', vale doble' : ''}` : ''

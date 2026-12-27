@@ -84,7 +84,7 @@ export const mata = (hojas = 7, alto = .5) => {
   return une(l)
 }
 /** Margarita de 5 pétalos; el color de la instancia tiñe solo los pétalos si el material usa color por vértice. */
-export const flor = (petalo = 0xffffff) => { const R = 6; return une([liso(new T.CylinderGeometry(.014, .018, .34, 5).translate(0, .17, 0), 0x4d8a22), ...Array.from({ length: R }, (_, i) => liso(new T.SphereGeometry(.075, 8, 6).scale(1.25, .35, .72).translate(.095, 0, 0).rotateZ(.25).rotateY(i / R * 6.283).translate(0, .35, 0), petalo)), liso(new T.SphereGeometry(.055, 10, 8).scale(1, .7, 1).translate(0, .375, 0), 0xffc21f)]) }
+export const flor = (petalo = 0xffffff, fina = true) => { const R = 6, [a, b] = fina ? [8, 6] : [5, 4]; return une([liso(new T.CylinderGeometry(.014, .018, .34, 5).translate(0, .17, 0), 0x4d8a22), ...Array.from({ length: R }, (_, i) => liso(new T.SphereGeometry(.075, a, b).scale(1.25, .35, .72).translate(.095, 0, 0).rotateZ(.25).rotateY(i / R * 6.283).translate(0, .35, 0), petalo)), liso(new T.SphereGeometry(.055, a + 2, b + 1).scale(1, .7, 1).translate(0, .375, 0), 0xffc21f)]) }
 
 /** Césped visto de cerca: miles de hojitas con luz y sombra. Gris para teñirse con el color del suelo. Trae su relieve. */
 let cesped: { map: T.CanvasTexture, normal: T.DataTexture } | null = null
