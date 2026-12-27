@@ -14,3 +14,9 @@ Referencia de René (2026-12-26): capturas de migory.com. Es referencia de estil
 ## Cómo se logra
 - **Imágenes** (fondos, portadas, criaturas): se generan con Blender desde Python (`pip install bpy`, gratis) y se guardan en `public/arte` como webp. Los scripts viven en `tools/render/`.
 - **Tiempo real:** `src/three/acabado.ts` para materiales; `crearEscena` con `trazo: false`.
+
+## Imágenes hechas en Blender
+`pip install bpy` y luego, desde la raíz: `python3 tools/render/objetos.py` y `foro.py` (Sabelotodo), `mar.py` y `mar_piezas.py` (Abismo), `feria.py` (Mecha Corta). Con `40 /tmp/prueba` sale un borrador rápido, y se puede nombrar una sola pieza. Lo que sale en blanco se tiñe en el juego (`src/games/abismo-arte.ts`, `cultura-arte.ts`).
+
+## Nitidez
+`src/three/escena.ts` suelta efectos antes que resolución cuando el equipo va lento, y nunca baja de la resolución de la pantalla. Los juegos por turnos llevan `calma: true`.

@@ -11,15 +11,15 @@ import { PaseDibujo, type Trazo } from './dibujo'
 export const crearEscena = (el: HTMLElement, o: { fov?: number, brillo?: [number, number, number], exposicion?: number, lejos?: number, calma?: boolean, trazo?: Partial<Trazo> } = {}) => {
   const q = quality(), r = new T.WebGLRenderer({ antialias: false, powerPreference: 'high-performance' }), s = new T.Scene(), cam = new T.PerspectiveCamera(o.fov ?? 40, 1, .1, o.lejos ?? 600)
   r.toneMapping = T.NeutralToneMapping; r.toneMappingExposure = o.exposicion ?? 1; r.shadowMap.enabled = q !== 'baja'; r.shadowMap.type = T.PCFShadowMap
-  const tope = { baja: 1, media: 1.5, alta: 2 }[q], piso = Math.min(1, devicePixelRatio), base = Math.min(devicePixelRatio, tope), dib = q === 'baja' ? null : new PaseDibujo(s, cam, 4, o.trazo); let pr = base, vivo = true, id = 0
+  const tope = { baja: 1, media: 1.5, alta: 2 }[q], piso = Math.min(1, devicePixelRatio), base = Math.min(devicePixelRatio, tope), dib = q === 'baja' ? null : new PaseDibujo(s, cam, 4, o.trazo); let pr = base, vivo = true, id = 0, par = 0
   // El suavizado final va siempre que haya pase de dibujo; el brillo solo en alta
   const comp = dib && new EffectComposer(r, new T.WebGLRenderTarget(4, 4, { type: T.HalfFloatType, depthBuffer: false })), brillo = q === 'alta' && o.brillo ? new UnrealBloomPass(new T.Vector2(256, 256), ...o.brillo) : null
   if (comp) for (const p of [dib, brillo, new OutputPass(), new FXAAPass()]) if (p) comp.addPass(p)
   el.prepend(r.domElement)
-  const mide = () => { const w = Math.max(1, el.clientWidth), h = Math.max(1, el.clientHeight); r.setPixelRatio(pr); r.setSize(w, h); comp?.setPixelRatio(pr); comp?.setSize(w, h); cam.aspect = w / h; cam.updateProjectionMatrix() }
+  const mide = () => { par = 0; const w = Math.max(1, el.clientWidth), h = Math.max(1, el.clientHeight); r.setPixelRatio(pr); r.setSize(w, h); comp?.setPixelRatio(pr); comp?.setSize(w, h); cam.aspect = w / h; cam.updateProjectionMatrix() }
   mide(); const ro = new ResizeObserver(mide); ro.observe(el)
   const dibuja = () => comp ? comp.render() : r.render(s, cam)
-  let lentos = 0, n = 0, medio = false, par = 0, fino = o.calma && q === 'alta' && base < 1.5 ? 0 : 2
+  let lentos = 0, n = 0, medio = false, fino = o.calma && q === 'alta' && base < 1.5 ? 0 : 2
   /** Un paso menos de carga. Devuelve falso cuando ya no queda nada que soltar. */
   const alivia = () => {
     if (fino === 1) { fino = 2; pr = base; mide() } else if (o.calma && !medio) medio = true

@@ -1,5 +1,5 @@
 import { crearMundo, type Sub } from './abismo-mundo'
-import { hallazgo } from './abismo-arte'
+import { retrato } from './abismo-arte'
 import { EVENTOS, FONDO, HALLAZGOS, HERR, METAS, MONEDAS_META, RAREZA, ZONAS, veredicto, zonaDe, type EventoId, type HerrId } from '../../shared/abismo'
 import { AVATARES } from '../../shared/catalog'
 import { h, avatar, moneda, num } from '../ui'
@@ -16,7 +16,7 @@ export const montar: Montar = async e => {
   const M = crearMundo(e.el); let v: any = null, fin = 0, vivo = true, id = 0
   const subs = new Map<string, Sub>(), color = (pid: string) => COLS[Math.max(0, e.sala().jug.findIndex(j => j.pid === pid)) % 12], nombre = (pid: string) => e.sala().jug.find(j => j.pid === pid)?.nombre ?? ''
   let mira = e.juega() ? e.yo : e.sala().jug[0].pid
-  const foto = (x: string, t = 56) => { const c = document.createElement('canvas'), s = hallazgo(x, 160); c.width = c.height = 160; c.getContext('2d')!.drawImage(s, 0, 0); c.style.width = c.style.height = t + 'px'; return c }
+  const foto = (x: string, t = 56) => { const c = retrato(x); c.style.width = c.style.height = t + 'px'; return c }
 
   // --- Interfaz
   const capa = h('div', { class: 'ab' }); e.el.append(capa)
