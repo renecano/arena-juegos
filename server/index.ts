@@ -6,6 +6,8 @@ import { redis, redisSub, INST, abreFicha, sella, nuevoPerfil, limpiaNombre, lee
 import { CARTA, PRECIO_CARTA, barajaValida, cartaPremio, tieneCarta } from '../shared/cartas'
 import { HALLAZGOS, RAREZA } from '../shared/abismo'
 import { montaAmigos, nuevoAm, type EstadoAm } from './amigos'
+import { abreReto, cierraMes, cierraReto, mesViejo, sumaTemp } from './reto'
+import { mesDe, retoDe } from '../shared/reto'
 import { recuerdaContexto, donde, lee, pon } from './kv'
 import { Sala, ponGrupo, type Con, type Meta, type Premio } from './salas'
 
@@ -55,6 +57,7 @@ const asiento = (p: Perfil) => ({ pid: p.id, nombre: p.nombre, avatar: p.avatar,
 const mandaPerfil = (c: Cli, extra: object = {}) => c.manda({ t: 'perfil', p: c.p, ficha: sella(c.p!), ...extra })
 const premia = (c: Cli, d: Premio) => {
   const p = c.p; if (!p) return
+  if (mesViejo(p)) { cierraMes(p).then(cierre => { if (cierre) c.manda({ t: 'temporada', cierre }); premia(c, d) }); return } // la partida terminó ya en el mes nuevo
   alDia(p); const n0 = nivelDe(p.xp).nivel, l0 = ligaDe(p.trofeos), st = p.stats[d.juego] ??= { j: 0, g: 0, mejor: 0 }
   if (!d.abandono) st.j++; if (d.gano) st.g++
   const record = (d.mejor ?? 0) > st.mejor; if (record) st.mejor = d.mejor!
@@ -79,14 +82,15 @@ const premia = (c: Cli, d: Premio) => {
   // Metas y hallazgos conseguidos dentro de la partida
   const nuevos: string[] = []; if (d.extra) { mo += d.extra.mo; for (const id of d.extra.via) { const x = HALLAZGOS.find(q => q.id === id); if (x && !(p.bit ??= []).includes(id)) { p.bit.push(id); mo += RAREZA[x.r].mo; nuevos.push(id) } } }
   const carta = d.juego === 'cartas' && d.gano && !d.abandono ? cartaPremio(p.cartas) : ''; if (carta) (p.cartas ??= []).push(carta)
+  const reto = cierraReto(p, d); if (reto) mo += reto.mo
   p.xp += xp; const n1 = nivelDe(p.xp).nivel; for (let i = n0; i < n1; i++) mo += 60 + i * 10
-  p.monedas += mo; p.ptsSemana += Math.max(0, tr) + Math.round(xp / 10)
+  p.monedas += mo; p.ptsSemana += Math.max(0, tr) + Math.round(xp / 10); sumaTemp(p, Math.max(0, tr) + Math.round(xp / 10) + (reto?.pts ?? 0), !d.abandono)
   const logros = LOGROS.filter(l => !p.logros.includes(l.id) && l.ok(p)); for (const l of logros) { p.logros.push(l.id); p.monedas += l.monedas; mo += l.monedas }
   if (d.gano && !d.abandono) marca('g:' + d.juego, p.id, 1, 'suma')
   let diaria = false
   if (d.diaria && p.diaria !== hoy()) { p.diaria = hoy(); diaria = true; marca('dia:' + hoy(), p.id, d.pts, 'max', 86400 * 3) }
   const l1 = ligaDe(p.trofeos)
-  guardaPerfil(p); mandaPerfil(c, { premio: { ...d, tr, xp, mo, nivel: n1 > n0 ? n1 : 0, liga: l1.i > l0.i ? l1.id : '', baja: l1.i < l0.i ? l1.id : '', div: l1.etiqueta !== l0.etiqueta ? l1.etiqueta : '', logros: logros.map(l => l.id), cumplidas, nuevos, carta, record, diaria, xpNivel: xpDeNivel(n1) } })
+  guardaPerfil(p); mandaPerfil(c, { premio: { ...d, tr, xp, mo, nivel: n1 > n0 ? n1 : 0, liga: l1.i > l0.i ? l1.id : '', baja: l1.i < l0.i ? l1.id : '', div: l1.etiqueta !== l0.etiqueta ? l1.etiqueta : '', logros: logros.map(l => l.id), cumplidas, nuevos, carta, reto, record, diaria, xpNivel: xpDeNivel(n1) } })
 }
 
 // ---------- Salas
@@ -155,8 +159,8 @@ const maneja = async (c: Cli, m: any) => {
     if (p) { const r = await leePerfil(p.id); if (r && r.rev > p.rev) p = r }
     if (!p) { if (!m.nombre) return c.manda({ t: 'quien' }); p = nuevoPerfil(m.nombre) }
     const otra = porPid.get(p.id); if (otra && otra !== c) { otra.manda({ t: 'otra' }); otra.p = null; setTimeout(() => otra.ws.close(4001), 100) }
-    c.p = p; c.pid = p.id; porPid.set(p.id, c); const bono = alDia(p); await guardaPerfil(p)
-    mandaPerfil(c, { bono, racha: p.racha, fijo: !!redis }); if (m.sala) await entra(c, m.sala, !!m.ver, m.v | 0); if (!m.sala || c.sala) amigos.paso(c, true); return
+    c.p = p; c.pid = p.id; porPid.set(p.id, c); const cierre = await cierraMes(p), bono = alDia(p); await guardaPerfil(p)
+    mandaPerfil(c, { bono, racha: p.racha, fijo: !!redis }); if (cierre) c.manda({ t: 'temporada', cierre }); if (m.sala) await entra(c, m.sala, !!m.ver, m.v | 0); if (!m.sala || c.sala) amigos.paso(c, true); return
   }
   const p = c.p; if (!p) return
   if (String(m.t).startsWith('am-')) return amigos.pide(c, m)
@@ -167,6 +171,10 @@ const maneja = async (c: Cli, m: any) => {
       c.sala = s.cod; s.host = c.pid; s.entra(c, asiento(p)); const nb = Math.max(0, Math.min(JUEGOS[s.juego].max - 1, m.bots | 0)); for (let i = 0; i < nb; i++) s.bot(m.nivel)
       if (m.ya) s.empieza(); else s.avisa(); publica(true); return
     }
+    case 'reto': {
+      fuera(c); const r = abreReto(p); await guardaPerfil(p); mandaPerfil(c); if (!r.cuenta) c.manda({ t: 'aviso', m: 'Tu resultado de hoy ya quedó. Este intento es por gusto.', bien: true })
+      const s = new Sala(codigo(), r.juego); s.solo = true; s.op = r.op; salas.set(s.cod, s); anota(s); c.sala = s.cod; s.host = c.pid; s.entra(c, asiento(p)); s.empieza(); publica(true); return
+    }
     case 'rapida': {
       if (!(m.juego in JUEGOS)) return
       const l = (await lobby()).l.filter(x => x.juego === m.juego && x.estado === 'espera' && x.n < x.max && x.cod !== c.sala).sort((a, b) => b.n - a.n)
@@ -175,9 +183,10 @@ const maneja = async (c: Cli, m: any) => {
     }
     case 'unir': return entra(c, String(m.cod ?? ''), !!m.ver)
     case 'salir': fuera(c); return
-    case 'rank': { const k = m.k === 'dia' ? 'dia:' + hoy() : m.k === 'semana' ? 'sem:' + p.semana : m.k === 'liga' ? 'liga' : m.k in JUEGOS ? 'g:' + m.k : 'liga'; return c.manda({ t: 'rank', k: m.k, ...await top(k, p.id) }) }
+    case 'rank': { const k = m.k === 'reto' ? 'reto:' + retoDe().dia : m.k === 'temporada' ? 'tem:' + mesDe() : m.k === 'dia' ? 'dia:' + hoy() : m.k === 'semana' ? 'sem:' + p.semana : m.k === 'liga' ? 'liga' : m.k in JUEGOS ? 'g:' + m.k : 'liga'; return c.manda({ t: 'rank', k: m.k, ...await top(k, p.id) }) }
     case 'comprar': {
       const i = CATALOGO.get(m.id); if (!i || tiene(p, i.id)) return
+      if (i.temporada) return c.manda({ t: 'aviso', m: 'Ese se gana al cerrar una temporada, no se compra' })
       if (i.logro) return c.manda({ t: 'aviso', m: 'Ese se gana con un logro, no se compra' })
       if (nivelDe(p.xp).nivel < i.nivel) return c.manda({ t: 'aviso', m: `Se desbloquea en el nivel ${i.nivel}` })
       if (p.monedas < i.precio) return c.manda({ t: 'aviso', m: `Te faltan ${i.precio - p.monedas} monedas` })

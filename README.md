@@ -24,6 +24,13 @@ Hay 20 personajes para elegir (Colección, sección Personajes) que se ven en Is
 - Presencia, invitaciones y mensajes privados pasan por `server/amigos.ts`. Entre copias del servidor viajan por `server/kv.ts`: Redis si hay, y si no, el Runtime Cache de Vercel (gratis hasta 1 millón de lecturas y 200 mil escrituras al mes; puede olvidar cosas). Los mensajes se guardan solo en el navegador de cada persona.
 - Pruebas: `npm run servidor && node dev/amigos.mjs` (dos copias del servidor) y `node dev/amigos-ui.mjs` (interfaz, con `npm run dev`).
 
+## Reto del día y temporadas
+
+- Reglas en `shared/reto.ts`, lo que se anota y se paga en `server/reto.ts`, pantallas en `src/reto.ts`.
+- El reto rota entre Sabelotodo, Sartenazo, Rueda Suelta, Mecha Corta y Tropezón. El azar sale de la fecha (`dado(op)` en `server/tipos.ts`), así que es igual para todos. Cuenta el primer intento terminado; si se corta, hay uno más.
+- La temporada dura un mes (hora de Ciudad de México). No hay tarea programada: el premio se entrega la primera vez que la persona entra en el mes nuevo. Paga por la liga más alta del mes con 10 partidas terminadas; los extras del podio solo se dan si el ranking es persistente (`fijo`).
+- Pruebas: `npm run servidor && node dev/reto.mjs`.
+
 ## Desarrollo
 
 ```bash
