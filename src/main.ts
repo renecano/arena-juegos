@@ -17,6 +17,8 @@ import { PODERES } from '../shared/isla'
 import { OFICIOS } from '../shared/brasa'
 import { CARTA, CARTAS, tieneCarta } from '../shared/cartas'
 import { CATEGORIAS } from '../shared/categorias'
+import { franja, cajaTemp, vTemporada, cierre, logrado } from './reto'
+import { lee, retoDe } from '../shared/reto'
 import type { Pantalla, Montar } from './juego'
 import type { Probador } from './three/probador'
 
@@ -42,7 +44,7 @@ const ir = (v: string) => { if (v !== 'coleccion') { cierraProbador(); viendo = 
 const pinta = () => {
   if (red.sala) return
   limpia(); if (location.hash) history.replaceState(null, '', location.pathname)
-  const V: Record<string, () => HTMLElement> = { jugar: vJugar, amigos: vAmigos, vivo: vVivo, rankings: vRankings, coleccion: vColeccion, perfil: vPerfil }
+  const V: Record<string, () => HTMLElement> = { jugar: vJugar, amigos: vAmigos, vivo: vVivo, rankings: vRankings, coleccion: vColeccion, perfil: vPerfil, temporada: () => vTemporada(() => aRanking('temporada')) }
   app.className = ''; app.replaceChildren(barra(), V[vista]()); mirando(true); red.envia({ t: 'lobby', ver: vista === 'jugar' || vista === 'vivo' })
 }
 
@@ -92,21 +94,24 @@ const listaVivo = (corta: boolean) => {
   oye('lobby', m => { t.textContent = `${m.on} ${m.on === 1 ? 'persona conectada' : 'personas conectadas'}`; const l = [...m.l].sort((a: any, b: any) => (a.estado === 'espera' ? 0 : 1) - (b.estado === 'espera' ? 0 : 1)); c.replaceChildren(...(l.length ? l.slice(0, corta ? 5 : 50).map(filaSala) : [h('p', { class: 'nota' }, 'No hay salas públicas abiertas ahora. Toca «Jugar en línea» en cualquier juego y abre la primera.')])) })
   return { c, t }
 }
-const vJugar = () => { const v = listaVivo(true); return h('main', { class: 'portada' }, h('div', { class: 'carteles' }, cartelNoche(), ORDEN.map(cartel)), h('aside', {}, cajaAmigos(() => ir('amigos')), misiones(), unirse(), h('section', { class: 'caja' }, h('h3', {}, 'En vivo'), v.t, v.c))) }
+/** Abre Rankings en una pestaña. */
+let pestana = 'liga'
+const aRanking = (k: string) => { pestana = k; ir('rankings') }
+const vJugar = () => { const v = listaVivo(true); return h('main', { class: 'portada' }, franja(oye, () => aRanking('reto')), h('div', { class: 'carteles' }, cartelNoche(), ORDEN.map(cartel)), h('aside', {}, cajaTemp(() => ir('temporada')), cajaAmigos(() => ir('amigos')), misiones(), unirse(), h('section', { class: 'caja' }, h('h3', {}, 'En vivo'), v.t, v.c))) }
 const vVivo = () => { const v = listaVivo(false); return h('main', { class: 'angosto' }, h('h1', {}, 'En vivo'), h('p', { class: 'sub' }, 'Entra a una sala abierta o mira una partida en curso. Como público puedes mandar reacciones y escribir en el chat.'), v.t, v.c) }
 
 // ---------- Rankings
 const vRankings = () => {
-  let k = 'liga'; const c = h('div', { class: 'tabla' }), nota = h('p', { class: 'nota' })
-  const T: [string, string, string][] = [['liga', 'Liga', 'Trofeos'], ['semana', 'Semana', 'Puntos'], ['dia', 'Inmersión de hoy', 'Metros'], ...ORDEN.map(j => [j, JUEGOS[j].nombre, 'Victorias'] as [string, string, string])]
+  let k = pestana; pestana = 'liga'; const c = h('div', { class: 'tabla' }), nota = h('p', { class: 'nota' })
+  const T: [string, string, string][] = [['liga', 'Liga', 'Trofeos'], ['reto', 'Reto de hoy', JUEGOS[retoDe().juego].nombre], ['temporada', 'Temporada', 'Puntos'], ['semana', 'Semana', 'Puntos'], ['dia', 'Inmersión de hoy', 'Metros'], ...ORDEN.map(j => [j, JUEGOS[j].nombre, 'Victorias'] as [string, string, string])]
   const tabs = h('div', { class: 'pestanas' }, T.map(([id, t]) => h('button', { class: id === k ? 'activo' : '', onclick: (e: Event) => { k = id; tabs.querySelectorAll('button').forEach(b => b.classList.remove('activo')); (e.currentTarget as HTMLElement).classList.add('activo'); red.envia({ t: 'rank', k }) } }, t)))
   oye('rank', m => {
     if (m.k !== k) return; const u = T.find(t => t[0] === k)![2]
-    c.replaceChildren(...(m.l.length ? m.l.map((x: any, i: number) => h('div', { class: 'puesto' + (x.id === p().id ? ' yo' : '') + (i < 3 ? ' top t' + (i + 1) : '') }, h('span', { class: 'lugar' }, i + 1), avatar(x.avatar, x.marco, 40), h('span', { class: 'crece' }, h('b', {}, x.nombre), h('small', {}, `Nivel ${x.nivel}, ${ligaDe(x.trofeos).etiqueta}`)), insignia(x.trofeos, 34), h('span', { class: 'valor' }, h('b', {}, num(x.v)), h('small', {}, u)))) : [h('p', { class: 'nota' }, 'Todavía no hay nadie aquí. Una partida y el primer lugar es tuyo.')]))
+    c.replaceChildren(...(m.l.length ? m.l.map((x: any, i: number) => h('div', { class: 'puesto' + (x.id === p().id ? ' yo' : '') + (i < 3 ? ' top t' + (i + 1) : '') }, h('span', { class: 'lugar' }, i + 1), avatar(x.avatar, x.marco, 40), h('span', { class: 'crece' }, h('b', {}, x.nombre), h('small', {}, `Nivel ${x.nivel}, ${ligaDe(x.trofeos).etiqueta}`)), insignia(x.trofeos, 34), h('span', { class: 'valor' }, h('b', {}, k === 'reto' ? lee(retoDe().juego, x.v) : num(x.v)), h('small', {}, u)))) : [h('p', { class: 'nota' }, 'Todavía no hay nadie aquí. Una partida y el primer lugar es tuyo.')]))
     nota.textContent = m.yo && m.yo > 50 ? `Tu lugar: ${m.yo}` : m.fijo ? '' : 'El ranking se reinicia cuando el servidor descansa. Tu nivel, monedas y liga no se pierden.'
   })
   red.envia({ t: 'rank', k })
-  return h('main', { class: 'angosto' }, h('h1', {}, 'Rankings'), tabs, c, nota, h('section', { class: 'escalera' }, LIGAS.map(l => h('div', { class: ligaDe(p().trofeos).id === l.id ? 'activo' : '' }, insignia(l.desde, 56, l.id), h('b', {}, l.nombre), h('small', {}, `${num(l.desde)}+`)))), h('p', { class: 'nota' }, 'Contra bots puedes subir hasta Oro I. Para llegar a Platino y Diamante tienes que ganarle a personas.'))
+  return h('main', { class: 'angosto' }, h('h1', {}, 'Rankings'), tabs, c, nota, h('section', { class: 'escalera' }, LIGAS.map(l => h('div', { class: ligaDe(p().trofeos).id === l.id ? 'activo' : '' }, insignia(l.desde, 56, l.id), h('b', {}, l.nombre), h('small', {}, `${num(l.desde)}+`)))), h('p', { class: 'nota' }, 'Contra bots puedes subir hasta Oro I. Para llegar a Platino y Diamante tienes que ganarle a personas.'), h('br', {}), h('button', { class: 'btn claro', onclick: () => ir('temporada') }, 'Premios de la temporada'))
 }
 
 // ---------- Colección
@@ -139,11 +144,11 @@ const vestidor = (nv: number) => {
 }
 const vColeccion = () => {
   const nv = nivelDe(p().xp).nivel, eq = new Set([p().avatar, p().marco, ...Object.values(p().equipo), p().equipo.aspecto ?? PROPIO])
-  const carta = (i: { id: string, nombre: string, precio: number, nivel: number }, muestra: Node, desc?: string, usable = true) => {
+  const carta = (i: { id: string, nombre: string, precio: number, nivel: number, temporada?: string }, muestra: Node, desc?: string, usable = true) => {
     const mio = esSuyo(p(), i.id), puesto = eq.has(i.id), falta = nv < i.nivel
     return h('div', { class: 'carta' + (puesto ? ' puesta' : '') + (mio ? '' : ' ajena') }, h('div', { class: 'muestra' }, muestra), h('b', {}, i.nombre), desc ? h('small', {}, desc) : null,
       mio ? (usable ? h('button', { class: 'btn chico ' + (puesto ? 'hecho' : 'claro'), disabled: puesto, onclick: () => { sfx.pop(); red.envia({ t: 'equipar', id: i.id }) } }, puesto ? 'En uso' : 'Usar') : h('span', { class: 'nota' }, 'Tuya'))
-        : h('button', { class: 'btn chico', disabled: falta, onclick: () => red.envia({ t: 'comprar', id: i.id }) }, falta ? [ico('candado', 15), `Nivel ${i.nivel}`] : [moneda(16), num(i.precio)]))
+        : i.temporada ? h('small', { class: 'nota' }, i.temporada) : h('button', { class: 'btn chico', disabled: falta, onclick: () => red.envia({ t: 'comprar', id: i.id }) }, falta ? [ico('candado', 15), `Nivel ${i.nivel}`] : [moneda(16), num(i.precio)]))
   }
   const hexa = (n: number) => '#' + n.toString(16).padStart(6, '0')
   oye('perfil', () => { const y = scrollY; pinta(); scrollTo(0, y) })
@@ -272,8 +277,8 @@ const resultados = (s: SalaPub, premio?: any) => {
   const e = h('div', { class: 'resultados' }, h('div', { class: 'res-c', style: `--c:${JUEGOS[s.juego as JuegoId].color}` }, h('h1', {}, tit),
     h('ol', {}, s.res.map((r: any) => h('li', { class: r.pid === p().id ? 'yo' : '' }, h('span', { class: 'lugar' }, r.pos), avatar(r.avatar, r.marco, 38), h('b', { class: 'crece' }, r.nombre), r.bot || r.pid === p().id ? null : agregar(r.pid), h('span', {}, u(r))))),
     premio ? h('div', { class: 'botin' }, h('div', {}, insignia(p().trofeos, 64), h('b', { class: premio.tr < 0 ? 'neg' : '' }, `${premio.tr >= 0 ? '+' : ''}${premio.tr}`), h('small', {}, ligaDe(p().trofeos).etiqueta)), h('div', {}, h('b', {}, `+${premio.xp}`), h('small', {}, `Nivel ${n.nivel}`), h('span', { class: 'xp' }, h('i', { style: `width:${n.resto / n.meta * 100}%` }))), h('div', {}, moneda(40), h('b', {}, `+${premio.mo}`), h('small', {}, 'Monedas'))) : null,
-    premio ? h('div', { class: 'novedades' }, premio.liga ? h('p', { class: 'gorda' }, `Subiste a ${LIGAS.find(l => l.id === premio.liga)!.nombre}`) : premio.div ? h('p', {}, `Ahora eres ${premio.div}`) : null, premio.nivel ? h('p', {}, `Nivel ${premio.nivel}: hay cosas nuevas en tu colección`) : null, premio.record ? h('p', {}, 'Nuevo récord personal') : null, premio.diaria ? h('p', {}, 'Tu inmersión del día ya está en el ranking') : null, premio.cumplidas.map((t: string) => h('p', {}, `Misión cumplida: ${t}`)), premio.extra?.metas.length ? h('p', {}, `Metas cumplidas: ${premio.extra.metas.length} de 3`) : null, premio.nuevos?.length ? h('div', { class: 'nuevos' }, h('p', {}, `Nuevo en tu bitácora, que ya lleva ${p().bit?.length ?? 0} de ${HALLAZGOS.length}`), h('div', {}, premio.nuevos.map((x: string) => { const z = HALLAZGOS.find(q => q.id === x)!; return h('span', { style: `--k:${RAREZA[z.r].c}` }, h('img', { src: `/arte/abismo/${x}.webp`, alt: '' }), z.nombre) }))) : null, premio.carta ? ganada(premio.carta) : null, premio.logros.map((l: string) => h('p', {}, `Logro: ${LOGROS.find(x => x.id === l)!.nombre}`))) : null,
-    h('div', { class: 'acciones centro' }, soy ? h('button', { class: 'btn', onclick: () => red.envia({ t: 'iniciar' }) }, 'Revancha') : h('span', { class: 'nota' }, 'Quien abrió la sala puede lanzar la revancha.'), h('button', { class: 'btn claro', onclick: () => { quitaJuego(); app.className = ''; app.replaceChildren(vSala()) } }, 'Volver a la sala'), h('button', { class: 'btn claro', onclick: () => salir() }, 'Salir')), pie))
+    premio ? h('div', { class: 'novedades' }, premio.reto ? logrado(premio.reto) : null, premio.liga ? h('p', { class: 'gorda' }, `Subiste a ${LIGAS.find(l => l.id === premio.liga)!.nombre}`) : premio.div ? h('p', {}, `Ahora eres ${premio.div}`) : null, premio.nivel ? h('p', {}, `Nivel ${premio.nivel}: hay cosas nuevas en tu colección`) : null, premio.record ? h('p', {}, 'Nuevo récord personal') : null, premio.diaria ? h('p', {}, 'Tu inmersión del día ya está en el ranking') : null, premio.cumplidas.map((t: string) => h('p', {}, `Misión cumplida: ${t}`)), premio.extra?.metas.length ? h('p', {}, `Metas cumplidas: ${premio.extra.metas.length} de 3`) : null, premio.nuevos?.length ? h('div', { class: 'nuevos' }, h('p', {}, `Nuevo en tu bitácora, que ya lleva ${p().bit?.length ?? 0} de ${HALLAZGOS.length}`), h('div', {}, premio.nuevos.map((x: string) => { const z = HALLAZGOS.find(q => q.id === x)!; return h('span', { style: `--k:${RAREZA[z.r].c}` }, h('img', { src: `/arte/abismo/${x}.webp`, alt: '' }), z.nombre) }))) : null, premio.carta ? ganada(premio.carta) : null, premio.logros.map((l: string) => h('p', {}, `Logro: ${LOGROS.find(x => x.id === l)!.nombre}`))) : null,
+    h('div', { class: 'acciones centro' }, soy ? h('button', { class: 'btn', onclick: () => red.envia({ t: 'iniciar' }) }, s.op.reto ? 'Repetir por gusto' : 'Revancha') : h('span', { class: 'nota' }, 'Quien abrió la sala puede lanzar la revancha.'), h('button', { class: 'btn claro', onclick: () => { quitaJuego(); app.className = ''; app.replaceChildren(vSala()) } }, 'Volver a la sala'), h('button', { class: 'btn claro', onclick: () => salir() }, 'Salir')), pie))
   if (s.noche) { visteNoche(e, s, u, () => salir()); const q = s.noche; if (!q.fin) cargar[q.juegos[q.i]]().catch(() => {}) }
   app.append(e); mirando(true); if (pie) chatEn(pie, true); const mia = e.querySelector<HTMLElement>('li.yo'), l = mia?.parentElement; if (mia && l) l.scrollTop = mia.offsetTop - l.offsetTop - l.clientHeight / 2
 }
@@ -309,7 +314,8 @@ arranca(cod => { const va = () => red.envia({ t: 'unir', cod }); red.sala ? sali
 red.on('buscando', () => aviso('Buscando la sala…'))
 red.on('nosala', () => { quitaJuego(); cierraNoche(); if (p()) { aviso('Esa sala ya no existe', 'malo'); pinta() } })
 red.on('fuera', () => { quitaJuego(); cierraNoche(); chatLimpia(); aviso('Te sacaron de la sala', 'malo'); pinta() })
-red.on('aviso', m => { sfx.mal(); aviso(m.m, 'malo') })
+red.on('aviso', m => { if (m.bien) return aviso(m.m); sfx.mal(); aviso(m.m, 'malo') })
+red.on('temporada', m => cierre(m.cierre))
 red.on('estado', () => {
   document.querySelector('.corte')?.remove()
   if (red.estado === 'conecta' && p()) document.body.append(h('div', { class: 'corte', role: 'status' }, 'Reconectando…'))

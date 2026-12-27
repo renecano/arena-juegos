@@ -18,11 +18,24 @@ Plataforma de juegos en el navegador, para una persona o en línea, con niveles,
 
 Hay 20 personajes para elegir (Colección, sección Personajes) que se ven en Isla Brava, Tropezón, Sartenazo y Rueda Suelta. La lista está en `ASPECTOS` (`shared/catalog.ts`) y sus modelos en `src/three/aspectos.ts`; `dev/aspectos.html` los enseña todos y `npm run arte aspectos` rehace sus retratos.
 
+## Noche de juegos
+
+- Una sala con `noche` juega varios juegos seguidos con el mismo grupo. Puntos por lugar: 10, 7, 5, 4, 3, 2 y 1; el último juego vale doble. Reglas en `shared/noche.ts`, rondas en `server/salas.ts` (`cierraRonda`, `descanso`), pantallas en `src/noche.ts`.
+- El cupo lo pone el juego más chico de la lista. `OP_NOCHE` trae la versión corta de cada juego: al agregar uno nuevo, ponle la suya.
+- Pruebas: `node dev/noche.mjs` (protocolo) y `node dev/noche-ui.mjs` (interfaz), con `npm run dev`. Portada: `tools/render/noche.py` y `dev/noche-arte.mjs`.
+
 ## Amigos, invitaciones y chat
 
 - La lista de amigos vive en la ficha firmada de cada quien. Se agrega gente con un enlace o desde su lugar en una sala.
 - Presencia, invitaciones y mensajes privados pasan por `server/amigos.ts`. Entre copias del servidor viajan por `server/kv.ts`: Redis si hay, y si no, el Runtime Cache de Vercel (gratis hasta 1 millón de lecturas y 200 mil escrituras al mes; puede olvidar cosas). Los mensajes se guardan solo en el navegador de cada persona.
 - Pruebas: `npm run servidor && node dev/amigos.mjs` (dos copias del servidor) y `node dev/amigos-ui.mjs` (interfaz, con `npm run dev`).
+
+## Reto del día y temporadas
+
+- Reglas en `shared/reto.ts`, lo que se anota y se paga en `server/reto.ts`, pantallas en `src/reto.ts`.
+- El reto rota entre Sabelotodo, Sartenazo, Rueda Suelta, Mecha Corta y Tropezón. El azar sale de la fecha (`dado(op)` en `server/tipos.ts`), así que es igual para todos. Cuenta el primer intento terminado; si se corta, hay uno más.
+- La temporada dura un mes (hora de Ciudad de México). No hay tarea programada: el premio se entrega la primera vez que la persona entra en el mes nuevo. Paga por la liga más alta del mes con 10 partidas terminadas; los extras del podio solo se dan si el ranking es persistente (`fijo`).
+- Pruebas: `npm run servidor && node dev/reto.mjs`.
 
 ## Desarrollo
 

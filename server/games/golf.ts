@@ -1,6 +1,6 @@
 import { HOYOS, falta, hacia } from '../../shared/hoyos'
 import { armar, simula, FUERZA, type Pieza, type V3 } from '../../shared/fisica'
-import { baraja, type Ctx, type Juego } from '../tipos'
+import { baraja, dado, type Ctx, type Juego } from '../tipos'
 
 interface Tiro { de: V3, v: V3, t: number }
 interface Bola { p: V3, n: number, est: number, mov: number, dentro: boolean, fin: boolean, fuera: boolean, bT: number, bK: number, bM: number, bV: V3, ult: Tiro | null, extra: number }
@@ -30,7 +30,7 @@ const cierra = (c: Ctx<S>, now: number) => {
 }
 export const golf: Juego<S> = {
   crear(jug, op, now) {
-    const n = [3, 6, 9].includes(+op.n) ? +op.n : 6, ceros = () => Object.fromEntries(jug.map(j => [j.pid, 0])), s = { hoyos: n === 9 ? HOYOS.map((_, i) => i) : [0, ...baraja(HOYOS.map((_, i) => i).slice(1)).slice(0, n - 1)].sort((a, b) => a - b), h: 0, pts: ceros(), total: ceros(), tarjeta: Object.fromEntries(jug.map(j => [j.pid, []])), salio: [] } as unknown as S
+    const n = [3, 6, 9].includes(+op.n) ? +op.n : 6, ceros = () => Object.fromEntries(jug.map(j => [j.pid, 0])), s = { hoyos: n === 9 ? HOYOS.map((_, i) => i) : op.sem ? baraja(HOYOS.map((_, i) => i), dado(op)).slice(0, n) : [0, ...baraja(HOYOS.map((_, i) => i).slice(1)).slice(0, n - 1)].sort((a, b) => a - b), h: 0, pts: ceros(), total: ceros(), tarjeta: Object.fromEntries(jug.map(j => [j.pid, []])), salio: [] } as unknown as S
     arranca({ s, jug } as Ctx<S>, now, 5500); return s
   },
   msg(c, pid, m, now) {
