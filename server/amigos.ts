@@ -156,5 +156,7 @@ export const montaAmigos = (o: { porPid: Map<string, ConAmigos>, salaDe: (c: any
       }
     }
   }
-  return { paso, pide, cierra }
+  /** Al sumar a una cuenta lo jugado sin ella, sus amigos cambian a la persona vieja por la nueva. */
+  const muda = async (viejo: Perfil, c: ConAmigos) => { for (const a of viejo.amigos ?? []) if (a.id !== c.pid) { await manda(a.id, 'baja', viejo); await manda(a.id, 'alta', c.p!) } }
+  return { paso, pide, cierra, muda }
 }

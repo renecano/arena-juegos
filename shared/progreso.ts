@@ -5,6 +5,8 @@ export interface Perfil {
   items: string[], equipo: { ejercito: string, piloto: string, kart: string, aspecto?: string }
   stats: Partial<Record<JuegoId, { j: number, g: number, mejor: number }>>
   logros: string[], dia: string, racha: number, misiones: Record<string, number>, cobradas: string[], semana: string, ptsSemana: number, diaria: string, rev: number
+  /** Usuario de su cuenta, si creó una, y número de sesión: al cambiar la contraseña sube y las fichas anteriores dejan de valer. */
+  cta?: string, ses?: number
   /** Hallazgos de Abismo que ya encontró. */
   bit?: string[]
   /** Noches de juegos ganadas contra otras personas. */
@@ -47,7 +49,8 @@ export const TOPE_BOTS = 900
 
 // ---------- Logros y misiones
 export interface Logro { id: string, nombre: string, desc: string, monedas: number, ok: (p: Perfil) => boolean }
-const g = (p: Perfil, j: JuegoId) => p.stats[j]?.g ?? 0, tot = (p: Perfil, k: 'j' | 'g') => Object.values(p.stats).reduce((s, x) => s + x![k], 0)
+const g = (p: Perfil, j: JuegoId) => p.stats[j]?.g ?? 0
+export const tot = (p: Perfil, k: 'j' | 'g') => Object.values(p.stats).reduce((s, x) => s + x![k], 0)
 export const LOGROS: Logro[] = [
   { id: 'primera', nombre: 'Primer paso', desc: 'Termina tu primera partida', monedas: 50, ok: p => tot(p, 'j') >= 1 },
   { id: 'gana10', nombre: 'Racha seria', desc: 'Gana 10 partidas', monedas: 150, ok: p => tot(p, 'g') >= 10 },
@@ -93,3 +96,8 @@ export const misionesDe = (dia: string) => { const a = [...M], r: Mision[] = [];
 /** Día natural en hora de Ciudad de México. */
 export const hoy = (t = Date.now()) => new Date(t - 6 * 3600e3).toISOString().slice(0, 10)
 export const semanaDe = (t = Date.now()) => { const d = new Date(t - 6 * 3600e3); d.setUTCDate(d.getUTCDate() - (d.getUTCDay() + 6) % 7); return d.toISOString().slice(0, 10) }
+
+// ---------- Cuentas
+export const limpiaUsuario = (s: unknown) => String(s ?? '').trim().toLowerCase().slice(0, 40)
+export const malUsuario = (u: string) => /^[a-z0-9ñ_.]{3,16}$/.test(u) ? '' : 'El usuario lleva de 3 a 16 letras o números, sin espacios ni acentos'
+export const malaClave = (c: string, u: string) => c.length < 8 ? 'La contraseña necesita al menos 8 caracteres' : c.length > 100 ? 'La contraseña es demasiado larga' : c.toLowerCase() === u || /^(.)\1+$/.test(c) || ['12345678', '123456789', '1234567890', 'password', 'contraseña', 'qwertyui', 'zafarrancho'].includes(c.toLowerCase()) ? 'Esa contraseña es muy fácil de adivinar' : ''

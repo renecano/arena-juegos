@@ -5,7 +5,7 @@ export interface SalaPub { cod: string, juego: any, publica: boolean, solo: bool
 type M = Record<string, any>
 const INTENTOS = 45
 class Red extends EventTarget {
-  ws: WebSocket | null = null; p: Perfil | null = null; sala: SalaPub | null = null; lista = false; estado: 'conecta' | 'ok' | 'cae' = 'conecta'; private espera = 800; private quiere = ''; private quiereVer = false; private relevo = 0; cola: M[] = []; nombre = ''; private relevando = false; private busca = ''; private buscaVer = false; private vueltas = 0
+  ws: WebSocket | null = null; p: Perfil | null = null; sala: SalaPub | null = null; lista = false; /** Hay base de datos y se pueden crear cuentas. */ cuentas = false; estado: 'conecta' | 'ok' | 'cae' = 'conecta'; private espera = 800; private quiere = ''; private quiereVer = false; private relevo = 0; cola: M[] = []; nombre = ''; private relevando = false; private busca = ''; private buscaVer = false; private vueltas = 0
   on(t: string, f: (m: any) => void) { const g = (e: Event) => f((e as CustomEvent).detail); this.addEventListener(t, g); return () => this.removeEventListener(t, g) }
   emite(t: string, d: any = {}) { this.dispatchEvent(new CustomEvent(t, { detail: d })) }
   destino(cod: string, ver = false) { this.quiere = cod; this.quiereVer = ver }
@@ -41,7 +41,9 @@ class Red extends EventTarget {
   }
   private releva() { this.lista = false; this.vueltas = 0; this.relevando = true; this.conecta(true) }
   private llega(m: M) {
+    if ('cuentas' in m) this.cuentas = m.cuentas
     if (m.t === 'perfil') {
+      if (m.sumado) localStorage.removeItem('ficha-antes')
       this.p = m.p; localStorage.setItem('ficha', m.ficha)
       if (!this.lista) {
         this.lista = true; this.estado = 'ok'; this.espera = 800; this.emite('estado'); clearTimeout(this.relevo)
@@ -51,6 +53,7 @@ class Red extends EventTarget {
       }
       this.quiere = ''
     } else if (m.t === 'ficha') { this.p = m.p; localStorage.setItem('ficha', m.ficha); return }
+    else if (m.t === 'quien') { if (m.fuera) { this.p = null; this.lista = false; this.sala = null; this.nombre = ''; const antes = localStorage.getItem('ficha-antes'); if (m.fuera === 'borrada' && antes) { localStorage.setItem('ficha', antes); localStorage.removeItem('ficha-antes'); location.reload(); return } localStorage.removeItem('ficha') } }
     else if (m.t === 'sala') { this.sala = m.s; this.busca = ''; this.vueltas = 0; this.suelta() }
     else if (m.t === 'nosala' || m.t === 'fuera') { this.sala = null; this.quiere = this.busca = ''; this.suelta() }
     else if (m.t === 'otra') { this.estado = 'cae'; this.emite('estado') }
@@ -58,6 +61,11 @@ class Red extends EventTarget {
   }
   envia(m: M) { if (m.t === 'unir') { this.busca = String(m.cod).toUpperCase(); this.buscaVer = !!m.ver; this.vueltas = 0 } if (this.ws?.readyState === 1 && this.p) this.ws.send(JSON.stringify(m)); else if (!['g', 'ping'].includes(m.t)) this.cola.push(m) }
   presentar(nombre: string) { this.nombre = nombre; if (this.ws?.readyState === 1) this.ws.send(JSON.stringify({ t: 'hola', nombre, sala: this.quiere || undefined, ver: this.quiereVer })) }
+  /** Mensajes de cuenta: se pueden mandar aunque todavía no se sepa quién es. */
+  cuenta(m: M) { if (this.ws?.readyState !== 1) return false; this.ws.send(JSON.stringify({ ...m, sala: this.quiere || undefined, ver: this.quiereVer })); return true }
+  /** Guarda aparte el progreso sin cuenta de este navegador, para volver a él al cerrar sesión. */
+  guardaSuelto() { const f = localStorage.getItem('ficha'); if (f && this.p && !this.p.cta) localStorage.setItem('ficha-antes', f) }
+  sale() { const f = localStorage.getItem('ficha-antes'); localStorage.removeItem('ficha-antes'); if (f) localStorage.setItem('ficha', f); else localStorage.removeItem('ficha'); if (this.ws) this.ws.onmessage = null; location.replace(location.pathname) }
   salir() { this.envia({ t: 'salir' }); this.sala = null; this.quiere = this.busca = '' }
 }
 export const red = new Red()

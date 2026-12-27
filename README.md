@@ -37,6 +37,13 @@ Hay 20 personajes para elegir (Colección, sección Personajes) que se ven en Is
 - La temporada dura un mes (hora de Ciudad de México). No hay tarea programada: el premio se entrega la primera vez que la persona entra en el mes nuevo. Paga por la liga más alta del mes con 10 partidas terminadas; los extras del podio solo se dan si el ranking es persistente (`fijo`).
 - Pruebas: `npm run servidor && node dev/reto.mjs`.
 
+## Cuentas y guardado
+
+- `server/cuentas.ts`: usuario y contraseña, sin correo. La contraseña se guarda cifrada con scrypt y hay un código de recuperación que se enseña una vez. Al cambiarla, los demás equipos quedan fuera.
+- `server/almacen.ts`: perfiles y rankings. Si dos equipos guardan a la vez, `server/funde.ts` une los cambios. Para un ranking nuevo: `marca(tabla, id, valor, 'max' | 'suma', segundos)` y `top(tabla, id)`.
+- `server/base.ts`: la conexión. Neon gratis da unas 100 horas de cómputo al mes y se duerme a los 5 minutos sin uso: nunca se consulta con reloj.
+- Pruebas: `BASE=postgres://… node dev/cuentas.mjs` (vacía esa base; nunca la de vivo) y `node dev/cuentas-ui.mjs` con `npm run dev`.
+
 ## Desarrollo
 
 ```bash
@@ -56,7 +63,8 @@ npm run arte       # vuelve a generar portadas y retratos (con Vite y el servido
 ## Variables de entorno
 
 - `SECRETO_FICHA`: firma el progreso que se guarda en el navegador. Obligatoria en producción; si cambia, las cuentas viejas dejan de valer.
-- `REDIS_URL` o `KV_URL`: opcional. Con Redis los rankings quedan guardados y las salas funcionan entre varios servidores. Sin Redis viven en memoria y los rankings se reinician cuando el servidor descansa.
+- `DATABASE_URL` o `POSTGRES_URL`: Postgres con las cuentas, el progreso y los rankings (en vivo, Neon gratis, conectada desde Vercel). Las tablas se crean solas. Sin ella se juega igual, con el progreso en la ficha del navegador y los rankings en memoria.
+- `REDIS_URL` o `KV_URL`: opcional. Solo une las copias del servidor (salas y presencia); no guarda progreso.
 
 ## Créditos
 

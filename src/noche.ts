@@ -20,7 +20,7 @@ red.on('perfil', m => { if (m.corona) corona = m.corona })
 export const crea = (bots = 0) => { sfx.clic(); red.envia({ t: 'crear', noche: [], publica: false, bots, nivel: 2 }) }
 export const cartelNoche = () => h('article', { class: 'cartel c-noche', style: `--c:${NOCHE.color};--c2:${NOCHE.color2}` },
   h('img', { src: '/arte/noche.webp', alt: '' }), h('span', { class: 'nuevo' }, 'Nuevo'),
-  h('div', { class: 'cartel-t' }, h('h2', {}, NOCHE.nombre), h('p', { class: 'lema' }, 'Varios juegos seguidos, un solo campeón'), h('p', { class: 'desc' }, 'Junta a tus amigos en una sala. Cada juego da puntos según tu lugar, y el último vale doble.'),
+  h('div', { class: 'cartel-t' }, h('h2', {}, NOCHE.nombre), h('p', { class: 'lema' }, 'Varios juegos seguidos, un solo campeón'), h('p', { class: 'desc' }, 'Cada juego da puntos según tu lugar, y el último vale doble.'),
     h('div', { class: 'acciones' }, h('button', { class: 'btn', onclick: () => crea() }, 'Con amigos'), h('button', { class: 'btn claro', onclick: () => crea(3) }, 'Contra bots'))))
 
 /** Lista de juegos de la noche: el anfitrión la arma, los demás la ven. */

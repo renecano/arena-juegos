@@ -8396,7 +8396,7 @@ var require_defaults = __commonJS({
     function isIterateeCall(value, index, object) {
       return isObject(object) && (typeof index == "number" && isArrayLike(object) && isIndex(index) && index < object.length || typeof index == "string" && index in object) ? eq(object[index], value) : !1;
     }
-    function defaults(object, ...sources) {
+    function defaults2(object, ...sources) {
       object = Object(object);
       let objectProto = Object.prototype, length = sources.length, guard = length > 2 ? sources[2] : void 0;
       guard && isIterateeCall(sources[0], sources[1], guard) && (length = 1);
@@ -8411,7 +8411,7 @@ var require_defaults = __commonJS({
       }
       return object;
     }
-    exports2.defaults = defaults;
+    exports2.defaults = defaults2;
   }
 });
 
@@ -15453,6 +15453,3368 @@ var require_built3 = __commonJS({
   }
 });
 
+// node_modules/postgres-array/index.js
+var require_postgres_array = __commonJS({
+  "node_modules/postgres-array/index.js"(exports2) {
+    "use strict";
+    exports2.parse = function(source, transform) {
+      return new ArrayParser(source, transform).parse();
+    };
+    var ArrayParser = class _ArrayParser {
+      constructor(source, transform) {
+        this.source = source, this.transform = transform || identity, this.position = 0, this.entries = [], this.recorded = [], this.dimension = 0;
+      }
+      isEof() {
+        return this.position >= this.source.length;
+      }
+      nextCharacter() {
+        var character = this.source[this.position++];
+        return character === "\\" ? {
+          value: this.source[this.position++],
+          escaped: !0
+        } : {
+          value: character,
+          escaped: !1
+        };
+      }
+      record(character) {
+        this.recorded.push(character);
+      }
+      newEntry(includeEmpty) {
+        var entry;
+        (this.recorded.length > 0 || includeEmpty) && (entry = this.recorded.join(""), entry === "NULL" && !includeEmpty && (entry = null), entry !== null && (entry = this.transform(entry)), this.entries.push(entry), this.recorded = []);
+      }
+      consumeDimensions() {
+        if (this.source[0] === "[")
+          for (; !this.isEof(); ) {
+            var char = this.nextCharacter();
+            if (char.value === "=") break;
+          }
+      }
+      parse(nested) {
+        var character, parser, quote;
+        for (this.consumeDimensions(); !this.isEof(); )
+          if (character = this.nextCharacter(), character.value === "{" && !quote)
+            this.dimension++, this.dimension > 1 && (parser = new _ArrayParser(this.source.substr(this.position - 1), this.transform), this.entries.push(parser.parse(!0)), this.position += parser.position - 2);
+          else if (character.value === "}" && !quote) {
+            if (this.dimension--, !this.dimension && (this.newEntry(), nested))
+              return this.entries;
+          } else character.value === '"' && !character.escaped ? (quote && this.newEntry(!0), quote = !quote) : character.value === "," && !quote ? this.newEntry() : this.record(character.value);
+        if (this.dimension !== 0)
+          throw new Error("array dimension not balanced");
+        return this.entries;
+      }
+    };
+    function identity(value) {
+      return value;
+    }
+  }
+});
+
+// node_modules/pg-types/lib/arrayParser.js
+var require_arrayParser = __commonJS({
+  "node_modules/pg-types/lib/arrayParser.js"(exports2, module2) {
+    var array = require_postgres_array();
+    module2.exports = {
+      create: function(source, transform) {
+        return {
+          parse: function() {
+            return array.parse(source, transform);
+          }
+        };
+      }
+    };
+  }
+});
+
+// node_modules/postgres-date/index.js
+var require_postgres_date = __commonJS({
+  "node_modules/postgres-date/index.js"(exports2, module2) {
+    "use strict";
+    var DATE_TIME = /(\d{1,})-(\d{2})-(\d{2}) (\d{2}):(\d{2}):(\d{2})(\.\d{1,})?.*?( BC)?$/, DATE = /^(\d{1,})-(\d{2})-(\d{2})( BC)?$/, TIME_ZONE = /([Z+-])(\d{2})?:?(\d{2})?:?(\d{2})?/, INFINITY = /^-?infinity$/;
+    module2.exports = function(isoDate) {
+      if (INFINITY.test(isoDate))
+        return Number(isoDate.replace("i", "I"));
+      var matches = DATE_TIME.exec(isoDate);
+      if (!matches)
+        return getDate(isoDate) || null;
+      var isBC = !!matches[8], year = parseInt(matches[1], 10);
+      isBC && (year = bcYearToNegativeYear(year));
+      var month = parseInt(matches[2], 10) - 1, day = matches[3], hour = parseInt(matches[4], 10), minute = parseInt(matches[5], 10), second = parseInt(matches[6], 10), ms = matches[7];
+      ms = ms ? 1e3 * parseFloat(ms) : 0;
+      var date, offset = timeZoneOffset(isoDate);
+      return offset != null ? (date = new Date(Date.UTC(year, month, day, hour, minute, second, ms)), is0To99(year) && date.setUTCFullYear(year), offset !== 0 && date.setTime(date.getTime() - offset)) : (date = new Date(year, month, day, hour, minute, second, ms), is0To99(year) && date.setFullYear(year)), date;
+    };
+    function getDate(isoDate) {
+      var matches = DATE.exec(isoDate);
+      if (matches) {
+        var year = parseInt(matches[1], 10), isBC = !!matches[4];
+        isBC && (year = bcYearToNegativeYear(year));
+        var month = parseInt(matches[2], 10) - 1, day = matches[3], date = new Date(year, month, day);
+        return is0To99(year) && date.setFullYear(year), date;
+      }
+    }
+    function timeZoneOffset(isoDate) {
+      if (isoDate.endsWith("+00"))
+        return 0;
+      var zone = TIME_ZONE.exec(isoDate.split(" ")[1]);
+      if (zone) {
+        var type = zone[1];
+        if (type === "Z")
+          return 0;
+        var sign = type === "-" ? -1 : 1, offset = parseInt(zone[2], 10) * 3600 + parseInt(zone[3] || 0, 10) * 60 + parseInt(zone[4] || 0, 10);
+        return offset * sign * 1e3;
+      }
+    }
+    function bcYearToNegativeYear(year) {
+      return -(year - 1);
+    }
+    function is0To99(num) {
+      return num >= 0 && num < 100;
+    }
+  }
+});
+
+// node_modules/xtend/mutable.js
+var require_mutable = __commonJS({
+  "node_modules/xtend/mutable.js"(exports2, module2) {
+    module2.exports = extend;
+    var hasOwnProperty = Object.prototype.hasOwnProperty;
+    function extend(target) {
+      for (var i = 1; i < arguments.length; i++) {
+        var source = arguments[i];
+        for (var key in source)
+          hasOwnProperty.call(source, key) && (target[key] = source[key]);
+      }
+      return target;
+    }
+  }
+});
+
+// node_modules/postgres-interval/index.js
+var require_postgres_interval = __commonJS({
+  "node_modules/postgres-interval/index.js"(exports2, module2) {
+    "use strict";
+    var extend = require_mutable();
+    module2.exports = PostgresInterval;
+    function PostgresInterval(raw) {
+      if (!(this instanceof PostgresInterval))
+        return new PostgresInterval(raw);
+      extend(this, parse(raw));
+    }
+    var properties = ["seconds", "minutes", "hours", "days", "months", "years"];
+    PostgresInterval.prototype.toPostgres = function() {
+      var filtered = properties.filter(this.hasOwnProperty, this);
+      return this.milliseconds && filtered.indexOf("seconds") < 0 && filtered.push("seconds"), filtered.length === 0 ? "0" : filtered.map(function(property) {
+        var value = this[property] || 0;
+        return property === "seconds" && this.milliseconds && (value = (value + this.milliseconds / 1e3).toFixed(6).replace(/\.?0+$/, "")), value + " " + property;
+      }, this).join(" ");
+    };
+    var propertiesISOEquivalent = {
+      years: "Y",
+      months: "M",
+      days: "D",
+      hours: "H",
+      minutes: "M",
+      seconds: "S"
+    }, dateProperties = ["years", "months", "days"], timeProperties = ["hours", "minutes", "seconds"];
+    PostgresInterval.prototype.toISOString = PostgresInterval.prototype.toISO = function() {
+      var datePart = dateProperties.map(buildProperty, this).join(""), timePart = timeProperties.map(buildProperty, this).join("");
+      return "P" + datePart + "T" + timePart;
+      function buildProperty(property) {
+        var value = this[property] || 0;
+        return property === "seconds" && this.milliseconds && (value = (value + this.milliseconds / 1e3).toFixed(6).replace(/0+$/, "")), value + propertiesISOEquivalent[property];
+      }
+    };
+    var NUMBER = "([+-]?\\d+)", YEAR = NUMBER + "\\s+years?", MONTH = NUMBER + "\\s+mons?", DAY = NUMBER + "\\s+days?", TIME = "([+-])?([\\d]*):(\\d\\d):(\\d\\d)\\.?(\\d{1,6})?", INTERVAL = new RegExp([YEAR, MONTH, DAY, TIME].map(function(regexString) {
+      return "(" + regexString + ")?";
+    }).join("\\s*")), positions = {
+      years: 2,
+      months: 4,
+      days: 6,
+      hours: 9,
+      minutes: 10,
+      seconds: 11,
+      milliseconds: 12
+    }, negatives = ["hours", "minutes", "seconds", "milliseconds"];
+    function parseMilliseconds(fraction) {
+      var microseconds = fraction + "000000".slice(fraction.length);
+      return parseInt(microseconds, 10) / 1e3;
+    }
+    function parse(interval) {
+      if (!interval) return {};
+      var matches = INTERVAL.exec(interval), isNegative = matches[8] === "-";
+      return Object.keys(positions).reduce(function(parsed, property) {
+        var position = positions[property], value = matches[position];
+        return !value || (value = property === "milliseconds" ? parseMilliseconds(value) : parseInt(value, 10), !value) || (isNegative && ~negatives.indexOf(property) && (value *= -1), parsed[property] = value), parsed;
+      }, {});
+    }
+  }
+});
+
+// node_modules/postgres-bytea/index.js
+var require_postgres_bytea = __commonJS({
+  "node_modules/postgres-bytea/index.js"(exports2, module2) {
+    "use strict";
+    var bufferFrom = Buffer.from || Buffer;
+    module2.exports = function(input) {
+      if (/^\\x/.test(input))
+        return bufferFrom(input.substr(2), "hex");
+      for (var output = "", i = 0; i < input.length; )
+        if (input[i] !== "\\")
+          output += input[i], ++i;
+        else if (/[0-7]{3}/.test(input.substr(i + 1, 3)))
+          output += String.fromCharCode(parseInt(input.substr(i + 1, 3), 8)), i += 4;
+        else {
+          for (var backslashes = 1; i + backslashes < input.length && input[i + backslashes] === "\\"; )
+            backslashes++;
+          for (var k2 = 0; k2 < Math.floor(backslashes / 2); ++k2)
+            output += "\\";
+          i += Math.floor(backslashes / 2) * 2;
+        }
+      return bufferFrom(output, "binary");
+    };
+  }
+});
+
+// node_modules/pg-types/lib/textParsers.js
+var require_textParsers = __commonJS({
+  "node_modules/pg-types/lib/textParsers.js"(exports2, module2) {
+    var array = require_postgres_array(), arrayParser = require_arrayParser(), parseDate = require_postgres_date(), parseInterval = require_postgres_interval(), parseByteA = require_postgres_bytea();
+    function allowNull(fn) {
+      return function(value) {
+        return value === null ? value : fn(value);
+      };
+    }
+    function parseBool(value) {
+      return value === null ? value : value === "TRUE" || value === "t" || value === "true" || value === "y" || value === "yes" || value === "on" || value === "1";
+    }
+    function parseBoolArray(value) {
+      return value ? array.parse(value, parseBool) : null;
+    }
+    function parseBaseTenInt(string) {
+      return parseInt(string, 10);
+    }
+    function parseIntegerArray(value) {
+      return value ? array.parse(value, allowNull(parseBaseTenInt)) : null;
+    }
+    function parseBigIntegerArray(value) {
+      return value ? array.parse(value, allowNull(function(entry) {
+        return parseBigInteger(entry).trim();
+      })) : null;
+    }
+    var parsePointArray = function(value) {
+      if (!value)
+        return null;
+      var p = arrayParser.create(value, function(entry) {
+        return entry !== null && (entry = parsePoint(entry)), entry;
+      });
+      return p.parse();
+    }, parseFloatArray = function(value) {
+      if (!value)
+        return null;
+      var p = arrayParser.create(value, function(entry) {
+        return entry !== null && (entry = parseFloat(entry)), entry;
+      });
+      return p.parse();
+    }, parseStringArray = function(value) {
+      if (!value)
+        return null;
+      var p = arrayParser.create(value);
+      return p.parse();
+    }, parseDateArray = function(value) {
+      if (!value)
+        return null;
+      var p = arrayParser.create(value, function(entry) {
+        return entry !== null && (entry = parseDate(entry)), entry;
+      });
+      return p.parse();
+    }, parseIntervalArray = function(value) {
+      if (!value)
+        return null;
+      var p = arrayParser.create(value, function(entry) {
+        return entry !== null && (entry = parseInterval(entry)), entry;
+      });
+      return p.parse();
+    }, parseByteAArray = function(value) {
+      return value ? array.parse(value, allowNull(parseByteA)) : null;
+    }, parseInteger = function(value) {
+      return parseInt(value, 10);
+    }, parseBigInteger = function(value) {
+      var valStr = String(value);
+      return /^\d+$/.test(valStr) ? valStr : value;
+    }, parseJsonArray = function(value) {
+      return value ? array.parse(value, allowNull(JSON.parse)) : null;
+    }, parsePoint = function(value) {
+      return value[0] !== "(" ? null : (value = value.substring(1, value.length - 1).split(","), {
+        x: parseFloat(value[0]),
+        y: parseFloat(value[1])
+      });
+    }, parseCircle = function(value) {
+      if (value[0] !== "<" && value[1] !== "(")
+        return null;
+      for (var point = "(", radius = "", pointParsed = !1, i = 2; i < value.length - 1; i++) {
+        if (pointParsed || (point += value[i]), value[i] === ")") {
+          pointParsed = !0;
+          continue;
+        } else if (!pointParsed)
+          continue;
+        value[i] !== "," && (radius += value[i]);
+      }
+      var result = parsePoint(point);
+      return result.radius = parseFloat(radius), result;
+    }, init = function(register) {
+      register(20, parseBigInteger), register(21, parseInteger), register(23, parseInteger), register(26, parseInteger), register(700, parseFloat), register(701, parseFloat), register(16, parseBool), register(1082, parseDate), register(1114, parseDate), register(1184, parseDate), register(600, parsePoint), register(651, parseStringArray), register(718, parseCircle), register(1e3, parseBoolArray), register(1001, parseByteAArray), register(1005, parseIntegerArray), register(1007, parseIntegerArray), register(1028, parseIntegerArray), register(1016, parseBigIntegerArray), register(1017, parsePointArray), register(1021, parseFloatArray), register(1022, parseFloatArray), register(1231, parseFloatArray), register(1014, parseStringArray), register(1015, parseStringArray), register(1008, parseStringArray), register(1009, parseStringArray), register(1040, parseStringArray), register(1041, parseStringArray), register(1115, parseDateArray), register(1182, parseDateArray), register(1185, parseDateArray), register(1186, parseInterval), register(1187, parseIntervalArray), register(17, parseByteA), register(114, JSON.parse.bind(JSON)), register(3802, JSON.parse.bind(JSON)), register(199, parseJsonArray), register(3807, parseJsonArray), register(3907, parseStringArray), register(2951, parseStringArray), register(791, parseStringArray), register(1183, parseStringArray), register(1270, parseStringArray);
+    };
+    module2.exports = {
+      init
+    };
+  }
+});
+
+// node_modules/pg-int8/index.js
+var require_pg_int8 = __commonJS({
+  "node_modules/pg-int8/index.js"(exports2, module2) {
+    "use strict";
+    var BASE = 1e6;
+    function readInt8(buffer) {
+      var high = buffer.readInt32BE(0), low = buffer.readUInt32BE(4), sign = "";
+      high < 0 && (high = ~high + (low === 0), low = ~low + 1 >>> 0, sign = "-");
+      var result = "", carry, t, digits, pad, l2, i;
+      {
+        if (carry = high % BASE, high = high / BASE >>> 0, t = 4294967296 * carry + low, low = t / BASE >>> 0, digits = "" + (t - BASE * low), low === 0 && high === 0)
+          return sign + digits + result;
+        for (pad = "", l2 = 6 - digits.length, i = 0; i < l2; i++)
+          pad += "0";
+        result = pad + digits + result;
+      }
+      {
+        if (carry = high % BASE, high = high / BASE >>> 0, t = 4294967296 * carry + low, low = t / BASE >>> 0, digits = "" + (t - BASE * low), low === 0 && high === 0)
+          return sign + digits + result;
+        for (pad = "", l2 = 6 - digits.length, i = 0; i < l2; i++)
+          pad += "0";
+        result = pad + digits + result;
+      }
+      {
+        if (carry = high % BASE, high = high / BASE >>> 0, t = 4294967296 * carry + low, low = t / BASE >>> 0, digits = "" + (t - BASE * low), low === 0 && high === 0)
+          return sign + digits + result;
+        for (pad = "", l2 = 6 - digits.length, i = 0; i < l2; i++)
+          pad += "0";
+        result = pad + digits + result;
+      }
+      return carry = high % BASE, t = 4294967296 * carry + low, digits = "" + t % BASE, sign + digits + result;
+    }
+    module2.exports = readInt8;
+  }
+});
+
+// node_modules/pg-types/lib/binaryParsers.js
+var require_binaryParsers = __commonJS({
+  "node_modules/pg-types/lib/binaryParsers.js"(exports2, module2) {
+    var parseInt64 = require_pg_int8(), parseBits = function(data, bits, offset, invert, callback) {
+      offset = offset || 0, invert = invert || !1, callback = callback || function(lastValue, newValue, bits2) {
+        return lastValue * Math.pow(2, bits2) + newValue;
+      };
+      var offsetBytes = offset >> 3, inv = function(value) {
+        return invert ? ~value & 255 : value;
+      }, mask = 255, firstBits = 8 - offset % 8;
+      bits < firstBits && (mask = 255 << 8 - bits & 255, firstBits = bits), offset && (mask = mask >> offset % 8);
+      var result = 0;
+      offset % 8 + bits >= 8 && (result = callback(0, inv(data[offsetBytes]) & mask, firstBits));
+      for (var bytes = bits + offset >> 3, i = offsetBytes + 1; i < bytes; i++)
+        result = callback(result, inv(data[i]), 8);
+      var lastBits = (bits + offset) % 8;
+      return lastBits > 0 && (result = callback(result, inv(data[bytes]) >> 8 - lastBits, lastBits)), result;
+    }, parseFloatFromBits = function(data, precisionBits, exponentBits) {
+      var bias = Math.pow(2, exponentBits - 1) - 1, sign = parseBits(data, 1), exponent = parseBits(data, exponentBits, 1);
+      if (exponent === 0)
+        return 0;
+      var precisionBitsCounter = 1, parsePrecisionBits = function(lastValue, newValue, bits) {
+        lastValue === 0 && (lastValue = 1);
+        for (var i = 1; i <= bits; i++)
+          precisionBitsCounter /= 2, (newValue & 1 << bits - i) > 0 && (lastValue += precisionBitsCounter);
+        return lastValue;
+      }, mantissa = parseBits(data, precisionBits, exponentBits + 1, !1, parsePrecisionBits);
+      return exponent == Math.pow(2, exponentBits + 1) - 1 ? mantissa === 0 ? sign === 0 ? 1 / 0 : -1 / 0 : NaN : (sign === 0 ? 1 : -1) * Math.pow(2, exponent - bias) * mantissa;
+    }, parseInt16 = function(value) {
+      return parseBits(value, 1) == 1 ? -1 * (parseBits(value, 15, 1, !0) + 1) : parseBits(value, 15, 1);
+    }, parseInt32 = function(value) {
+      return parseBits(value, 1) == 1 ? -1 * (parseBits(value, 31, 1, !0) + 1) : parseBits(value, 31, 1);
+    }, parseFloat32 = function(value) {
+      return parseFloatFromBits(value, 23, 8);
+    }, parseFloat64 = function(value) {
+      return parseFloatFromBits(value, 52, 11);
+    }, parseNumeric = function(value) {
+      var sign = parseBits(value, 16, 32);
+      if (sign == 49152)
+        return NaN;
+      for (var weight = Math.pow(1e4, parseBits(value, 16, 16)), result = 0, digits = [], ndigits = parseBits(value, 16), i = 0; i < ndigits; i++)
+        result += parseBits(value, 16, 64 + 16 * i) * weight, weight /= 1e4;
+      var scale = Math.pow(10, parseBits(value, 16, 48));
+      return (sign === 0 ? 1 : -1) * Math.round(result * scale) / scale;
+    }, parseDate = function(isUTC, value) {
+      var sign = parseBits(value, 1), rawValue = parseBits(value, 63, 1), result = new Date((sign === 0 ? 1 : -1) * rawValue / 1e3 + 9466848e5);
+      return isUTC || result.setTime(result.getTime() + result.getTimezoneOffset() * 6e4), result.usec = rawValue % 1e3, result.getMicroSeconds = function() {
+        return this.usec;
+      }, result.setMicroSeconds = function(value2) {
+        this.usec = value2;
+      }, result.getUTCMicroSeconds = function() {
+        return this.usec;
+      }, result;
+    }, parseArray = function(value) {
+      for (var dim = parseBits(value, 32), flags = parseBits(value, 32, 32), elementType = parseBits(value, 32, 64), offset = 96, dims = [], i = 0; i < dim; i++)
+        dims[i] = parseBits(value, 32, offset), offset += 32, offset += 32;
+      var parseElement = function(elementType2) {
+        var length = parseBits(value, 32, offset);
+        if (offset += 32, length == 4294967295)
+          return null;
+        var result;
+        if (elementType2 == 23 || elementType2 == 20)
+          return result = parseBits(value, length * 8, offset), offset += length * 8, result;
+        if (elementType2 == 25)
+          return result = value.toString(this.encoding, offset >> 3, (offset += length << 3) >> 3), result;
+        console.log("ERROR: ElementType not implemented: " + elementType2);
+      }, parse = function(dimension, elementType2) {
+        var array = [], i2;
+        if (dimension.length > 1) {
+          var count = dimension.shift();
+          for (i2 = 0; i2 < count; i2++)
+            array[i2] = parse(dimension, elementType2);
+          dimension.unshift(count);
+        } else
+          for (i2 = 0; i2 < dimension[0]; i2++)
+            array[i2] = parseElement(elementType2);
+        return array;
+      };
+      return parse(dims, elementType);
+    }, parseText = function(value) {
+      return value.toString("utf8");
+    }, parseBool = function(value) {
+      return value === null ? null : parseBits(value, 8) > 0;
+    }, init = function(register) {
+      register(20, parseInt64), register(21, parseInt16), register(23, parseInt32), register(26, parseInt32), register(1700, parseNumeric), register(700, parseFloat32), register(701, parseFloat64), register(16, parseBool), register(1114, parseDate.bind(null, !1)), register(1184, parseDate.bind(null, !0)), register(1e3, parseArray), register(1007, parseArray), register(1016, parseArray), register(1008, parseArray), register(1009, parseArray), register(25, parseText);
+    };
+    module2.exports = {
+      init
+    };
+  }
+});
+
+// node_modules/pg-types/lib/builtins.js
+var require_builtins = __commonJS({
+  "node_modules/pg-types/lib/builtins.js"(exports2, module2) {
+    module2.exports = {
+      BOOL: 16,
+      BYTEA: 17,
+      CHAR: 18,
+      INT8: 20,
+      INT2: 21,
+      INT4: 23,
+      REGPROC: 24,
+      TEXT: 25,
+      OID: 26,
+      TID: 27,
+      XID: 28,
+      CID: 29,
+      JSON: 114,
+      XML: 142,
+      PG_NODE_TREE: 194,
+      SMGR: 210,
+      PATH: 602,
+      POLYGON: 604,
+      CIDR: 650,
+      FLOAT4: 700,
+      FLOAT8: 701,
+      ABSTIME: 702,
+      RELTIME: 703,
+      TINTERVAL: 704,
+      CIRCLE: 718,
+      MACADDR8: 774,
+      MONEY: 790,
+      MACADDR: 829,
+      INET: 869,
+      ACLITEM: 1033,
+      BPCHAR: 1042,
+      VARCHAR: 1043,
+      DATE: 1082,
+      TIME: 1083,
+      TIMESTAMP: 1114,
+      TIMESTAMPTZ: 1184,
+      INTERVAL: 1186,
+      TIMETZ: 1266,
+      BIT: 1560,
+      VARBIT: 1562,
+      NUMERIC: 1700,
+      REFCURSOR: 1790,
+      REGPROCEDURE: 2202,
+      REGOPER: 2203,
+      REGOPERATOR: 2204,
+      REGCLASS: 2205,
+      REGTYPE: 2206,
+      UUID: 2950,
+      TXID_SNAPSHOT: 2970,
+      PG_LSN: 3220,
+      PG_NDISTINCT: 3361,
+      PG_DEPENDENCIES: 3402,
+      TSVECTOR: 3614,
+      TSQUERY: 3615,
+      GTSVECTOR: 3642,
+      REGCONFIG: 3734,
+      REGDICTIONARY: 3769,
+      JSONB: 3802,
+      REGNAMESPACE: 4089,
+      REGROLE: 4096
+    };
+  }
+});
+
+// node_modules/pg-types/index.js
+var require_pg_types = __commonJS({
+  "node_modules/pg-types/index.js"(exports2) {
+    var textParsers = require_textParsers(), binaryParsers = require_binaryParsers(), arrayParser = require_arrayParser(), builtinTypes = require_builtins();
+    exports2.getTypeParser = getTypeParser;
+    exports2.setTypeParser = setTypeParser;
+    exports2.arrayParser = arrayParser;
+    exports2.builtins = builtinTypes;
+    var typeParsers = {
+      text: {},
+      binary: {}
+    };
+    function noParse(val) {
+      return String(val);
+    }
+    function getTypeParser(oid, format) {
+      return format = format || "text", typeParsers[format] && typeParsers[format][oid] || noParse;
+    }
+    function setTypeParser(oid, format, parseFn) {
+      typeof format == "function" && (parseFn = format, format = "text"), typeParsers[format][oid] = parseFn;
+    }
+    textParsers.init(function(oid, converter) {
+      typeParsers.text[oid] = converter;
+    });
+    binaryParsers.init(function(oid, converter) {
+      typeParsers.binary[oid] = converter;
+    });
+  }
+});
+
+// node_modules/pg/lib/defaults.js
+var require_defaults2 = __commonJS({
+  "node_modules/pg/lib/defaults.js"(exports2, module2) {
+    "use strict";
+    var user;
+    try {
+      user = process.platform === "win32" ? process.env.USERNAME : process.env.USER;
+    } catch {
+    }
+    module2.exports = {
+      // database host. defaults to localhost
+      host: "localhost",
+      // database user's name
+      user,
+      // name of database to connect
+      database: void 0,
+      // database user's password
+      password: null,
+      // a Postgres connection string to be used instead of setting individual connection items
+      // NOTE:  Setting this value will cause it to override any other value (such as database or user) defined
+      // in the defaults object.
+      connectionString: void 0,
+      // database port
+      port: 5432,
+      // number of rows to return at a time from a prepared statement's
+      // portal. 0 will return all rows at once
+      rows: 0,
+      // binary result mode
+      binary: !1,
+      // Connection pool options - see https://github.com/brianc/node-pg-pool
+      // number of connections to use in connection pool
+      // 0 will disable connection pooling
+      max: 10,
+      // max milliseconds a client can go unused before it is removed
+      // from the pool and destroyed
+      idleTimeoutMillis: 3e4,
+      client_encoding: "",
+      ssl: !1,
+      // SSL negotiation style: 'postgres' (traditional SSLRequest) or 'direct'
+      sslnegotiation: void 0,
+      application_name: void 0,
+      fallback_application_name: void 0,
+      options: void 0,
+      parseInputDatesAsUTC: !1,
+      // max milliseconds any query using this connection will execute for before timing out in error.
+      // false=unlimited
+      statement_timeout: !1,
+      // Abort any statement that waits longer than the specified duration in milliseconds while attempting to acquire a lock.
+      // false=unlimited
+      lock_timeout: !1,
+      // Terminate any session with an open transaction that has been idle for longer than the specified duration in milliseconds
+      // false=unlimited
+      idle_in_transaction_session_timeout: !1,
+      // max milliseconds to wait for query to complete (client side)
+      query_timeout: !1,
+      connect_timeout: 0,
+      keepalives: 1,
+      keepalives_idle: 0
+    };
+    var pgTypes = require_pg_types(), parseBigInteger = pgTypes.getTypeParser(20, "text"), parseBigIntegerArray = pgTypes.getTypeParser(1016, "text");
+    module2.exports.__defineSetter__("parseInt8", function(val) {
+      pgTypes.setTypeParser(20, "text", val ? pgTypes.getTypeParser(23, "text") : parseBigInteger), pgTypes.setTypeParser(1016, "text", val ? pgTypes.getTypeParser(1007, "text") : parseBigIntegerArray);
+    });
+  }
+});
+
+// node_modules/pg/lib/utils.js
+var require_utils3 = __commonJS({
+  "node_modules/pg/lib/utils.js"(exports2, module2) {
+    "use strict";
+    var defaults2 = require_defaults2(), nodeUtils = require("util"), { isDate } = require("util/types"), invalidDateDeprecationNotice = nodeUtils.deprecate(
+      () => {
+      },
+      "Sending an invalid date to Postgres is deprecated and will throw an error in the next major version of pg. Ensure any Date object passed as a query parameter is valid.",
+      "PG_INVALID_DATE"
+    );
+    function escapeElement(elementRepresentation) {
+      return '"' + elementRepresentation.replace(/\\/g, "\\\\").replace(/"/g, '\\"') + '"';
+    }
+    function arrayString(val) {
+      let result = "{";
+      for (let i = 0; i < val.length; i++) {
+        i > 0 && (result += ",");
+        let item = val[i];
+        item == null ? result += "NULL" : Array.isArray(item) ? result += arrayString(item) : ArrayBuffer.isView(item) ? (item instanceof Buffer || (item = Buffer.from(item.buffer, item.byteOffset, item.byteLength)), result += "\\\\x" + item.toString("hex")) : result += escapeElement(prepareValue(item));
+      }
+      return result += "}", result;
+    }
+    var prepareValue = function(val, seen) {
+      return val == null ? null : typeof val == "object" ? val instanceof Buffer ? val : ArrayBuffer.isView(val) ? Buffer.from(val.buffer, val.byteOffset, val.byteLength) : isDate(val) ? (isNaN(val.getTime()) && invalidDateDeprecationNotice(), defaults2.parseInputDatesAsUTC ? dateToStringUTC(val) : dateToString(val)) : Array.isArray(val) ? arrayString(val) : prepareObject(val, seen) : val.toString();
+    };
+    function prepareObject(val, seen) {
+      if (val && typeof val.toPostgres == "function") {
+        if (seen = seen || [], seen.indexOf(val) !== -1)
+          throw new Error('circular reference detected while preparing "' + val + '" for query');
+        return seen.push(val), prepareValue(val.toPostgres(prepareValue), seen);
+      }
+      return JSON.stringify(val);
+    }
+    function dateToString(date) {
+      let offset = -date.getTimezoneOffset(), year = date.getFullYear(), isBCYear = year < 1;
+      isBCYear && (year = Math.abs(year) + 1);
+      let ret = String(year).padStart(4, "0") + "-" + String(date.getMonth() + 1).padStart(2, "0") + "-" + String(date.getDate()).padStart(2, "0") + "T" + String(date.getHours()).padStart(2, "0") + ":" + String(date.getMinutes()).padStart(2, "0") + ":" + String(date.getSeconds()).padStart(2, "0") + "." + String(date.getMilliseconds()).padStart(3, "0");
+      return offset < 0 ? (ret += "-", offset *= -1) : ret += "+", ret += String(Math.floor(offset / 60)).padStart(2, "0") + ":" + String(offset % 60).padStart(2, "0"), isBCYear && (ret += " BC"), ret;
+    }
+    function dateToStringUTC(date) {
+      let year = date.getUTCFullYear(), isBCYear = year < 1;
+      isBCYear && (year = Math.abs(year) + 1);
+      let ret = String(year).padStart(4, "0") + "-" + String(date.getUTCMonth() + 1).padStart(2, "0") + "-" + String(date.getUTCDate()).padStart(2, "0") + "T" + String(date.getUTCHours()).padStart(2, "0") + ":" + String(date.getUTCMinutes()).padStart(2, "0") + ":" + String(date.getUTCSeconds()).padStart(2, "0") + "." + String(date.getUTCMilliseconds()).padStart(3, "0");
+      return ret += "+00:00", isBCYear && (ret += " BC"), ret;
+    }
+    function normalizeQueryConfig(config, values, callback) {
+      return config = typeof config == "string" ? { text: config } : cloneQueryConfig(config), values && (typeof values == "function" ? config.callback = values : config.values = values), callback && (config.callback = callback), config;
+    }
+    function cloneQueryConfig(config) {
+      return config == null ? config : Object.defineProperties(Object.create(Object.getPrototypeOf(config)), Object.getOwnPropertyDescriptors(config));
+    }
+    var escapeIdentifier2 = function(str) {
+      return '"' + str.replace(/"/g, '""') + '"';
+    }, escapeLiteral2 = function(str) {
+      let hasBackslash = !1, escaped = "'";
+      if (str == null || typeof str != "string")
+        return "''";
+      for (let i = 0; i < str.length; i++) {
+        let c = str[i];
+        c === "'" ? escaped += c + c : c === "\\" ? (escaped += c + c, hasBackslash = !0) : escaped += c;
+      }
+      return escaped += "'", hasBackslash === !0 && (escaped = " E" + escaped), escaped;
+    };
+    module2.exports = {
+      prepareValue: function(value) {
+        return prepareValue(value);
+      },
+      normalizeQueryConfig,
+      escapeIdentifier: escapeIdentifier2,
+      escapeLiteral: escapeLiteral2
+    };
+  }
+});
+
+// node_modules/pg/lib/crypto/utils.js
+var require_utils4 = __commonJS({
+  "node_modules/pg/lib/crypto/utils.js"(exports2, module2) {
+    var nodeCrypto = require("crypto");
+    module2.exports = {
+      postgresMd5PasswordHash,
+      randomBytes,
+      deriveKey,
+      sha256,
+      hashByName,
+      hmacSha256,
+      md5
+    };
+    var webCrypto = nodeCrypto.webcrypto || globalThis.crypto, subtleCrypto = webCrypto.subtle, textEncoder = new TextEncoder();
+    function randomBytes(length) {
+      return webCrypto.getRandomValues(Buffer.alloc(length));
+    }
+    async function md5(string) {
+      try {
+        return nodeCrypto.createHash("md5").update(string, "utf-8").digest("hex");
+      } catch {
+        let data = typeof string == "string" ? textEncoder.encode(string) : string, hash2 = await subtleCrypto.digest("MD5", data);
+        return Array.from(new Uint8Array(hash2)).map((b) => b.toString(16).padStart(2, "0")).join("");
+      }
+    }
+    async function postgresMd5PasswordHash(user, password, salt) {
+      let inner = await md5(password + user);
+      return "md5" + await md5(Buffer.concat([Buffer.from(inner), salt]));
+    }
+    async function sha256(text) {
+      return await subtleCrypto.digest("SHA-256", text);
+    }
+    async function hashByName(hashName, text) {
+      return await subtleCrypto.digest(hashName, text);
+    }
+    async function hmacSha256(keyBuffer, msg) {
+      let key = await subtleCrypto.importKey("raw", keyBuffer, { name: "HMAC", hash: "SHA-256" }, !1, ["sign"]);
+      return await subtleCrypto.sign("HMAC", key, textEncoder.encode(msg));
+    }
+    async function deriveKey(password, salt, iterations) {
+      let key = await subtleCrypto.importKey("raw", textEncoder.encode(password), "PBKDF2", !1, ["deriveBits"]), params = { name: "PBKDF2", hash: "SHA-256", salt, iterations };
+      return await subtleCrypto.deriveBits(params, key, 256, ["deriveBits"]);
+    }
+  }
+});
+
+// node_modules/pg/lib/crypto/cert-signatures.js
+var require_cert_signatures = __commonJS({
+  "node_modules/pg/lib/crypto/cert-signatures.js"(exports2, module2) {
+    function x509Error(msg, cert) {
+      return new Error("SASL channel binding: " + msg + " when parsing public certificate " + cert.toString("base64"));
+    }
+    function readASN1Length(data, index) {
+      let length = data[index++];
+      if (length < 128) return { length, index };
+      let lengthBytes = length & 127;
+      if (lengthBytes > 4) throw x509Error("bad length", data);
+      length = 0;
+      for (let i = 0; i < lengthBytes; i++)
+        length = length << 8 | data[index++];
+      return { length, index };
+    }
+    function readASN1OID(data, index) {
+      if (data[index++] !== 6) throw x509Error("non-OID data", data);
+      let { length: OIDLength, index: indexAfterOIDLength } = readASN1Length(data, index);
+      index = indexAfterOIDLength;
+      let lastIndex = index + OIDLength, byte1 = data[index++], oid = (byte1 / 40 >> 0) + "." + byte1 % 40;
+      for (; index < lastIndex; ) {
+        let value = 0;
+        for (; index < lastIndex; ) {
+          let nextByte = data[index++];
+          if (value = value << 7 | nextByte & 127, nextByte < 128) break;
+        }
+        oid += "." + value;
+      }
+      return { oid, index };
+    }
+    function expectASN1Seq(data, index) {
+      if (data[index++] !== 48) throw x509Error("non-sequence data", data);
+      return readASN1Length(data, index);
+    }
+    function signatureAlgorithmHashFromCertificate(data, index) {
+      index === void 0 && (index = 0), index = expectASN1Seq(data, index).index;
+      let { length: certInfoLength, index: indexAfterCertInfoLength } = expectASN1Seq(data, index);
+      index = indexAfterCertInfoLength + certInfoLength, index = expectASN1Seq(data, index).index;
+      let { oid, index: indexAfterOID } = readASN1OID(data, index);
+      switch (oid) {
+        // RSA
+        case "1.2.840.113549.1.1.4":
+          return "MD5";
+        case "1.2.840.113549.1.1.5":
+          return "SHA-1";
+        case "1.2.840.113549.1.1.11":
+          return "SHA-256";
+        case "1.2.840.113549.1.1.12":
+          return "SHA-384";
+        case "1.2.840.113549.1.1.13":
+          return "SHA-512";
+        case "1.2.840.113549.1.1.14":
+          return "SHA-224";
+        case "1.2.840.113549.1.1.15":
+          return "SHA512-224";
+        case "1.2.840.113549.1.1.16":
+          return "SHA512-256";
+        // ECDSA
+        case "1.2.840.10045.4.1":
+          return "SHA-1";
+        case "1.2.840.10045.4.3.1":
+          return "SHA-224";
+        case "1.2.840.10045.4.3.2":
+          return "SHA-256";
+        case "1.2.840.10045.4.3.3":
+          return "SHA-384";
+        case "1.2.840.10045.4.3.4":
+          return "SHA-512";
+        // RSASSA-PSS: hash is indicated separately
+        case "1.2.840.113549.1.1.10": {
+          if (index = indexAfterOID, index = expectASN1Seq(data, index).index, data[index++] !== 160) throw x509Error("non-tag data", data);
+          index = readASN1Length(data, index).index, index = expectASN1Seq(data, index).index;
+          let { oid: hashOID } = readASN1OID(data, index);
+          switch (hashOID) {
+            // standalone hash OIDs
+            case "1.2.840.113549.2.5":
+              return "MD5";
+            case "1.3.14.3.2.26":
+              return "SHA-1";
+            case "2.16.840.1.101.3.4.2.1":
+              return "SHA-256";
+            case "2.16.840.1.101.3.4.2.2":
+              return "SHA-384";
+            case "2.16.840.1.101.3.4.2.3":
+              return "SHA-512";
+          }
+          throw x509Error("unknown hash OID " + hashOID, data);
+        }
+        // Ed25519 -- see https://github.com/openssl/openssl/issues/15477
+        case "1.3.101.110":
+        case "1.3.101.112":
+          return "SHA-512";
+        // Ed448 -- still not in pg 17.2 (if supported, digest would be SHAKE256 x 64 bytes)
+        case "1.3.101.111":
+        case "1.3.101.113":
+          throw x509Error("Ed448 certificate channel binding is not currently supported by Postgres");
+      }
+      throw x509Error("unknown OID " + oid, data);
+    }
+    module2.exports = { signatureAlgorithmHashFromCertificate };
+  }
+});
+
+// node_modules/pg/lib/crypto/sasl.js
+var require_sasl = __commonJS({
+  "node_modules/pg/lib/crypto/sasl.js"(exports2, module2) {
+    "use strict";
+    var crypto5 = require_utils4(), { signatureAlgorithmHashFromCertificate } = require_cert_signatures();
+    function saslprep(password) {
+      let nonAsciiSpace = /[\u00A0\u1680\u2000-\u200B\u202F\u205F\u3000]/g, mappedToNothing = /[\u00AD\u034F\u1806\u180B\u180C\u180D\u200C\u200D\u2060\uFE00-\uFE0F\uFEFF]/g;
+      return password.replace(nonAsciiSpace, " ").replace(mappedToNothing, "").normalize("NFKC");
+    }
+    var DEFAULT_MAX_SCRAM_ITERATIONS = 1e5;
+    function startSession(mechanisms, stream, scramMaxIterations = DEFAULT_MAX_SCRAM_ITERATIONS) {
+      let candidates = ["SCRAM-SHA-256"];
+      stream && candidates.unshift("SCRAM-SHA-256-PLUS");
+      let mechanism = candidates.find((candidate) => mechanisms.includes(candidate));
+      if (!mechanism)
+        throw new Error("SASL: Only mechanism(s) " + candidates.join(" and ") + " are supported");
+      if (mechanism === "SCRAM-SHA-256-PLUS" && typeof stream.getPeerCertificate != "function")
+        throw new Error("SASL: Mechanism SCRAM-SHA-256-PLUS requires a certificate");
+      let clientNonce = crypto5.randomBytes(18).toString("base64");
+      return {
+        mechanism,
+        clientNonce,
+        response: (mechanism === "SCRAM-SHA-256-PLUS" ? "p=tls-server-end-point" : stream ? "y" : "n") + ",,n=*,r=" + clientNonce,
+        message: "SASLInitialResponse",
+        scramMaxIterations
+      };
+    }
+    async function continueSession(session, password, serverData, stream) {
+      if (session.message !== "SASLInitialResponse")
+        throw new Error("SASL: Last message was not SASLInitialResponse");
+      if (typeof password != "string")
+        throw new Error("SASL: SCRAM-SERVER-FIRST-MESSAGE: client password must be a string");
+      if (password === "")
+        throw new Error("SASL: SCRAM-SERVER-FIRST-MESSAGE: client password must be a non-empty string");
+      if (typeof serverData != "string")
+        throw new Error("SASL: SCRAM-SERVER-FIRST-MESSAGE: serverData must be a string");
+      let sv = parseServerFirstMessage(serverData);
+      if (sv.nonce.startsWith(session.clientNonce)) {
+        if (sv.nonce.length === session.clientNonce.length)
+          throw new Error("SASL: SCRAM-SERVER-FIRST-MESSAGE: server nonce is too short");
+      } else throw new Error("SASL: SCRAM-SERVER-FIRST-MESSAGE: server nonce does not start with client nonce");
+      let scramMaxIterations = typeof session.scramMaxIterations == "number" ? session.scramMaxIterations : DEFAULT_MAX_SCRAM_ITERATIONS;
+      if (scramMaxIterations !== 0 && sv.iteration > scramMaxIterations)
+        throw new Error(
+          "SASL: SCRAM-SERVER-FIRST-MESSAGE: iteration count " + sv.iteration + " exceeds scramMaxIterations of " + scramMaxIterations
+        );
+      let clientFirstMessageBare = "n=*,r=" + session.clientNonce, serverFirstMessage = "r=" + sv.nonce + ",s=" + sv.salt + ",i=" + sv.iteration, channelBinding = stream ? "eSws" : "biws";
+      if (session.mechanism === "SCRAM-SHA-256-PLUS") {
+        let peerCert = stream.getPeerCertificate().raw, hashName = signatureAlgorithmHashFromCertificate(peerCert);
+        (hashName === "MD5" || hashName === "SHA-1") && (hashName = "SHA-256");
+        let certHash = await crypto5.hashByName(hashName, peerCert);
+        channelBinding = Buffer.concat([Buffer.from("p=tls-server-end-point,,"), Buffer.from(certHash)]).toString("base64");
+      }
+      let clientFinalMessageWithoutProof = "c=" + channelBinding + ",r=" + sv.nonce, authMessage = clientFirstMessageBare + "," + serverFirstMessage + "," + clientFinalMessageWithoutProof, saltBytes = Buffer.from(sv.salt, "base64"), saltedPassword = await crypto5.deriveKey(saslprep(password), saltBytes, sv.iteration), clientKey = await crypto5.hmacSha256(saltedPassword, "Client Key"), storedKey = await crypto5.sha256(clientKey), clientSignature = await crypto5.hmacSha256(storedKey, authMessage), clientProof = xorBuffers(Buffer.from(clientKey), Buffer.from(clientSignature)).toString("base64"), serverKey = await crypto5.hmacSha256(saltedPassword, "Server Key"), serverSignatureBytes = await crypto5.hmacSha256(serverKey, authMessage);
+      session.message = "SASLResponse", session.serverSignature = Buffer.from(serverSignatureBytes).toString("base64"), session.response = clientFinalMessageWithoutProof + ",p=" + clientProof;
+    }
+    function finalizeSession(session, serverData) {
+      if (session.message !== "SASLResponse")
+        throw new Error("SASL: Last message was not SASLResponse");
+      if (typeof serverData != "string")
+        throw new Error("SASL: SCRAM-SERVER-FINAL-MESSAGE: serverData must be a string");
+      let { serverSignature } = parseServerFinalMessage(serverData);
+      if (serverSignature !== session.serverSignature)
+        throw new Error("SASL: SCRAM-SERVER-FINAL-MESSAGE: server signature does not match");
+    }
+    function isPrintableChars(text) {
+      if (typeof text != "string")
+        throw new TypeError("SASL: text must be a string");
+      return text.split("").map((_, i) => text.charCodeAt(i)).every((c) => c >= 33 && c <= 43 || c >= 45 && c <= 126);
+    }
+    function isBase64(text) {
+      return /^(?:[a-zA-Z0-9+/]{4})*(?:[a-zA-Z0-9+/]{2}==|[a-zA-Z0-9+/]{3}=)?$/.test(text);
+    }
+    function parseAttributePairs(text) {
+      if (typeof text != "string")
+        throw new TypeError("SASL: attribute pairs text must be a string");
+      return new Map(
+        text.split(",").map((attrValue) => {
+          if (!/^.=/.test(attrValue))
+            throw new Error("SASL: Invalid attribute pair entry");
+          let name = attrValue[0], value = attrValue.substring(2);
+          return [name, value];
+        })
+      );
+    }
+    function parseServerFirstMessage(data) {
+      let attrPairs = parseAttributePairs(data), nonce = attrPairs.get("r");
+      if (nonce) {
+        if (!isPrintableChars(nonce))
+          throw new Error("SASL: SCRAM-SERVER-FIRST-MESSAGE: nonce must only contain printable characters");
+      } else throw new Error("SASL: SCRAM-SERVER-FIRST-MESSAGE: nonce missing");
+      let salt = attrPairs.get("s");
+      if (salt) {
+        if (!isBase64(salt))
+          throw new Error("SASL: SCRAM-SERVER-FIRST-MESSAGE: salt must be base64");
+      } else throw new Error("SASL: SCRAM-SERVER-FIRST-MESSAGE: salt missing");
+      let iterationText = attrPairs.get("i");
+      if (iterationText) {
+        if (!/^[1-9][0-9]*$/.test(iterationText))
+          throw new Error("SASL: SCRAM-SERVER-FIRST-MESSAGE: invalid iteration count");
+      } else throw new Error("SASL: SCRAM-SERVER-FIRST-MESSAGE: iteration missing");
+      let iteration = parseInt(iterationText, 10);
+      return {
+        nonce,
+        salt,
+        iteration
+      };
+    }
+    function parseServerFinalMessage(serverData) {
+      let attrPairs = parseAttributePairs(serverData), error = attrPairs.get("e"), serverSignature = attrPairs.get("v");
+      if (error)
+        throw new Error(`SASL: SCRAM-SERVER-FINAL-MESSAGE: server returned error: "${error}"`);
+      if (serverSignature) {
+        if (!isBase64(serverSignature))
+          throw new Error("SASL: SCRAM-SERVER-FINAL-MESSAGE: server signature must be base64");
+      } else throw new Error("SASL: SCRAM-SERVER-FINAL-MESSAGE: server signature is missing");
+      return {
+        serverSignature
+      };
+    }
+    function xorBuffers(a, b) {
+      if (!Buffer.isBuffer(a))
+        throw new TypeError("first argument must be a Buffer");
+      if (!Buffer.isBuffer(b))
+        throw new TypeError("second argument must be a Buffer");
+      if (a.length !== b.length)
+        throw new Error("Buffer lengths must match");
+      if (a.length === 0)
+        throw new Error("Buffers cannot be empty");
+      return Buffer.from(a.map((_, i) => a[i] ^ b[i]));
+    }
+    module2.exports = {
+      startSession,
+      continueSession,
+      finalizeSession,
+      DEFAULT_MAX_SCRAM_ITERATIONS
+    };
+  }
+});
+
+// node_modules/pg/lib/type-overrides.js
+var require_type_overrides = __commonJS({
+  "node_modules/pg/lib/type-overrides.js"(exports2, module2) {
+    "use strict";
+    var types2 = require_pg_types();
+    function TypeOverrides2(userTypes) {
+      this._types = userTypes || types2, this.text = {}, this.binary = {};
+    }
+    TypeOverrides2.prototype.getOverrides = function(format) {
+      switch (format) {
+        case "text":
+          return this.text;
+        case "binary":
+          return this.binary;
+        default:
+          return {};
+      }
+    };
+    TypeOverrides2.prototype.setTypeParser = function(oid, format, parseFn) {
+      typeof format == "function" && (parseFn = format, format = "text"), this.getOverrides(format)[oid] = parseFn;
+    };
+    TypeOverrides2.prototype.getTypeParser = function(oid, format) {
+      return format = format || "text", this.getOverrides(format)[oid] || this._types.getTypeParser(oid, format);
+    };
+    module2.exports = TypeOverrides2;
+  }
+});
+
+// node_modules/pg-connection-string/index.js
+var require_pg_connection_string = __commonJS({
+  "node_modules/pg-connection-string/index.js"(exports2, module2) {
+    "use strict";
+    function parse(str, options = {}) {
+      if (str.charAt(0) === "/") {
+        let config2 = str.split(" ");
+        return { host: config2[0], database: config2[1] };
+      }
+      let config = /* @__PURE__ */ Object.create(null), result, dummyHost = !1;
+      / |%[^a-f0-9]|%[a-f0-9][^a-f0-9]/i.test(str) && (str = encodeURI(str).replace(/%25(\d\d)/g, "%$1"));
+      try {
+        try {
+          result = new URL(str, "postgres://base");
+        } catch {
+          result = new URL(str.replace("@/", "@___DUMMY___/"), "postgres://base"), dummyHost = !0;
+        }
+      } catch (err) {
+        throw err.input && (err.input = "*****REDACTED*****"), err;
+      }
+      for (let entry of result.searchParams.entries())
+        config[entry[0]] = entry[1];
+      if (config.user = config.user || decodeURIComponent(result.username), config.password = config.password || decodeURIComponent(result.password), result.protocol == "socket:")
+        return config.host = decodeURI(result.pathname), config.database = result.searchParams.get("db"), config.client_encoding = result.searchParams.get("encoding"), config;
+      let hostname = (dummyHost ? "" : result.hostname).replace(/^\[(.+)\]$/, "$1");
+      config.host ? hostname && /^%2f/i.test(hostname) && (result.pathname = hostname + result.pathname) : config.host = decodeURIComponent(hostname), config.port || (config.port = result.port);
+      let pathname = result.pathname.slice(1) || null;
+      config.database = pathname ? decodeURI(pathname) : null, (config.ssl === "true" || config.ssl === "1") && (config.ssl = !0), config.ssl === "0" && (config.ssl = !1), (config.sslcert || config.sslkey || config.sslrootcert || config.sslmode) && (config.ssl = {}), config.sslnegotiation === "direct" && config.ssl === void 0 && (config.ssl = !0);
+      let fs3 = config.sslcert || config.sslkey || config.sslrootcert ? require("fs") : null;
+      if (config.sslcert && (config.ssl.cert = fs3.readFileSync(config.sslcert).toString()), config.sslkey && (config.ssl.key = fs3.readFileSync(config.sslkey).toString()), config.sslrootcert && (config.ssl.ca = fs3.readFileSync(config.sslrootcert).toString()), options.useLibpqCompat && config.uselibpqcompat)
+        throw new Error("Both useLibpqCompat and uselibpqcompat are set. Please use only one of them.");
+      if (config.uselibpqcompat === "true" || options.useLibpqCompat)
+        switch (config.sslmode) {
+          case "disable": {
+            config.ssl = !1;
+            break;
+          }
+          case "prefer": {
+            config.ssl.rejectUnauthorized = !1;
+            break;
+          }
+          case "require": {
+            config.sslrootcert ? config.ssl.checkServerIdentity = function() {
+            } : config.ssl.rejectUnauthorized = !1;
+            break;
+          }
+          case "verify-ca": {
+            if (!config.ssl.ca)
+              throw new Error(
+                "SECURITY WARNING: Using sslmode=verify-ca requires specifying a CA with sslrootcert. If a public CA is used, verify-ca allows connections to a server that somebody else may have registered with the CA, making you vulnerable to Man-in-the-Middle attacks. Either specify a custom CA certificate with sslrootcert parameter or use sslmode=verify-full for proper security."
+              );
+            config.ssl.checkServerIdentity = function() {
+            };
+            break;
+          }
+          case "verify-full":
+            break;
+        }
+      else
+        switch (config.sslmode) {
+          case "disable": {
+            config.ssl = !1;
+            break;
+          }
+          case "prefer":
+          case "require":
+          case "verify-ca":
+          case "verify-full": {
+            config.sslmode !== "verify-full" && deprecatedSslModeWarning(config.sslmode);
+            break;
+          }
+          case "no-verify": {
+            config.ssl.rejectUnauthorized = !1;
+            break;
+          }
+        }
+      return config;
+    }
+    function toConnectionOptions(sslConfig) {
+      return Object.entries(sslConfig).reduce((c, [key, value]) => (value != null && (c[key] = value), c), /* @__PURE__ */ Object.create(null));
+    }
+    function toClientConfig(config) {
+      return Object.entries(config).reduce((c, [key, value]) => {
+        if (key === "ssl") {
+          let sslConfig = value;
+          typeof sslConfig == "boolean" && (c[key] = sslConfig), typeof sslConfig == "object" && (c[key] = toConnectionOptions(sslConfig));
+        } else if (value != null)
+          if (key === "port") {
+            if (value !== "") {
+              let v = parseInt(value, 10);
+              if (isNaN(v))
+                throw new Error(`Invalid ${key}: ${value}`);
+              c[key] = v;
+            }
+          } else
+            c[key] = value;
+        return c;
+      }, /* @__PURE__ */ Object.create(null));
+    }
+    function parseIntoClientConfig(str) {
+      return toClientConfig(parse(str));
+    }
+    function deprecatedSslModeWarning(sslmode) {
+      !deprecatedSslModeWarning.warned && typeof process < "u" && process.emitWarning && (deprecatedSslModeWarning.warned = !0, process.emitWarning(`SECURITY WARNING: The SSL modes 'prefer', 'require', and 'verify-ca' are treated as aliases for 'verify-full'.
+In the next major version (pg-connection-string v3.0.0 and pg v9.0.0), these modes will adopt standard libpq semantics, which have weaker security guarantees.
+
+To prepare for this change:
+- If you want the current behavior, explicitly use 'sslmode=verify-full'
+- If you want libpq compatibility now, use 'uselibpqcompat=true&sslmode=${sslmode}'
+
+See https://www.postgresql.org/docs/current/libpq-ssl.html for libpq SSL mode definitions.`));
+    }
+    module2.exports = parse;
+    parse.parse = parse;
+    parse.toClientConfig = toClientConfig;
+    parse.parseIntoClientConfig = parseIntoClientConfig;
+  }
+});
+
+// node_modules/pg/lib/connection-parameters.js
+var require_connection_parameters = __commonJS({
+  "node_modules/pg/lib/connection-parameters.js"(exports2, module2) {
+    "use strict";
+    var dns = require("dns"), defaults2 = require_defaults2(), parse = require_pg_connection_string().parse, val = function(key, config, envVar) {
+      return config[key] ? config[key] : (envVar === void 0 ? envVar = process.env["PG" + key.toUpperCase()] : envVar === !1 || (envVar = process.env[envVar]), envVar || defaults2[key]);
+    }, readSSLConfigFromEnvironment = function() {
+      switch (process.env.PGSSLMODE) {
+        case "disable":
+          return !1;
+        case "prefer":
+        case "require":
+        case "verify-ca":
+        case "verify-full":
+          return !0;
+        case "no-verify":
+          return { rejectUnauthorized: !1 };
+      }
+      return defaults2.ssl;
+    }, quoteParamValue = function(value) {
+      return "'" + ("" + value).replace(/\\/g, "\\\\").replace(/'/g, "\\'") + "'";
+    }, add = function(params, config, paramName) {
+      let value = config[paramName];
+      value != null && params.push(paramName + "=" + quoteParamValue(value));
+    }, ConnectionParameters = class {
+      constructor(config) {
+        if (config = typeof config == "string" ? parse(config) : config || {}, config.connectionString && (config = Object.assign({}, config, parse(config.connectionString))), this.user = val("user", config), this.database = val("database", config), this.database === void 0 && (this.database = this.user), this.port = parseInt(val("port", config), 10), this.host = val("host", config), Object.defineProperty(this, "password", {
+          configurable: !0,
+          enumerable: !1,
+          writable: !0,
+          value: val("password", config)
+        }), this.binary = val("binary", config), this.options = val("options", config), this.ssl = typeof config.ssl > "u" ? readSSLConfigFromEnvironment() : config.ssl, typeof this.ssl == "string" && this.ssl === "true" && (this.ssl = !0), this.ssl === "no-verify" && (this.ssl = { rejectUnauthorized: !1 }), this.ssl && this.ssl.key && Object.defineProperty(this.ssl, "key", {
+          enumerable: !1
+        }), this.sslnegotiation = val("sslnegotiation", config, "PGSSLNEGOTIATION"), this.sslnegotiation !== void 0 && this.sslnegotiation !== "postgres" && this.sslnegotiation !== "direct")
+          throw new Error(
+            `Invalid sslnegotiation value: "${this.sslnegotiation}". Valid values are "postgres" and "direct".`
+          );
+        if (this.sslnegotiation === "direct" && !this.ssl)
+          throw new Error("sslnegotiation=direct requires SSL to be enabled");
+        this.client_encoding = val("client_encoding", config), this.replication = val("replication", config), this.isDomainSocket = !(this.host || "").indexOf("/"), this.application_name = val("application_name", config, "PGAPPNAME"), this.fallback_application_name = val("fallback_application_name", config, !1), this.statement_timeout = val("statement_timeout", config, !1), this.lock_timeout = val("lock_timeout", config, !1), this.idle_in_transaction_session_timeout = val("idle_in_transaction_session_timeout", config, !1), this.query_timeout = val("query_timeout", config, !1), config.connectionTimeoutMillis === void 0 ? this.connect_timeout = process.env.PGCONNECT_TIMEOUT || 0 : this.connect_timeout = Math.floor(config.connectionTimeoutMillis / 1e3), config.keepAlive === !1 ? this.keepalives = 0 : config.keepAlive === !0 && (this.keepalives = 1), typeof config.keepAliveInitialDelayMillis == "number" && (this.keepalives_idle = Math.floor(config.keepAliveInitialDelayMillis / 1e3));
+      }
+      getLibpqConnectionString(cb) {
+        let params = [];
+        add(params, this, "user"), add(params, this, "password"), add(params, this, "port"), add(params, this, "application_name"), add(params, this, "fallback_application_name"), add(params, this, "connect_timeout"), add(params, this, "options");
+        let ssl = typeof this.ssl == "object" ? this.ssl : this.ssl ? { sslmode: this.ssl } : {};
+        if (add(params, ssl, "sslmode"), add(params, ssl, "sslca"), add(params, ssl, "sslkey"), add(params, ssl, "sslcert"), add(params, ssl, "sslrootcert"), add(params, this, "sslnegotiation"), this.database && params.push("dbname=" + quoteParamValue(this.database)), this.replication && params.push("replication=" + quoteParamValue(this.replication)), this.host && params.push("host=" + quoteParamValue(this.host)), this.isDomainSocket)
+          return cb(null, params.join(" "));
+        this.client_encoding && params.push("client_encoding=" + quoteParamValue(this.client_encoding)), dns.lookup(this.host, function(err, address) {
+          return err ? cb(err, null) : (params.push("hostaddr=" + quoteParamValue(address)), cb(null, params.join(" ")));
+        });
+      }
+    };
+    module2.exports = ConnectionParameters;
+  }
+});
+
+// node_modules/pg/lib/result.js
+var require_result = __commonJS({
+  "node_modules/pg/lib/result.js"(exports2, module2) {
+    "use strict";
+    var types2 = require_pg_types(), matchRegexp = /^([A-Za-z]+)(?: (\d+))?(?: (\d+))?/, Result2 = class {
+      constructor(rowMode, types3) {
+        this.command = null, this.rowCount = null, this.oid = null, this.rows = [], this.fields = [], this._parsers = void 0, this._types = types3, this.RowCtor = null, this.rowAsArray = rowMode === "array", this.rowAsArray && (this.parseRow = this._parseRowAsArray), this._prebuiltEmptyResultObject = null;
+      }
+      // adds a command complete message
+      addCommandComplete(msg) {
+        let match;
+        msg.text ? match = matchRegexp.exec(msg.text) : match = matchRegexp.exec(msg.command), match && (this.command = match[1], match[3] ? (this.oid = parseInt(match[2], 10), this.rowCount = parseInt(match[3], 10)) : match[2] && (this.rowCount = parseInt(match[2], 10)));
+      }
+      _parseRowAsArray(rowData) {
+        let row = new Array(rowData.length);
+        for (let i = 0, len = rowData.length; i < len; i++) {
+          let rawValue = rowData[i];
+          rawValue !== null ? row[i] = this._parsers[i](rawValue) : row[i] = null;
+        }
+        return row;
+      }
+      parseRow(rowData) {
+        let row = { ...this._prebuiltEmptyResultObject };
+        for (let i = 0, len = rowData.length; i < len; i++) {
+          let rawValue = rowData[i], field = this.fields[i].name;
+          if (rawValue !== null) {
+            let v = this.fields[i].format === "binary" ? Buffer.from(rawValue) : rawValue;
+            row[field] = this._parsers[i](v);
+          } else
+            row[field] = null;
+        }
+        return row;
+      }
+      addRow(row) {
+        this.rows.push(row);
+      }
+      addFields(fieldDescriptions) {
+        this.fields = fieldDescriptions, this.fields.length && (this._parsers = new Array(fieldDescriptions.length));
+        let row = /* @__PURE__ */ Object.create(null);
+        for (let i = 0; i < fieldDescriptions.length; i++) {
+          let desc = fieldDescriptions[i];
+          row[desc.name] = null, this._types ? this._parsers[i] = this._types.getTypeParser(desc.dataTypeID, desc.format || "text") : this._parsers[i] = types2.getTypeParser(desc.dataTypeID, desc.format || "text");
+        }
+        this._prebuiltEmptyResultObject = { ...row };
+      }
+    };
+    module2.exports = Result2;
+  }
+});
+
+// node_modules/pg/lib/query.js
+var require_query = __commonJS({
+  "node_modules/pg/lib/query.js"(exports2, module2) {
+    "use strict";
+    var { EventEmitter } = require("events"), Result2 = require_result(), utils = require_utils3(), Query2 = class extends EventEmitter {
+      constructor(config, values, callback) {
+        super(), config = utils.normalizeQueryConfig(config, values, callback), this.text = config.text, this.values = config.values, this.rows = config.rows, this.types = config.types, this.name = config.name, this.queryMode = config.queryMode, this.binary = config.binary, this.portal = config.portal || "", this.callback = config.callback, this._rowMode = config.rowMode, process.domain && config.callback && (this.callback = process.domain.bind(config.callback)), this._result = new Result2(this._rowMode, this.types), this._results = this._result, this._canceledDueToError = !1;
+      }
+      requiresPreparation() {
+        return this.queryMode === "extended" || this.name || this.rows ? !0 : !this.text || !this.values ? !1 : this.values.length > 0;
+      }
+      _checkForMultirow() {
+        this._result.command && (Array.isArray(this._results) || (this._results = [this._result]), this._result = new Result2(this._rowMode, this._result._types), this._results.push(this._result));
+      }
+      // associates row metadata from the supplied
+      // message with this query object
+      // metadata used when parsing row results
+      handleRowDescription(msg) {
+        this._checkForMultirow(), this._result.addFields(msg.fields), this._accumulateRows = this.callback || !this.listeners("row").length;
+      }
+      handleDataRow(msg) {
+        let row;
+        if (!this._canceledDueToError) {
+          try {
+            row = this._result.parseRow(msg.fields);
+          } catch (err) {
+            this._canceledDueToError = err;
+            return;
+          }
+          this.emit("row", row, this._result), this._accumulateRows && this._result.addRow(row);
+        }
+      }
+      handleCommandComplete(msg, connection) {
+        this._checkForMultirow(), this._result.addCommandComplete(msg), this.rows && connection.sync();
+      }
+      // if a named prepared statement is created with empty query text
+      // the backend will send an emptyQuery message but *not* a command complete message
+      // since we pipeline sync immediately after execute we don't need to do anything here
+      // unless we have rows specified, in which case we did not pipeline the initial sync call
+      handleEmptyQuery(connection) {
+        this.rows && connection.sync();
+      }
+      handleError(err, connection) {
+        if (this._canceledDueToError && (err = this._canceledDueToError, this._canceledDueToError = !1), this.callback)
+          return this.callback(err);
+        this.emit("error", err);
+      }
+      handleReadyForQuery(con) {
+        if (this._canceledDueToError)
+          return this.handleError(this._canceledDueToError, con);
+        if (this.callback)
+          try {
+            this.callback(null, this._results);
+          } catch (err) {
+            process.nextTick(() => {
+              throw err;
+            });
+          }
+        this.emit("end", this._results);
+      }
+      submit(connection) {
+        if (typeof this.text != "string" && typeof this.name != "string")
+          return new Error("A query must have either text or a name. Supplying neither is unsupported.");
+        let previous = connection.parsedStatements[this.name] || connection.submittedNamedStatements[this.name];
+        if (this.text && previous && this.text !== previous)
+          return new Error(`Prepared statements must be unique - '${this.name}' was used for a different statement`);
+        if (this.values && !Array.isArray(this.values))
+          return new Error("Query values must be an array");
+        if (this.requiresPreparation()) {
+          connection.stream.cork && connection.stream.cork();
+          try {
+            this.prepare(connection);
+          } finally {
+            connection.stream.uncork && connection.stream.uncork();
+          }
+        } else
+          connection.query(this.text);
+        return null;
+      }
+      hasBeenParsed(connection) {
+        return this.name && (connection.parsedStatements[this.name] !== void 0 || connection.submittedNamedStatements[this.name] !== void 0);
+      }
+      handlePortalSuspended(connection) {
+        this._getRows(connection, this.rows);
+      }
+      _getRows(connection, rows) {
+        connection.execute({
+          portal: this.portal,
+          rows
+        }), rows ? connection.flush() : connection.sync();
+      }
+      // http://developer.postgresql.org/pgdocs/postgres/protocol-flow.html#PROTOCOL-FLOW-EXT-QUERY
+      prepare(connection) {
+        this.hasBeenParsed(connection) || (connection.parse({
+          text: this.text,
+          name: this.name,
+          types: this.types
+        }), this.name && (connection.submittedNamedStatements[this.name] = this.text));
+        try {
+          connection.bind({
+            portal: this.portal,
+            statement: this.name,
+            values: this.values,
+            binary: this.binary,
+            valueMapper: utils.prepareValue
+          });
+        } catch (err) {
+          connection.close({ type: "S", name: this.name }), connection.sync(), this.handleError(err, connection);
+          return;
+        }
+        connection.describe({
+          type: "P",
+          name: this.portal || ""
+        }), this._getRows(connection, this.rows);
+      }
+      handleCopyInResponse(connection) {
+        connection.sendCopyFail("No source stream defined");
+      }
+      handleCopyData(msg, connection) {
+      }
+    };
+    module2.exports = Query2;
+  }
+});
+
+// node_modules/pg-protocol/dist/messages.js
+var require_messages = __commonJS({
+  "node_modules/pg-protocol/dist/messages.js"(exports2) {
+    "use strict";
+    Object.defineProperty(exports2, "__esModule", { value: !0 });
+    exports2.NoticeMessage = exports2.DataRowMessage = exports2.CommandCompleteMessage = exports2.ReadyForQueryMessage = exports2.NotificationResponseMessage = exports2.BackendKeyDataMessage = exports2.AuthenticationMD5Password = exports2.ParameterStatusMessage = exports2.ParameterDescriptionMessage = exports2.RowDescriptionMessage = exports2.Field = exports2.CopyResponse = exports2.CopyDataMessage = exports2.DatabaseError = exports2.copyDone = exports2.emptyQuery = exports2.replicationStart = exports2.portalSuspended = exports2.noData = exports2.closeComplete = exports2.bindComplete = exports2.parseComplete = void 0;
+    exports2.parseComplete = {
+      name: "parseComplete",
+      length: 5
+    };
+    exports2.bindComplete = {
+      name: "bindComplete",
+      length: 5
+    };
+    exports2.closeComplete = {
+      name: "closeComplete",
+      length: 5
+    };
+    exports2.noData = {
+      name: "noData",
+      length: 5
+    };
+    exports2.portalSuspended = {
+      name: "portalSuspended",
+      length: 5
+    };
+    exports2.replicationStart = {
+      name: "replicationStart",
+      length: 4
+    };
+    exports2.emptyQuery = {
+      name: "emptyQuery",
+      length: 4
+    };
+    exports2.copyDone = {
+      name: "copyDone",
+      length: 4
+    };
+    var DatabaseError2 = class extends Error {
+      constructor(message, length, name) {
+        super(message), this.length = length, this.name = name;
+      }
+    };
+    exports2.DatabaseError = DatabaseError2;
+    var CopyDataMessage = class {
+      constructor(length, chunk) {
+        this.length = length, this.chunk = chunk, this.name = "copyData";
+      }
+    };
+    exports2.CopyDataMessage = CopyDataMessage;
+    var CopyResponse = class {
+      constructor(length, name, binary, columnCount) {
+        this.length = length, this.name = name, this.binary = binary, this.columnTypes = new Array(columnCount);
+      }
+    };
+    exports2.CopyResponse = CopyResponse;
+    var Field = class {
+      constructor(name, tableID, columnID, dataTypeID, dataTypeSize, dataTypeModifier, format) {
+        this.name = name, this.tableID = tableID, this.columnID = columnID, this.dataTypeID = dataTypeID, this.dataTypeSize = dataTypeSize, this.dataTypeModifier = dataTypeModifier, this.format = format;
+      }
+    };
+    exports2.Field = Field;
+    var RowDescriptionMessage = class {
+      constructor(length, fieldCount) {
+        this.length = length, this.fieldCount = fieldCount, this.name = "rowDescription", this.fields = new Array(this.fieldCount);
+      }
+    };
+    exports2.RowDescriptionMessage = RowDescriptionMessage;
+    var ParameterDescriptionMessage = class {
+      constructor(length, parameterCount) {
+        this.length = length, this.parameterCount = parameterCount, this.name = "parameterDescription", this.dataTypeIDs = new Array(this.parameterCount);
+      }
+    };
+    exports2.ParameterDescriptionMessage = ParameterDescriptionMessage;
+    var ParameterStatusMessage = class {
+      constructor(length, parameterName, parameterValue) {
+        this.length = length, this.parameterName = parameterName, this.parameterValue = parameterValue, this.name = "parameterStatus";
+      }
+    };
+    exports2.ParameterStatusMessage = ParameterStatusMessage;
+    var AuthenticationMD5Password = class {
+      constructor(length, salt) {
+        this.length = length, this.salt = salt, this.name = "authenticationMD5Password";
+      }
+    };
+    exports2.AuthenticationMD5Password = AuthenticationMD5Password;
+    var BackendKeyDataMessage = class {
+      constructor(length, processID, secretKey) {
+        this.length = length, this.processID = processID, this.secretKey = secretKey, this.name = "backendKeyData";
+      }
+    };
+    exports2.BackendKeyDataMessage = BackendKeyDataMessage;
+    var NotificationResponseMessage = class {
+      constructor(length, processId, channel, payload) {
+        this.length = length, this.processId = processId, this.channel = channel, this.payload = payload, this.name = "notification";
+      }
+    };
+    exports2.NotificationResponseMessage = NotificationResponseMessage;
+    var ReadyForQueryMessage = class {
+      constructor(length, status) {
+        this.length = length, this.status = status, this.name = "readyForQuery";
+      }
+    };
+    exports2.ReadyForQueryMessage = ReadyForQueryMessage;
+    var CommandCompleteMessage = class {
+      constructor(length, text) {
+        this.length = length, this.text = text, this.name = "commandComplete";
+      }
+    };
+    exports2.CommandCompleteMessage = CommandCompleteMessage;
+    var DataRowMessage = class {
+      constructor(length, fields) {
+        this.length = length, this.fields = fields, this.name = "dataRow", this.fieldCount = fields.length;
+      }
+    };
+    exports2.DataRowMessage = DataRowMessage;
+    var NoticeMessage = class {
+      constructor(length, message) {
+        this.length = length, this.message = message, this.name = "notice";
+      }
+    };
+    exports2.NoticeMessage = NoticeMessage;
+  }
+});
+
+// node_modules/pg-protocol/dist/buffer-writer.js
+var require_buffer_writer = __commonJS({
+  "node_modules/pg-protocol/dist/buffer-writer.js"(exports2) {
+    "use strict";
+    Object.defineProperty(exports2, "__esModule", { value: !0 });
+    exports2.Writer = void 0;
+    var Writer = class {
+      constructor(size = 256) {
+        this.size = size, this.offset = 5, this.headerPosition = 0, this.buffer = Buffer.allocUnsafe(size);
+      }
+      ensure(size) {
+        if (this.buffer.length - this.offset < size) {
+          let oldBuffer = this.buffer, newSize = oldBuffer.length + (oldBuffer.length >> 1) + size;
+          this.buffer = Buffer.allocUnsafe(newSize), oldBuffer.copy(this.buffer, 0, 0, this.offset);
+        }
+      }
+      addInt32(num) {
+        return this.ensure(4), this.buffer[this.offset++] = num >>> 24 & 255, this.buffer[this.offset++] = num >>> 16 & 255, this.buffer[this.offset++] = num >>> 8 & 255, this.buffer[this.offset++] = num >>> 0 & 255, this;
+      }
+      addInt16(num) {
+        return this.ensure(2), this.buffer[this.offset++] = num >>> 8 & 255, this.buffer[this.offset++] = num >>> 0 & 255, this;
+      }
+      addCString(string) {
+        if (!string)
+          this.ensure(1);
+        else {
+          let len = Buffer.byteLength(string);
+          this.ensure(len + 1), this.buffer.write(string, this.offset, "utf-8"), this.offset += len;
+        }
+        return this.buffer[this.offset++] = 0, this;
+      }
+      addString(string = "") {
+        let len = Buffer.byteLength(string);
+        return this.ensure(len), this.buffer.write(string, this.offset), this.offset += len, this;
+      }
+      // Write an Int32 byte-length prefix immediately followed by the string's UTF-8
+      // bytes. Postgres' Bind wire format prefixes every parameter with its length,
+      // and doing it in one method computes Buffer.byteLength ONCE — the previous
+      // `addInt32(Buffer.byteLength(s)).addString(s)` pairing scanned the string
+      // three times (byteLength for the prefix, byteLength again inside addString,
+      // then the encode), which is costly for large text parameters.
+      addInt32PrefixedString(string) {
+        let len = Buffer.byteLength(string);
+        this.ensure(4 + len);
+        let buffer = this.buffer, offset = this.offset;
+        return buffer[offset++] = len >>> 24 & 255, buffer[offset++] = len >>> 16 & 255, buffer[offset++] = len >>> 8 & 255, buffer[offset++] = len >>> 0 & 255, buffer.write(string, offset, "utf-8"), this.offset = offset + len, this;
+      }
+      add(otherBuffer) {
+        return this.ensure(otherBuffer.length), otherBuffer.copy(this.buffer, this.offset), this.offset += otherBuffer.length, this;
+      }
+      /**
+       * Appends an uninitialized block of {@link size} bytes to the buffer and returns its offset.
+       */
+      reserveUnsafe(size) {
+        let offset = this.offset;
+        return this.ensure(size), this.offset += size, offset;
+      }
+      join(code) {
+        if (code) {
+          this.buffer[this.headerPosition] = code;
+          let length = this.offset - (this.headerPosition + 1);
+          this.buffer.writeInt32BE(length, this.headerPosition + 1);
+        }
+        return this.buffer.slice(code ? 0 : 5, this.offset);
+      }
+      flush(code) {
+        let result = this.join(code);
+        return this.offset = 5, this.headerPosition = 0, this.buffer = Buffer.allocUnsafe(this.size), result;
+      }
+      clear() {
+        this.offset = 5, this.headerPosition = 0;
+      }
+    };
+    exports2.Writer = Writer;
+  }
+});
+
+// node_modules/pg-protocol/dist/serializer.js
+var require_serializer = __commonJS({
+  "node_modules/pg-protocol/dist/serializer.js"(exports2) {
+    "use strict";
+    Object.defineProperty(exports2, "__esModule", { value: !0 });
+    exports2.serialize = void 0;
+    var buffer_writer_1 = require_buffer_writer(), writer = new buffer_writer_1.Writer(), startup = (opts) => {
+      writer.addInt16(3).addInt16(0);
+      for (let key of Object.keys(opts))
+        writer.addCString(key).addCString(opts[key]);
+      writer.addCString("client_encoding").addCString("UTF8");
+      let bodyBuffer = writer.addCString("").flush(), length = bodyBuffer.length + 4;
+      return new buffer_writer_1.Writer().addInt32(length).add(bodyBuffer).flush();
+    }, requestSsl = () => {
+      let response = Buffer.allocUnsafe(8);
+      return response.writeInt32BE(8, 0), response.writeInt32BE(80877103, 4), response;
+    }, password = (password2) => writer.addCString(password2).flush(
+      112
+      /* code.startup */
+    ), sendSASLInitialResponseMessage = function(mechanism, initialResponse) {
+      return writer.addCString(mechanism).addInt32PrefixedString(initialResponse), writer.flush(
+        112
+        /* code.startup */
+      );
+    }, sendSCRAMClientFinalMessage = function(additionalData) {
+      return writer.addString(additionalData).flush(
+        112
+        /* code.startup */
+      );
+    }, query = (text) => writer.addCString(text).flush(
+      81
+      /* code.query */
+    ), emptyArray = [], parse = (query2) => {
+      let name = query2.name || "";
+      name.length > 63 && (console.error("Warning! Postgres only supports 63 characters for query names."), console.error("You supplied %s (%s)", name, name.length), console.error("This can cause conflicts and silent errors executing queries"));
+      let types2 = query2.types || emptyArray, len = types2.length, buffer = writer.addCString(name).addCString(query2.text).addInt16(len);
+      for (let i = 0; i < len; i++)
+        buffer.addInt32(types2[i]);
+      return writer.flush(
+        80
+        /* code.parse */
+      );
+    }, writeValues = function(values, valueMapper, formatsOffset) {
+      let len = values.length;
+      for (let i = 0; i < len; i++) {
+        let mappedVal = valueMapper ? valueMapper(values[i], i) : values[i], formatByte = 0;
+        mappedVal == null ? writer.addInt32(-1) : mappedVal instanceof Buffer ? (formatByte = 1, writer.addInt32(mappedVal.length), writer.add(mappedVal)) : writer.addInt32PrefixedString(mappedVal);
+        let buf = writer.buffer;
+        buf[formatsOffset++] = 0, buf[formatsOffset++] = formatByte;
+      }
+    }, bind = (config = {}) => {
+      let portal = config.portal || "", statement = config.statement || "", binary = config.binary || !1, values = config.values || emptyArray, len = values.length;
+      writer.addCString(portal).addCString(statement), writer.addInt16(len);
+      let formatsOffset = writer.reserveUnsafe(len * 2);
+      writer.addInt16(len);
+      try {
+        writeValues(values, config.valueMapper, formatsOffset);
+      } catch (err) {
+        throw writer.clear(), err;
+      }
+      return writer.addInt16(1), writer.addInt16(
+        binary ? 1 : 0
+        /* ParamType.STRING */
+      ), writer.flush(
+        66
+        /* code.bind */
+      );
+    }, emptyExecute = Buffer.from([69, 0, 0, 0, 9, 0, 0, 0, 0, 0]), execute = (config) => {
+      if (!config || !config.portal && !config.rows)
+        return emptyExecute;
+      let portal = config.portal || "", rows = config.rows || 0, portalLength = Buffer.byteLength(portal), len = 4 + portalLength + 1 + 4, buff = Buffer.allocUnsafe(1 + len);
+      return buff[0] = 69, buff.writeInt32BE(len, 1), buff.write(portal, 5, "utf-8"), buff[portalLength + 5] = 0, buff.writeUInt32BE(rows, buff.length - 4), buff;
+    }, cancel = (processID, secretKey) => {
+      let buffer = Buffer.allocUnsafe(16);
+      return buffer.writeInt32BE(16, 0), buffer.writeInt16BE(1234, 4), buffer.writeInt16BE(5678, 6), buffer.writeInt32BE(processID, 8), buffer.writeInt32BE(secretKey, 12), buffer;
+    }, cstringMessage = (code, string) => {
+      let len = 4 + Buffer.byteLength(string) + 1, buffer = Buffer.allocUnsafe(1 + len);
+      return buffer[0] = code, buffer.writeInt32BE(len, 1), buffer.write(string, 5, "utf-8"), buffer[len] = 0, buffer;
+    }, emptyDescribePortal = writer.addCString("P").flush(
+      68
+      /* code.describe */
+    ), emptyDescribeStatement = writer.addCString("S").flush(
+      68
+      /* code.describe */
+    ), describe = (msg) => msg.name ? cstringMessage(68, `${msg.type}${msg.name || ""}`) : msg.type === "P" ? emptyDescribePortal : emptyDescribeStatement, close = (msg) => {
+      let text = `${msg.type}${msg.name || ""}`;
+      return cstringMessage(67, text);
+    }, copyData = (chunk) => writer.add(chunk).flush(
+      100
+      /* code.copyFromChunk */
+    ), copyFail = (message) => cstringMessage(102, message), codeOnlyBuffer = (code) => Buffer.from([code, 0, 0, 0, 4]), flushBuffer = codeOnlyBuffer(
+      72
+      /* code.flush */
+    ), syncBuffer = codeOnlyBuffer(
+      83
+      /* code.sync */
+    ), endBuffer = codeOnlyBuffer(
+      88
+      /* code.end */
+    ), copyDoneBuffer = codeOnlyBuffer(
+      99
+      /* code.copyDone */
+    ), serialize = {
+      startup,
+      password,
+      requestSsl,
+      sendSASLInitialResponseMessage,
+      sendSCRAMClientFinalMessage,
+      query,
+      parse,
+      bind,
+      execute,
+      describe,
+      close,
+      flush: () => flushBuffer,
+      sync: () => syncBuffer,
+      end: () => endBuffer,
+      copyData,
+      copyDone: () => copyDoneBuffer,
+      copyFail,
+      cancel
+    };
+    exports2.serialize = serialize;
+  }
+});
+
+// node_modules/pg-protocol/dist/buffer-reader.js
+var require_buffer_reader = __commonJS({
+  "node_modules/pg-protocol/dist/buffer-reader.js"(exports2) {
+    "use strict";
+    Object.defineProperty(exports2, "__esModule", { value: !0 });
+    exports2.BufferReader = void 0;
+    var BufferReader = class {
+      constructor(offset = 0) {
+        this.offset = offset, this.buffer = Buffer.allocUnsafe(0), this.encoding = "utf-8";
+      }
+      setBuffer(offset, buffer) {
+        this.offset = offset, this.buffer = buffer;
+      }
+      int16() {
+        let result = this.buffer.readInt16BE(this.offset);
+        return this.offset += 2, result;
+      }
+      byte() {
+        let result = this.buffer[this.offset];
+        return this.offset++, result;
+      }
+      int32() {
+        let result = this.buffer.readInt32BE(this.offset);
+        return this.offset += 4, result;
+      }
+      uint32() {
+        let result = this.buffer.readUInt32BE(this.offset);
+        return this.offset += 4, result;
+      }
+      string(length) {
+        let result = this.buffer.toString(this.encoding, this.offset, this.offset + length);
+        return this.offset += length, result;
+      }
+      cstring() {
+        let start = this.offset, end = start;
+        for (; this.buffer[end++]; )
+          ;
+        return this.offset = end, this.buffer.toString(this.encoding, start, end - 1);
+      }
+      bytes(length) {
+        let result = this.buffer.slice(this.offset, this.offset + length);
+        return this.offset += length, result;
+      }
+    };
+    exports2.BufferReader = BufferReader;
+  }
+});
+
+// node_modules/pg-protocol/dist/parser.js
+var require_parser2 = __commonJS({
+  "node_modules/pg-protocol/dist/parser.js"(exports2) {
+    "use strict";
+    Object.defineProperty(exports2, "__esModule", { value: !0 });
+    exports2.Parser = void 0;
+    var messages_1 = require_messages(), buffer_reader_1 = require_buffer_reader(), CODE_LENGTH = 1, LEN_LENGTH = 4, HEADER_LENGTH = CODE_LENGTH + LEN_LENGTH, LATEINIT_LENGTH = -1, emptyBuffer = Buffer.allocUnsafe(0), Parser = class {
+      constructor(opts) {
+        if (this.buffer = emptyBuffer, this.bufferLength = 0, this.bufferOffset = 0, this.reader = new buffer_reader_1.BufferReader(), opts?.mode === "binary")
+          throw new Error("Binary mode not supported yet");
+        this.mode = opts?.mode || "text";
+      }
+      parse(buffer, callback) {
+        this.mergeBuffer(buffer);
+        let bufferFullLength = this.bufferOffset + this.bufferLength, offset = this.bufferOffset;
+        for (; offset + HEADER_LENGTH <= bufferFullLength; ) {
+          let code = this.buffer[offset], length = this.buffer.readUInt32BE(offset + CODE_LENGTH), fullMessageLength = CODE_LENGTH + length;
+          if (fullMessageLength + offset <= bufferFullLength) {
+            let message = this.handlePacket(offset + HEADER_LENGTH, code, length, this.buffer);
+            callback(message), offset += fullMessageLength;
+          } else
+            break;
+        }
+        offset === bufferFullLength ? (this.buffer = emptyBuffer, this.bufferLength = 0, this.bufferOffset = 0) : (this.bufferLength = bufferFullLength - offset, this.bufferOffset = offset);
+      }
+      mergeBuffer(buffer) {
+        if (this.bufferLength > 0) {
+          let newLength = this.bufferLength + buffer.byteLength;
+          if (newLength + this.bufferOffset > this.buffer.byteLength) {
+            let newBuffer;
+            if (newLength <= this.buffer.byteLength && this.bufferOffset >= this.bufferLength)
+              newBuffer = this.buffer;
+            else {
+              let newBufferLength = this.buffer.byteLength * 2;
+              for (; newLength >= newBufferLength; )
+                newBufferLength *= 2;
+              newBuffer = Buffer.allocUnsafe(newBufferLength);
+            }
+            this.buffer.copy(newBuffer, 0, this.bufferOffset, this.bufferOffset + this.bufferLength), this.buffer = newBuffer, this.bufferOffset = 0;
+          }
+          buffer.copy(this.buffer, this.bufferOffset + this.bufferLength), this.bufferLength = newLength;
+        } else
+          this.buffer = buffer, this.bufferOffset = 0, this.bufferLength = buffer.byteLength;
+      }
+      handlePacket(offset, code, length, bytes) {
+        let { reader } = this;
+        reader.setBuffer(offset, bytes);
+        let message;
+        switch (code) {
+          case 50:
+            message = messages_1.bindComplete;
+            break;
+          case 49:
+            message = messages_1.parseComplete;
+            break;
+          case 51:
+            message = messages_1.closeComplete;
+            break;
+          case 110:
+            message = messages_1.noData;
+            break;
+          case 115:
+            message = messages_1.portalSuspended;
+            break;
+          case 99:
+            message = messages_1.copyDone;
+            break;
+          case 87:
+            message = messages_1.replicationStart;
+            break;
+          case 73:
+            message = messages_1.emptyQuery;
+            break;
+          case 68:
+            message = parseDataRowMessage(reader);
+            break;
+          case 67:
+            message = parseCommandCompleteMessage(reader);
+            break;
+          case 90:
+            message = parseReadyForQueryMessage(reader);
+            break;
+          case 65:
+            message = parseNotificationMessage(reader);
+            break;
+          case 82:
+            message = parseAuthenticationResponse(reader, length);
+            break;
+          case 83:
+            message = parseParameterStatusMessage(reader);
+            break;
+          case 75:
+            message = parseBackendKeyData(reader);
+            break;
+          case 69:
+            message = parseErrorMessage(reader, "error");
+            break;
+          case 78:
+            message = parseErrorMessage(reader, "notice");
+            break;
+          case 84:
+            message = parseRowDescriptionMessage(reader);
+            break;
+          case 116:
+            message = parseParameterDescriptionMessage(reader);
+            break;
+          case 71:
+            message = parseCopyInMessage(reader);
+            break;
+          case 72:
+            message = parseCopyOutMessage(reader);
+            break;
+          case 100:
+            message = parseCopyData(reader, length);
+            break;
+          default:
+            return new messages_1.DatabaseError("received invalid response: " + code.toString(16), length, "error");
+        }
+        return reader.setBuffer(0, emptyBuffer), message.length = length, message;
+      }
+    };
+    exports2.Parser = Parser;
+    var parseReadyForQueryMessage = (reader) => {
+      let status = reader.string(1);
+      return new messages_1.ReadyForQueryMessage(LATEINIT_LENGTH, status);
+    }, parseCommandCompleteMessage = (reader) => {
+      let text = reader.cstring();
+      return new messages_1.CommandCompleteMessage(LATEINIT_LENGTH, text);
+    }, parseCopyData = (reader, length) => {
+      let chunk = reader.bytes(length - 4);
+      return new messages_1.CopyDataMessage(LATEINIT_LENGTH, chunk);
+    }, parseCopyInMessage = (reader) => parseCopyMessage(reader, "copyInResponse"), parseCopyOutMessage = (reader) => parseCopyMessage(reader, "copyOutResponse"), parseCopyMessage = (reader, messageName) => {
+      let isBinary = reader.byte() !== 0, columnCount = reader.int16(), message = new messages_1.CopyResponse(LATEINIT_LENGTH, messageName, isBinary, columnCount);
+      for (let i = 0; i < columnCount; i++)
+        message.columnTypes[i] = reader.int16();
+      return message;
+    }, parseNotificationMessage = (reader) => {
+      let processId = reader.int32(), channel = reader.cstring(), payload = reader.cstring();
+      return new messages_1.NotificationResponseMessage(LATEINIT_LENGTH, processId, channel, payload);
+    }, parseRowDescriptionMessage = (reader) => {
+      let fieldCount = reader.int16(), message = new messages_1.RowDescriptionMessage(LATEINIT_LENGTH, fieldCount);
+      for (let i = 0; i < fieldCount; i++)
+        message.fields[i] = parseField(reader);
+      return message;
+    }, parseField = (reader) => {
+      let name = reader.cstring(), tableID = reader.uint32(), columnID = reader.int16(), dataTypeID = reader.uint32(), dataTypeSize = reader.int16(), dataTypeModifier = reader.int32(), mode = reader.int16() === 0 ? "text" : "binary";
+      return new messages_1.Field(name, tableID, columnID, dataTypeID, dataTypeSize, dataTypeModifier, mode);
+    }, parseParameterDescriptionMessage = (reader) => {
+      let parameterCount = reader.int16(), message = new messages_1.ParameterDescriptionMessage(LATEINIT_LENGTH, parameterCount);
+      for (let i = 0; i < parameterCount; i++)
+        message.dataTypeIDs[i] = reader.uint32();
+      return message;
+    }, parseDataRowMessage = (reader) => {
+      let fieldCount = reader.int16(), fields = new Array(fieldCount);
+      for (let i = 0; i < fieldCount; i++) {
+        let len = reader.int32();
+        fields[i] = len === -1 ? null : reader.string(len);
+      }
+      return new messages_1.DataRowMessage(LATEINIT_LENGTH, fields);
+    }, parseParameterStatusMessage = (reader) => {
+      let name = reader.cstring(), value = reader.cstring();
+      return new messages_1.ParameterStatusMessage(LATEINIT_LENGTH, name, value);
+    }, parseBackendKeyData = (reader) => {
+      let processID = reader.int32(), secretKey = reader.int32();
+      return new messages_1.BackendKeyDataMessage(LATEINIT_LENGTH, processID, secretKey);
+    }, parseAuthenticationResponse = (reader, length) => {
+      let code = reader.int32(), message = {
+        name: "authenticationOk",
+        length
+      };
+      switch (code) {
+        case 0:
+          break;
+        case 3:
+          message.length === 8 && (message.name = "authenticationCleartextPassword");
+          break;
+        case 5:
+          if (message.length === 12) {
+            message.name = "authenticationMD5Password";
+            let salt = reader.bytes(4);
+            return new messages_1.AuthenticationMD5Password(LATEINIT_LENGTH, salt);
+          }
+          break;
+        case 10:
+          {
+            message.name = "authenticationSASL", message.mechanisms = [];
+            let mechanism;
+            do
+              mechanism = reader.cstring(), mechanism && message.mechanisms.push(mechanism);
+            while (mechanism);
+          }
+          break;
+        case 11:
+          message.name = "authenticationSASLContinue", message.data = reader.string(length - 8);
+          break;
+        case 12:
+          message.name = "authenticationSASLFinal", message.data = reader.string(length - 8);
+          break;
+        default:
+          throw new Error("Unknown authenticationOk message type " + code);
+      }
+      return message;
+    }, parseErrorMessage = (reader, name) => {
+      let fields = {}, fieldType = reader.string(1);
+      for (; fieldType !== "\0"; )
+        fields[fieldType] = reader.cstring(), fieldType = reader.string(1);
+      let messageValue = fields.M, message = name === "notice" ? new messages_1.NoticeMessage(LATEINIT_LENGTH, messageValue) : new messages_1.DatabaseError(messageValue, LATEINIT_LENGTH, name);
+      return message.severity = fields.S, message.code = fields.C, message.detail = fields.D, message.hint = fields.H, message.position = fields.P, message.internalPosition = fields.p, message.internalQuery = fields.q, message.where = fields.W, message.schema = fields.s, message.table = fields.t, message.column = fields.c, message.dataType = fields.d, message.constraint = fields.n, message.file = fields.F, message.line = fields.L, message.routine = fields.R, message;
+    };
+  }
+});
+
+// node_modules/pg-protocol/dist/index.js
+var require_dist = __commonJS({
+  "node_modules/pg-protocol/dist/index.js"(exports2) {
+    "use strict";
+    Object.defineProperty(exports2, "__esModule", { value: !0 });
+    exports2.DatabaseError = exports2.serialize = void 0;
+    exports2.parse = parse;
+    var messages_1 = require_messages();
+    Object.defineProperty(exports2, "DatabaseError", { enumerable: !0, get: function() {
+      return messages_1.DatabaseError;
+    } });
+    var serializer_1 = require_serializer();
+    Object.defineProperty(exports2, "serialize", { enumerable: !0, get: function() {
+      return serializer_1.serialize;
+    } });
+    var parser_1 = require_parser2();
+    function parse(stream, callback) {
+      let parser = new parser_1.Parser();
+      return stream.on("data", (buffer) => parser.parse(buffer, callback)), new Promise((resolve) => stream.on("end", () => resolve()));
+    }
+  }
+});
+
+// node_modules/pg-cloudflare/dist/empty.js
+var require_empty = __commonJS({
+  "node_modules/pg-cloudflare/dist/empty.js"(exports2) {
+    "use strict";
+    Object.defineProperty(exports2, "__esModule", { value: !0 });
+    exports2.default = {};
+  }
+});
+
+// node_modules/pg/lib/stream.js
+var require_stream2 = __commonJS({
+  "node_modules/pg/lib/stream.js"(exports2, module2) {
+    var { getStream, getSecureStream } = getStreamFuncs();
+    module2.exports = {
+      /**
+       * Get a socket stream compatible with the current runtime environment.
+       * @returns {Duplex}
+       */
+      getStream,
+      /**
+       * Get a TLS secured socket, compatible with the current environment,
+       * using the socket and other settings given in `options`.
+       * @returns {Duplex}
+       */
+      getSecureStream
+    };
+    function getNodejsStreamFuncs() {
+      function getStream2(ssl) {
+        let net = require("net");
+        return new net.Socket();
+      }
+      function getSecureStream2(options) {
+        return require("tls").connect(options);
+      }
+      return {
+        getStream: getStream2,
+        getSecureStream: getSecureStream2
+      };
+    }
+    function getCloudflareStreamFuncs() {
+      function getStream2(ssl) {
+        let { CloudflareSocket } = require_empty();
+        return new CloudflareSocket(ssl);
+      }
+      function getSecureStream2(options) {
+        return options.socket.startTls(options), options.socket;
+      }
+      return {
+        getStream: getStream2,
+        getSecureStream: getSecureStream2
+      };
+    }
+    function isCloudflareRuntime() {
+      if (typeof navigator == "object" && navigator !== null && typeof navigator.userAgent == "string")
+        return navigator.userAgent === "Cloudflare-Workers";
+      if (typeof Response == "function") {
+        let resp = new Response(null, { cf: { thing: !0 } });
+        if (typeof resp.cf == "object" && resp.cf !== null && resp.cf.thing)
+          return !0;
+      }
+      return !1;
+    }
+    function getStreamFuncs() {
+      return isCloudflareRuntime() ? getCloudflareStreamFuncs() : getNodejsStreamFuncs();
+    }
+  }
+});
+
+// node_modules/pg/lib/connection.js
+var require_connection = __commonJS({
+  "node_modules/pg/lib/connection.js"(exports2, module2) {
+    "use strict";
+    var EventEmitter = require("events").EventEmitter, { parse, serialize } = require_dist(), stream = require_stream2(), { getStream } = stream, flushBuffer = serialize.flush(), syncBuffer = serialize.sync(), endBuffer = serialize.end(), Connection2 = class extends EventEmitter {
+      constructor(config) {
+        super(), config = config || {}, this.stream = config.stream || getStream(config.ssl), typeof this.stream == "function" && (this.stream = this.stream(config)), this._keepAlive = config.keepAlive, this._keepAliveInitialDelayMillis = config.keepAliveInitialDelayMillis, this.parsedStatements = {}, this.submittedNamedStatements = {}, this.ssl = config.ssl || !1, this.sslNegotiation = config.sslNegotiation || "postgres", this._ending = !1, this._emitMessage = !1;
+        let self = this;
+        this.on("newListener", function(eventName) {
+          eventName === "message" && (self._emitMessage = !0);
+        });
+      }
+      connect(port, host) {
+        let self = this;
+        this._connecting = !0, this.stream.setNoDelay(!0), this.stream.connect(port, host), this.stream.once("connect", function() {
+          self._keepAlive && self.stream.setKeepAlive(!0, self._keepAliveInitialDelayMillis), self.emit("connect");
+        });
+        let reportStreamError = function(error) {
+          self._ending && (error.code === "ECONNRESET" || error.code === "EPIPE") || self.emit("error", error);
+        };
+        if (this.stream.on("error", reportStreamError), this.stream.on("close", function() {
+          self.emit("end");
+        }), !this.ssl)
+          return this.attachListeners(this.stream);
+        if (this.sslNegotiation === "direct")
+          return this.stream.once("connect", function() {
+            self.upgradeToSSL(host, reportStreamError);
+          });
+        this.stream.once("data", function(buffer) {
+          switch (buffer.toString("utf8")) {
+            case "S":
+              break;
+            case "N":
+              return self.stream.end(), self.emit("error", new Error("The server does not support SSL connections"));
+            default:
+              return self.stream.end(), self.emit("error", new Error("There was an error establishing an SSL connection"));
+          }
+          self.upgradeToSSL(host, reportStreamError);
+        });
+      }
+      upgradeToSSL(host, reportStreamError) {
+        let self = this, options = {
+          socket: self.stream,
+          // tls.connect checks the server identity against `servername`, falling
+          // back to `host` and then to 'localhost'. `servername` must stay unset
+          // for IP addresses (see below), so `host` is needed to keep certificate
+          // validation working when connecting to an IP address.
+          host
+        };
+        self.ssl !== !0 && (Object.assign(options, self.ssl), "key" in self.ssl && (options.key = self.ssl.key)), self.sslNegotiation === "direct" && (options.ALPNProtocols = ["postgresql"]);
+        let net = require("net");
+        net.isIP && net.isIP(host) === 0 && (options.servername = host);
+        try {
+          self.stream = stream.getSecureStream(options);
+        } catch (err) {
+          return self.emit("error", err);
+        }
+        self.attachListeners(self.stream), self.stream.on("error", reportStreamError), self.emit("sslconnect");
+      }
+      attachListeners(stream2) {
+        parse(stream2, (msg) => {
+          let eventName = msg.name === "error" ? "errorMessage" : msg.name;
+          this._emitMessage && this.emit("message", msg), this.emit(eventName, msg);
+        });
+      }
+      requestSsl() {
+        this.stream.write(serialize.requestSsl());
+      }
+      startup(config) {
+        this.stream.write(serialize.startup(config));
+      }
+      cancel(processID, secretKey) {
+        this._send(serialize.cancel(processID, secretKey));
+      }
+      password(password) {
+        this._send(serialize.password(password));
+      }
+      sendSASLInitialResponseMessage(mechanism, initialResponse) {
+        this._send(serialize.sendSASLInitialResponseMessage(mechanism, initialResponse));
+      }
+      sendSCRAMClientFinalMessage(additionalData) {
+        this._send(serialize.sendSCRAMClientFinalMessage(additionalData));
+      }
+      _send(buffer) {
+        return this.stream.writable ? this.stream.write(buffer) : !1;
+      }
+      query(text) {
+        this._send(serialize.query(text));
+      }
+      // send parse message
+      parse(query) {
+        this._send(serialize.parse(query));
+      }
+      // send bind message
+      bind(config) {
+        this._send(serialize.bind(config));
+      }
+      // send execute message
+      execute(config) {
+        this._send(serialize.execute(config));
+      }
+      flush() {
+        this.stream.writable && this.stream.write(flushBuffer);
+      }
+      sync() {
+        this._send(syncBuffer);
+      }
+      ref() {
+        this.stream.ref();
+      }
+      unref() {
+        this.stream.unref();
+      }
+      end() {
+        if (this._ending = !0, !this._connecting || !this.stream.writable) {
+          this.stream.end();
+          return;
+        }
+        return this.stream.write(endBuffer, () => {
+          this.stream.end();
+        });
+      }
+      close(msg) {
+        this._send(serialize.close(msg));
+      }
+      describe(msg) {
+        this._send(serialize.describe(msg));
+      }
+      sendCopyFromChunk(chunk) {
+        this._send(serialize.copyData(chunk));
+      }
+      endCopyFrom() {
+        this._send(serialize.copyDone());
+      }
+      sendCopyFail(msg) {
+        this._send(serialize.copyFail(msg));
+      }
+    };
+    module2.exports = Connection2;
+  }
+});
+
+// node_modules/split2/index.js
+var require_split2 = __commonJS({
+  "node_modules/split2/index.js"(exports2, module2) {
+    "use strict";
+    var { Transform } = require("stream"), { StringDecoder } = require("string_decoder"), kLast = /* @__PURE__ */ Symbol("last"), kDecoder = /* @__PURE__ */ Symbol("decoder");
+    function transform(chunk, enc, cb) {
+      let list;
+      if (this.overflow) {
+        if (list = this[kDecoder].write(chunk).split(this.matcher), list.length === 1) return cb();
+        list.shift(), this.overflow = !1;
+      } else
+        this[kLast] += this[kDecoder].write(chunk), list = this[kLast].split(this.matcher);
+      this[kLast] = list.pop();
+      for (let i = 0; i < list.length; i++)
+        try {
+          push(this, this.mapper(list[i]));
+        } catch (error) {
+          return cb(error);
+        }
+      if (this.overflow = this[kLast].length > this.maxLength, this.overflow && !this.skipOverflow) {
+        cb(new Error("maximum buffer reached"));
+        return;
+      }
+      cb();
+    }
+    function flush(cb) {
+      if (this[kLast] += this[kDecoder].end(), this[kLast])
+        try {
+          push(this, this.mapper(this[kLast]));
+        } catch (error) {
+          return cb(error);
+        }
+      cb();
+    }
+    function push(self, val) {
+      val !== void 0 && self.push(val);
+    }
+    function noop(incoming) {
+      return incoming;
+    }
+    function split(matcher, mapper, options) {
+      switch (matcher = matcher || /\r?\n/, mapper = mapper || noop, options = options || {}, arguments.length) {
+        case 1:
+          typeof matcher == "function" ? (mapper = matcher, matcher = /\r?\n/) : typeof matcher == "object" && !(matcher instanceof RegExp) && !matcher[Symbol.split] && (options = matcher, matcher = /\r?\n/);
+          break;
+        case 2:
+          typeof matcher == "function" ? (options = mapper, mapper = matcher, matcher = /\r?\n/) : typeof mapper == "object" && (options = mapper, mapper = noop);
+      }
+      options = Object.assign({}, options), options.autoDestroy = !0, options.transform = transform, options.flush = flush, options.readableObjectMode = !0;
+      let stream = new Transform(options);
+      return stream[kLast] = "", stream[kDecoder] = new StringDecoder("utf8"), stream.matcher = matcher, stream.mapper = mapper, stream.maxLength = options.maxLength, stream.skipOverflow = options.skipOverflow || !1, stream.overflow = !1, stream._destroy = function(err, cb) {
+        this._writableState.errorEmitted = !1, cb(err);
+      }, stream;
+    }
+    module2.exports = split;
+  }
+});
+
+// node_modules/pgpass/lib/helper.js
+var require_helper = __commonJS({
+  "node_modules/pgpass/lib/helper.js"(exports2, module2) {
+    "use strict";
+    var path3 = require("path"), Stream = require("stream").Stream, split = require_split2(), util = require("util"), defaultPort = 5432, isWin = process.platform === "win32", warnStream = process.stderr, S_IRWXG = 56, S_IRWXO = 7, S_IFMT = 61440, S_IFREG = 32768;
+    function isRegFile(mode) {
+      return (mode & S_IFMT) == S_IFREG;
+    }
+    var fieldNames = ["host", "port", "database", "user", "password"], nrOfFields = fieldNames.length, passKey = fieldNames[nrOfFields - 1];
+    function warn() {
+      var isWritable = warnStream instanceof Stream && warnStream.writable === !0;
+      if (isWritable) {
+        var args = Array.prototype.slice.call(arguments).concat(`
+`);
+        warnStream.write(util.format.apply(util, args));
+      }
+    }
+    Object.defineProperty(module2.exports, "isWin", {
+      get: function() {
+        return isWin;
+      },
+      set: function(val) {
+        isWin = val;
+      }
+    });
+    module2.exports.warnTo = function(stream) {
+      var old = warnStream;
+      return warnStream = stream, old;
+    };
+    module2.exports.getFileName = function(rawEnv) {
+      var env = rawEnv || process.env, file = env.PGPASSFILE || (isWin ? path3.join(env.APPDATA || "./", "postgresql", "pgpass.conf") : path3.join(env.HOME || "./", ".pgpass"));
+      return file;
+    };
+    module2.exports.usePgPass = function(stats, fname) {
+      return Object.prototype.hasOwnProperty.call(process.env, "PGPASSWORD") ? !1 : isWin ? !0 : (fname = fname || "<unkn>", isRegFile(stats.mode) ? stats.mode & (S_IRWXG | S_IRWXO) ? (warn('WARNING: password file "%s" has group or world access; permissions should be u=rw (0600) or less', fname), !1) : !0 : (warn('WARNING: password file "%s" is not a plain file', fname), !1));
+    };
+    var matcher = module2.exports.match = function(connInfo, entry) {
+      return fieldNames.slice(0, -1).reduce(function(prev, field, idx2) {
+        return idx2 == 1 && Number(connInfo[field] || defaultPort) === Number(entry[field]) ? prev && !0 : prev && (entry[field] === "*" || entry[field] === connInfo[field]);
+      }, !0);
+    };
+    module2.exports.getPassword = function(connInfo, stream, cb) {
+      var pass, lineStream = stream.pipe(split());
+      function onLine(line) {
+        var entry = parseLine(line);
+        entry && isValidEntry(entry) && matcher(connInfo, entry) && (pass = entry[passKey], lineStream.end());
+      }
+      var onEnd = function() {
+        stream.destroy(), cb(pass);
+      }, onErr = function(err) {
+        stream.destroy(), warn("WARNING: error on reading file: %s", err), cb(void 0);
+      };
+      stream.on("error", onErr), lineStream.on("data", onLine).on("end", onEnd).on("error", onErr);
+    };
+    var parseLine = module2.exports.parseLine = function(line) {
+      if (line.length < 11 || line.match(/^\s+#/))
+        return null;
+      for (var curChar = "", prevChar = "", fieldIdx = 0, startIdx = 0, endIdx = 0, obj = {}, isLastField = !1, addToObj = function(idx2, i0, i1) {
+        var field = line.substring(i0, i1);
+        Object.hasOwnProperty.call(process.env, "PGPASS_NO_DEESCAPE") || (field = field.replace(/\\([:\\])/g, "$1")), obj[fieldNames[idx2]] = field;
+      }, i = 0; i < line.length - 1; i += 1) {
+        if (curChar = line.charAt(i + 1), prevChar = line.charAt(i), isLastField = fieldIdx == nrOfFields - 1, isLastField) {
+          addToObj(fieldIdx, startIdx);
+          break;
+        }
+        i >= 0 && curChar == ":" && prevChar !== "\\" && (addToObj(fieldIdx, startIdx, i + 1), startIdx = i + 2, fieldIdx += 1);
+      }
+      return obj = Object.keys(obj).length === nrOfFields ? obj : null, obj;
+    }, isValidEntry = module2.exports.isValidEntry = function(entry) {
+      for (var rules = {
+        // host
+        0: function(x) {
+          return x.length > 0;
+        },
+        // port
+        1: function(x) {
+          return x === "*" ? !0 : (x = Number(x), isFinite(x) && x > 0 && x < 9007199254740992 && Math.floor(x) === x);
+        },
+        // database
+        2: function(x) {
+          return x.length > 0;
+        },
+        // username
+        3: function(x) {
+          return x.length > 0;
+        },
+        // password
+        4: function(x) {
+          return x.length > 0;
+        }
+      }, idx2 = 0; idx2 < fieldNames.length; idx2 += 1) {
+        var rule = rules[idx2], value = entry[fieldNames[idx2]] || "", res = rule(value);
+        if (!res)
+          return !1;
+      }
+      return !0;
+    };
+  }
+});
+
+// node_modules/pgpass/lib/index.js
+var require_lib = __commonJS({
+  "node_modules/pgpass/lib/index.js"(exports2, module2) {
+    "use strict";
+    var path3 = require("path"), fs3 = require("fs"), helper = require_helper();
+    module2.exports = function(connInfo, cb) {
+      var file = helper.getFileName();
+      fs3.stat(file, function(err, stat) {
+        if (err || !helper.usePgPass(stat, file))
+          return cb(void 0);
+        var st = fs3.createReadStream(file);
+        helper.getPassword(connInfo, st, cb);
+      });
+    };
+    module2.exports.warnTo = helper.warnTo;
+  }
+});
+
+// node_modules/pg/lib/client.js
+var require_client = __commonJS({
+  "node_modules/pg/lib/client.js"(exports2, module2) {
+    var EventEmitter = require("events").EventEmitter, utils = require_utils3(), nodeUtils = require("util"), sasl = require_sasl(), TypeOverrides2 = require_type_overrides(), ConnectionParameters = require_connection_parameters(), Query2 = require_query(), defaults2 = require_defaults2(), Connection2 = require_connection(), crypto5 = require_utils4(), activeQueryDeprecationNotice = nodeUtils.deprecate(
+      () => {
+      },
+      "Client.activeQuery is deprecated and will be removed in pg@9.0"
+    ), queryQueueDeprecationNotice = nodeUtils.deprecate(
+      () => {
+      },
+      "Client.queryQueue is deprecated and will be removed in pg@9.0."
+    ), pgPassDeprecationNotice = nodeUtils.deprecate(
+      () => {
+      },
+      "pgpass support is deprecated and will be removed in pg@9.0. You can provide an async function as the password property to the Client/Pool constructor that returns a password instead. Within this function you can call the pgpass module in your own code."
+    ), byoPromiseDeprecationNotice = nodeUtils.deprecate(
+      () => {
+      },
+      "Passing a custom Promise implementation to the Client/Pool constructor is deprecated and will be removed in pg@9.0."
+    ), queryQueueLengthDeprecationNotice = nodeUtils.deprecate(
+      () => {
+      },
+      "Calling client.query() when the client is already executing a query is deprecated and will be removed in pg@9.0. Use async/await or an external async flow control mechanism instead."
+    );
+    function coerceNumberOrDefault(value, defaultValue) {
+      if (typeof value == "number")
+        return Number.isFinite(value) ? value : defaultValue;
+      if (typeof value == "string" && value.trim() !== "") {
+        let n2 = Number(value);
+        return Number.isFinite(n2) ? n2 : defaultValue;
+      }
+      return defaultValue;
+    }
+    var Client2 = class extends EventEmitter {
+      constructor(config) {
+        super(), this.connectionParameters = new ConnectionParameters(config), this.user = this.connectionParameters.user, this.database = this.connectionParameters.database, this.port = this.connectionParameters.port, this.host = this.connectionParameters.host, Object.defineProperty(this, "password", {
+          configurable: !0,
+          enumerable: !1,
+          writable: !0,
+          value: this.connectionParameters.password
+        }), this.replication = this.connectionParameters.replication;
+        let c = config || {};
+        c.Promise && byoPromiseDeprecationNotice(), this._Promise = c.Promise || global.Promise, this._types = new TypeOverrides2(c.types), this._ending = !1, this._ended = !1, this._connecting = !1, this._connected = !1, this._connectionError = !1, this._queryable = !0, this._activeQuery = null, this._txStatus = null, this.enableChannelBinding = !!c.enableChannelBinding, this.scramMaxIterations = coerceNumberOrDefault(c.scramMaxIterations, sasl.DEFAULT_MAX_SCRAM_ITERATIONS), this.connection = c.connection || new Connection2({
+          stream: c.stream,
+          ssl: this.connectionParameters.ssl,
+          sslNegotiation: this.connectionParameters.sslnegotiation,
+          keepAlive: c.keepAlive || !1,
+          keepAliveInitialDelayMillis: c.keepAliveInitialDelayMillis || 0,
+          encoding: this.connectionParameters.client_encoding || "utf8"
+        }), this._queryQueue = [], this._sentQueryQueue = [], this.pipeline = !!c.pipeline, this.binary = c.binary || defaults2.binary, this.processID = null, this.secretKey = null, this.ssl = this.connectionParameters.ssl || !1, this.sslNegotiation = this.connectionParameters.sslnegotiation || "postgres", this.ssl && this.ssl.key && Object.defineProperty(this.ssl, "key", {
+          enumerable: !1
+        }), this._connectionTimeoutMillis = c.connectionTimeoutMillis || 0;
+      }
+      get activeQuery() {
+        return activeQueryDeprecationNotice(), this._activeQuery;
+      }
+      set activeQuery(val) {
+        activeQueryDeprecationNotice(), this._activeQuery = val;
+      }
+      _getActiveQuery() {
+        return this._activeQuery;
+      }
+      _errorAllQueries(err) {
+        let enqueueError = (query) => {
+          process.nextTick(() => {
+            query.handleError(err, this.connection);
+          });
+        }, activeQuery = this._getActiveQuery();
+        activeQuery && (enqueueError(activeQuery), this._activeQuery = null), this._sentQueryQueue.forEach(enqueueError), this._sentQueryQueue.length = 0, this._queryQueue.forEach(enqueueError), this._queryQueue.length = 0;
+      }
+      _connect(callback) {
+        let self = this, con = this.connection;
+        if (this._connectionCallback = callback, this._connecting || this._connected) {
+          let err = new Error("Client has already been connected. You cannot reuse a client.");
+          process.nextTick(() => {
+            callback(err);
+          });
+          return;
+        }
+        this._connecting = !0, this._connectionTimeoutMillis > 0 && (this.connectionTimeoutHandle = setTimeout(() => {
+          con._ending = !0, con.stream.destroy(new Error("timeout expired"));
+        }, this._connectionTimeoutMillis), this.connectionTimeoutHandle.unref && this.connectionTimeoutHandle.unref()), this.host && this.host.indexOf("/") === 0 ? con.connect(this.host + "/.s.PGSQL." + this.port) : con.connect(this.port, this.host), con.on("connect", function() {
+          self.ssl ? self.sslNegotiation !== "direct" && con.requestSsl() : con.startup(self.getStartupConf());
+        }), con.on("sslconnect", function() {
+          con.startup(self.getStartupConf());
+        }), this._attachListeners(con), con.once("end", () => {
+          let error = this._ending ? new Error("Connection terminated") : new Error("Connection terminated unexpectedly");
+          clearTimeout(this.connectionTimeoutHandle), this._errorAllQueries(error), this._ended = !0, this._ending || (this._connecting && !this._connectionError ? this._connectionCallback ? this._connectionCallback(error) : this._handleErrorEvent(error) : this._connectionError || this._handleErrorEvent(error)), process.nextTick(() => {
+            this.emit("end");
+          });
+        });
+      }
+      connect(callback) {
+        if (callback) {
+          this._connect(callback);
+          return;
+        }
+        return new this._Promise((resolve, reject) => {
+          this._connect((error) => {
+            error ? reject(error) : resolve(this);
+          });
+        });
+      }
+      _attachListeners(con) {
+        con.on("authenticationCleartextPassword", this._handleAuthCleartextPassword.bind(this)), con.on("authenticationMD5Password", this._handleAuthMD5Password.bind(this)), con.on("authenticationSASL", this._handleAuthSASL.bind(this)), con.on("authenticationSASLContinue", this._handleAuthSASLContinue.bind(this)), con.on("authenticationSASLFinal", this._handleAuthSASLFinal.bind(this)), con.on("backendKeyData", this._handleBackendKeyData.bind(this)), con.on("error", this._handleErrorEvent.bind(this)), con.on("errorMessage", this._handleErrorMessage.bind(this)), con.on("readyForQuery", this._handleReadyForQuery.bind(this)), con.on("notice", this._handleNotice.bind(this)), con.on("rowDescription", this._handleRowDescription.bind(this)), con.on("dataRow", this._handleDataRow.bind(this)), con.on("portalSuspended", this._handlePortalSuspended.bind(this)), con.on("emptyQuery", this._handleEmptyQuery.bind(this)), con.on("commandComplete", this._handleCommandComplete.bind(this)), con.on("parseComplete", this._handleParseComplete.bind(this)), con.on("copyInResponse", this._handleCopyInResponse.bind(this)), con.on("copyData", this._handleCopyData.bind(this)), con.on("notification", this._handleNotification.bind(this));
+      }
+      _getPassword(cb) {
+        let con = this.connection;
+        if (typeof this.password == "function")
+          this._Promise.resolve().then(() => this.password(this.connectionParameters)).then((pass) => {
+            if (pass !== void 0) {
+              if (typeof pass != "string") {
+                con.emit("error", new TypeError("Password must be a string"));
+                return;
+              }
+              this.connectionParameters.password = this.password = pass;
+            } else
+              this.connectionParameters.password = this.password = null;
+            cb();
+          }).catch((err) => {
+            con.emit("error", err);
+          });
+        else if (this.password !== null)
+          cb();
+        else
+          try {
+            require_lib()(this.connectionParameters, (pass) => {
+              pass !== void 0 && (pgPassDeprecationNotice(), this.connectionParameters.password = this.password = pass), cb();
+            });
+          } catch (e2) {
+            this.emit("error", e2);
+          }
+      }
+      _handleAuthCleartextPassword(msg) {
+        this._getPassword(() => {
+          this.connection.password(this.password);
+        });
+      }
+      _handleAuthMD5Password(msg) {
+        this._getPassword(async () => {
+          try {
+            let hashedPassword = await crypto5.postgresMd5PasswordHash(this.user, this.password, msg.salt);
+            this.connection.password(hashedPassword);
+          } catch (e2) {
+            this.emit("error", e2);
+          }
+        });
+      }
+      _handleAuthSASL(msg) {
+        this._getPassword(() => {
+          try {
+            this.saslSession = sasl.startSession(
+              msg.mechanisms,
+              this.enableChannelBinding && this.connection.stream,
+              this.scramMaxIterations
+            ), this.connection.sendSASLInitialResponseMessage(this.saslSession.mechanism, this.saslSession.response);
+          } catch (err) {
+            this.connection.emit("error", err);
+          }
+        });
+      }
+      async _handleAuthSASLContinue(msg) {
+        try {
+          await sasl.continueSession(
+            this.saslSession,
+            this.password,
+            msg.data,
+            this.enableChannelBinding && this.connection.stream
+          ), this.connection.sendSCRAMClientFinalMessage(this.saslSession.response);
+        } catch (err) {
+          this.connection.emit("error", err);
+        }
+      }
+      _handleAuthSASLFinal(msg) {
+        try {
+          sasl.finalizeSession(this.saslSession, msg.data), this.saslSession = null;
+        } catch (err) {
+          this.connection.emit("error", err);
+        }
+      }
+      _handleBackendKeyData(msg) {
+        this.processID = msg.processID, this.secretKey = msg.secretKey;
+      }
+      _handleReadyForQuery(msg) {
+        this._connecting && (this._connecting = !1, this._connected = !0, clearTimeout(this.connectionTimeoutHandle), this._connectionCallback && (this._connectionCallback(null, this), this._connectionCallback = null), this.emit("connect"));
+        let activeQuery = this._getActiveQuery();
+        this._activeQuery = null, this._txStatus = msg?.status ?? null, this.readyForQuery = !0, activeQuery && activeQuery.handleReadyForQuery(this.connection), this._pulseQueryQueue();
+      }
+      // if we receive an error event or error message
+      // during the connection process we handle it here
+      _handleErrorWhileConnecting(err) {
+        if (!this._connectionError) {
+          if (this._connectionError = !0, clearTimeout(this.connectionTimeoutHandle), this._connectionCallback)
+            return this._connectionCallback(err);
+          this.emit("error", err);
+        }
+      }
+      // if we're connected and we receive an error event from the connection
+      // this means the socket is dead - do a hard abort of all queries and emit
+      // the socket error on the client as well
+      _handleErrorEvent(err) {
+        if (this._connecting)
+          return this._handleErrorWhileConnecting(err);
+        this._queryable = !1, this._errorAllQueries(err), this.emit("error", err);
+      }
+      // handle error messages from the postgres backend
+      _handleErrorMessage(msg) {
+        if (this._connecting)
+          return this._handleErrorWhileConnecting(msg);
+        let activeQuery = this._getActiveQuery();
+        if (!activeQuery) {
+          this._handleErrorEvent(msg);
+          return;
+        }
+        this._activeQuery = null, activeQuery.name && delete this.connection.submittedNamedStatements[activeQuery.name], activeQuery.handleError(msg, this.connection);
+      }
+      _handleRowDescription(msg) {
+        let activeQuery = this._getActiveQuery();
+        if (activeQuery == null) {
+          let error = new Error("Received unexpected rowDescription message from backend.");
+          this._handleErrorEvent(error);
+          return;
+        }
+        activeQuery.handleRowDescription(msg);
+      }
+      _handleDataRow(msg) {
+        let activeQuery = this._getActiveQuery();
+        if (activeQuery == null) {
+          let error = new Error("Received unexpected dataRow message from backend.");
+          this._handleErrorEvent(error);
+          return;
+        }
+        activeQuery.handleDataRow(msg);
+      }
+      _handlePortalSuspended(msg) {
+        let activeQuery = this._getActiveQuery();
+        if (activeQuery == null) {
+          let error = new Error("Received unexpected portalSuspended message from backend.");
+          this._handleErrorEvent(error);
+          return;
+        }
+        activeQuery.handlePortalSuspended(this.connection);
+      }
+      _handleEmptyQuery(msg) {
+        let activeQuery = this._getActiveQuery();
+        if (activeQuery == null) {
+          let error = new Error("Received unexpected emptyQuery message from backend.");
+          this._handleErrorEvent(error);
+          return;
+        }
+        activeQuery.handleEmptyQuery(this.connection);
+      }
+      _handleCommandComplete(msg) {
+        let activeQuery = this._getActiveQuery();
+        if (activeQuery == null) {
+          let error = new Error("Received unexpected commandComplete message from backend.");
+          this._handleErrorEvent(error);
+          return;
+        }
+        activeQuery.handleCommandComplete(msg, this.connection);
+      }
+      _handleParseComplete() {
+        let activeQuery = this._getActiveQuery();
+        if (activeQuery == null) {
+          let error = new Error("Received unexpected parseComplete message from backend.");
+          this._handleErrorEvent(error);
+          return;
+        }
+        activeQuery.name && (this.connection.parsedStatements[activeQuery.name] = activeQuery.text, delete this.connection.submittedNamedStatements[activeQuery.name]);
+      }
+      _handleCopyInResponse(msg) {
+        let activeQuery = this._getActiveQuery();
+        if (activeQuery == null) {
+          let error = new Error("Received unexpected copyInResponse message from backend.");
+          this._handleErrorEvent(error);
+          return;
+        }
+        activeQuery.handleCopyInResponse(this.connection);
+      }
+      _handleCopyData(msg) {
+        let activeQuery = this._getActiveQuery();
+        if (activeQuery == null) {
+          let error = new Error("Received unexpected copyData message from backend.");
+          this._handleErrorEvent(error);
+          return;
+        }
+        activeQuery.handleCopyData(msg, this.connection);
+      }
+      _handleNotification(msg) {
+        this.emit("notification", msg);
+      }
+      _handleNotice(msg) {
+        this.emit("notice", msg);
+      }
+      getStartupConf() {
+        let params = this.connectionParameters, data = {
+          user: params.user,
+          database: params.database
+        }, appName = params.application_name || params.fallback_application_name;
+        return appName && (data.application_name = appName), params.replication && (data.replication = "" + params.replication), params.statement_timeout && (data.statement_timeout = String(parseInt(params.statement_timeout, 10))), params.lock_timeout && (data.lock_timeout = String(parseInt(params.lock_timeout, 10))), params.idle_in_transaction_session_timeout && (data.idle_in_transaction_session_timeout = String(parseInt(params.idle_in_transaction_session_timeout, 10))), params.options && (data.options = params.options), data;
+      }
+      cancel(client, query) {
+        if (client.activeQuery === query) {
+          let con = this.connection;
+          this.host && this.host.indexOf("/") === 0 ? con.connect(this.host + "/.s.PGSQL." + this.port) : con.connect(this.port, this.host), con.on("connect", function() {
+            con.cancel(client.processID, client.secretKey);
+          });
+        } else client._queryQueue.indexOf(query) !== -1 ? client._queryQueue.splice(client._queryQueue.indexOf(query), 1) : client._sentQueryQueue.indexOf(query) !== -1 && (query.callback = () => {
+        });
+      }
+      setTypeParser(oid, format, parseFn) {
+        return this._types.setTypeParser(oid, format, parseFn);
+      }
+      getTypeParser(oid, format) {
+        return this._types.getTypeParser(oid, format);
+      }
+      // escapeIdentifier and escapeLiteral moved to utility functions & exported
+      // on PG
+      // re-exported here for backwards compatibility
+      escapeIdentifier(str) {
+        return utils.escapeIdentifier(str);
+      }
+      escapeLiteral(str) {
+        return utils.escapeLiteral(str);
+      }
+      _pulseQueryQueue() {
+        if (this.pipeline) {
+          this._pulsePipelinedQueryQueue();
+          return;
+        }
+        if (this.readyForQuery === !0) {
+          this._activeQuery = this._queryQueue.shift();
+          let activeQuery = this._getActiveQuery();
+          if (activeQuery) {
+            this.readyForQuery = !1, this.hasExecuted = !0;
+            let queryError = activeQuery.submit(this.connection);
+            queryError && process.nextTick(() => {
+              activeQuery.handleError(queryError, this.connection), this.readyForQuery = !0, this._pulseQueryQueue();
+            });
+          } else this.hasExecuted && (this._activeQuery = null, this.emit("drain"));
+        }
+      }
+      _pulsePipelinedQueryQueue() {
+        if (!(!this._connected || !this._queryable)) {
+          for (; this._queryQueue.length > 0; ) {
+            let query = this._queryQueue.shift();
+            this.hasExecuted = !0;
+            let queryError = query.submit(this.connection);
+            if (queryError) {
+              process.nextTick(() => {
+                query.handleError(queryError, this.connection);
+              });
+              continue;
+            }
+            this._sentQueryQueue.push(query);
+          }
+          this.readyForQuery && !this._activeQuery && this._sentQueryQueue.length > 0 && (this._activeQuery = this._sentQueryQueue.shift(), this.readyForQuery = !1), !this._activeQuery && this._sentQueryQueue.length === 0 && this._queryQueue.length === 0 && this.hasExecuted && this.emit("drain");
+        }
+      }
+      query(config, values, callback) {
+        let query, result;
+        if (config == null)
+          throw new TypeError("Client was passed a null or undefined query");
+        if (typeof config.submit == "function")
+          result = query = config, query.callback || (typeof values == "function" ? query.callback = values : callback && (query.callback = callback));
+        else if (query = new Query2(config, values, callback), !query.callback)
+          result = new this._Promise((resolve, reject) => {
+            query.callback = (err, res) => err ? reject(err) : resolve(res);
+          }).catch((err) => {
+            throw Error.captureStackTrace(err), err;
+          });
+        else if (typeof query.callback != "function")
+          throw new TypeError("callback is not a function");
+        let readTimeout = config.query_timeout || this.connectionParameters.query_timeout;
+        if (readTimeout) {
+          let queryCallback = query.callback || (() => {
+          }), readTimeoutTimer = setTimeout(() => {
+            let error = new Error("Query read timeout");
+            process.nextTick(() => {
+              query.handleError(error, this.connection);
+            }), queryCallback(error), query.callback = () => {
+            };
+            let index = this._queryQueue.indexOf(query);
+            if (index > -1)
+              this._queryQueue.splice(index, 1);
+            else if (this.pipeline) {
+              this.connection.stream.destroy();
+              return;
+            }
+            this._pulseQueryQueue();
+          }, readTimeout);
+          query.callback = (err, res) => {
+            clearTimeout(readTimeoutTimer), queryCallback(err, res);
+          };
+        }
+        if (this.binary && !query.binary && (query.binary = !0), query._result && !query._result._types && (query._result._types = this._types), this.pipeline) {
+          let portalQuery = typeof config.submit == "function" && !(query instanceof Query2) ? "Custom query classes such as pg-cursor and pg-query-stream are" : query.rows ? "The `rows` option is" : null;
+          if (portalQuery)
+            return process.nextTick(() => {
+              query.handleError(new Error(`${portalQuery} not supported in pipeline mode`), this.connection);
+            }), result;
+        }
+        return this._queryable ? this._ending ? (process.nextTick(() => {
+          query.handleError(new Error("Client was closed and is not queryable"), this.connection);
+        }), result) : (this._queryQueue.length > 0 && !this.pipeline && queryQueueLengthDeprecationNotice(), this._queryQueue.push(query), this._pulseQueryQueue(), result) : (process.nextTick(() => {
+          query.handleError(new Error("Client has encountered a connection error and is not queryable"), this.connection);
+        }), result);
+      }
+      ref() {
+        this.connection.ref();
+      }
+      unref() {
+        this.connection.unref();
+      }
+      getTransactionStatus() {
+        return this._txStatus;
+      }
+      end(cb) {
+        if (this._ending = !0, !this.connection._connecting || this._ended)
+          if (cb) {
+            cb();
+            return;
+          } else
+            return this._Promise.resolve();
+        if (this._queryable ? this.pipeline && (this._getActiveQuery() || this._sentQueryQueue.length > 0 || this._queryQueue.length > 0) ? this.once("drain", () => this.connection.end()) : this._getActiveQuery() ? this.connection.stream.destroy() : this.connection.end() : this.connection.stream.destroy(), cb)
+          this.connection.once("end", cb);
+        else
+          return new this._Promise((resolve) => {
+            this.connection.once("end", resolve);
+          });
+      }
+      get queryQueue() {
+        return queryQueueDeprecationNotice(), this._queryQueue;
+      }
+    };
+    Client2.Query = Query2;
+    module2.exports = Client2;
+  }
+});
+
+// node_modules/pg-pool/index.js
+var require_pg_pool = __commonJS({
+  "node_modules/pg-pool/index.js"(exports2, module2) {
+    "use strict";
+    var EventEmitter = require("events").EventEmitter, NOOP = function() {
+    }, removeWhere = (list, predicate) => {
+      let i = list.findIndex(predicate);
+      return i === -1 ? void 0 : list.splice(i, 1)[0];
+    }, IdleItem = class {
+      constructor(client, idleListener, timeoutId) {
+        this.client = client, this.idleListener = idleListener, this.timeoutId = timeoutId;
+      }
+    }, PendingItem = class {
+      constructor(callback) {
+        this.callback = callback;
+      }
+    };
+    function throwOnDoubleRelease() {
+      throw new Error("Release called on client which has already been released to the pool.");
+    }
+    function promisify2(Promise2, callback) {
+      if (callback)
+        return { callback, result: void 0 };
+      let rej3, res, cb = function(err, client) {
+        err ? rej3(err) : res(client);
+      }, result = new Promise2(function(resolve, reject) {
+        res = resolve, rej3 = reject;
+      }).catch((err) => {
+        throw Error.captureStackTrace(err), err;
+      });
+      return { callback: cb, result };
+    }
+    function makeIdleListener(pool2, client) {
+      return function idleListener(err) {
+        err.client = client, client.removeListener("error", idleListener), client.on("error", () => {
+          pool2.log("additional client error after disconnection due to error", err);
+        }), pool2._remove(client), pool2.emit("error", err, client);
+      };
+    }
+    var Pool2 = class extends EventEmitter {
+      constructor(options, Client2) {
+        super(), this.options = Object.assign({}, options), options != null && "password" in options && Object.defineProperty(this.options, "password", {
+          configurable: !0,
+          enumerable: !1,
+          writable: !0,
+          value: options.password
+        }), options != null && options.ssl && options.ssl.key && Object.defineProperty(this.options.ssl, "key", {
+          enumerable: !1
+        }), this.options.max = this.options.max || this.options.poolSize || 10, this.options.min = this.options.min || 0, this.options.maxUses = this.options.maxUses || 1 / 0, this.options.allowExitOnIdle = this.options.allowExitOnIdle || !1, this.options.maxLifetimeSeconds = this.options.maxLifetimeSeconds || 0, this.log = this.options.log || function() {
+        }, this.Client = this.options.Client || Client2 || require_lib2().Client, this.Promise = this.options.Promise || global.Promise, typeof this.options.idleTimeoutMillis > "u" && (this.options.idleTimeoutMillis = 1e4), this._clients = [], this._idle = [], this._expired = /* @__PURE__ */ new WeakSet(), this._pendingQueue = [], this._endCallback = void 0, this.ending = !1, this.ended = !1;
+      }
+      _promiseTry(f) {
+        let Promise2 = this.Promise;
+        return typeof Promise2.try == "function" ? Promise2.try(f) : new Promise2((resolve) => resolve(f()));
+      }
+      _isFull() {
+        return this._clients.length >= this.options.max;
+      }
+      _isAboveMin() {
+        return this._clients.length > this.options.min;
+      }
+      _pulseQueue() {
+        if (this.log("pulse queue"), this.ended) {
+          this.log("pulse queue ended");
+          return;
+        }
+        if (this.ending) {
+          this.log("pulse queue on ending"), this._idle.length && this._idle.slice().map((item) => {
+            this._remove(item.client);
+          }), this._clients.length || (this.ended = !0, this._endCallback());
+          return;
+        }
+        if (!this._pendingQueue.length) {
+          this.log("no queued requests");
+          return;
+        }
+        if (!this._idle.length && this._isFull())
+          return;
+        let pendingItem = this._pendingQueue.shift();
+        if (this._idle.length) {
+          let idleItem = this._idle.pop();
+          clearTimeout(idleItem.timeoutId);
+          let client = idleItem.client;
+          client.ref && client.ref();
+          let idleListener = idleItem.idleListener;
+          return this._acquireClient(client, pendingItem, idleListener, !1);
+        }
+        if (!this._isFull())
+          return this.newClient(pendingItem);
+        throw new Error("unexpected condition");
+      }
+      _remove(client, callback) {
+        let removed = removeWhere(this._idle, (item) => item.client === client);
+        removed !== void 0 && clearTimeout(removed.timeoutId), this._clients = this._clients.filter((c) => c !== client);
+        let context = this;
+        client.end(() => {
+          context.emit("remove", client), typeof callback == "function" && callback();
+        });
+      }
+      connect(cb) {
+        if (this.ending) {
+          let err = new Error("Cannot use a pool after calling end on the pool");
+          return cb ? cb(err) : this.Promise.reject(err);
+        }
+        let response = promisify2(this.Promise, cb), result = response.result;
+        if (this._isFull() || this._idle.length) {
+          if (this._idle.length && process.nextTick(() => this._pulseQueue()), !this.options.connectionTimeoutMillis)
+            return this._pendingQueue.push(new PendingItem(response.callback)), result;
+          let queueCallback = (err, res, done) => {
+            clearTimeout(tid), response.callback(err, res, done);
+          }, pendingItem = new PendingItem(queueCallback), tid = setTimeout(() => {
+            removeWhere(this._pendingQueue, (i) => i.callback === queueCallback), pendingItem.timedOut = !0, response.callback(new Error("timeout exceeded when trying to connect"));
+          }, this.options.connectionTimeoutMillis);
+          return tid.unref && tid.unref(), this._pendingQueue.push(pendingItem), result;
+        }
+        return this.newClient(new PendingItem(response.callback)), result;
+      }
+      newClient(pendingItem) {
+        let client = new this.Client(this.options);
+        this._clients.push(client);
+        let idleListener = makeIdleListener(this, client);
+        this.log("checking client timeout");
+        let tid, timeoutHit = !1;
+        this.options.connectionTimeoutMillis && (tid = setTimeout(() => {
+          client.connection ? (this.log("ending client due to timeout"), timeoutHit = !0, client.connection.stream.destroy()) : client.isConnected() || (this.log("ending client due to timeout"), timeoutHit = !0, client.end());
+        }, this.options.connectionTimeoutMillis)), this.log("connecting new client"), client.connect((err) => {
+          if (tid && clearTimeout(tid), client.on("error", idleListener), err)
+            this.log("client failed to connect", err), this._clients = this._clients.filter((c) => c !== client), timeoutHit && (err = new Error("Connection terminated due to connection timeout", { cause: err })), this._pulseQueue(), pendingItem.timedOut || pendingItem.callback(err, void 0, NOOP);
+          else {
+            if (this.log("new client connected"), this.options.onConnect) {
+              this._promiseTry(() => this.options.onConnect(client)).then(
+                () => {
+                  this._afterConnect(client, pendingItem, idleListener);
+                },
+                (hookErr) => {
+                  this._clients = this._clients.filter((c) => c !== client), client.end(() => {
+                    this._pulseQueue(), pendingItem.timedOut || pendingItem.callback(hookErr, void 0, NOOP);
+                  });
+                }
+              );
+              return;
+            }
+            return this._afterConnect(client, pendingItem, idleListener);
+          }
+        });
+      }
+      _afterConnect(client, pendingItem, idleListener) {
+        if (this.options.maxLifetimeSeconds !== 0) {
+          let maxLifetimeTimeout = setTimeout(() => {
+            this.log("ending client due to expired lifetime"), this._expired.add(client), this._idle.findIndex((idleItem) => idleItem.client === client) !== -1 && this._acquireClient(
+              client,
+              new PendingItem((err, client2, clientRelease) => clientRelease()),
+              idleListener,
+              !1
+            );
+          }, this.options.maxLifetimeSeconds * 1e3);
+          maxLifetimeTimeout.unref(), client.once("end", () => clearTimeout(maxLifetimeTimeout));
+        }
+        return this._acquireClient(client, pendingItem, idleListener, !0);
+      }
+      // acquire a client for a pending work item
+      _acquireClient(client, pendingItem, idleListener, isNew) {
+        isNew && this.emit("connect", client), this.emit("acquire", client), client.release = this._releaseOnce(client, idleListener), client.removeListener("error", idleListener), pendingItem.timedOut ? isNew && this.options.verify ? this.options.verify(client, client.release) : client.release() : isNew && this.options.verify ? this.options.verify(client, (err) => {
+          if (err)
+            return client.release(err), pendingItem.callback(err, void 0, NOOP);
+          pendingItem.callback(void 0, client, client.release);
+        }) : pendingItem.callback(void 0, client, client.release);
+      }
+      // returns a function that wraps _release and throws if called more than once
+      _releaseOnce(client, idleListener) {
+        let released = !1;
+        return (err) => {
+          released && throwOnDoubleRelease(), released = !0, this._release(client, idleListener, err);
+        };
+      }
+      // release a client back to the poll, include an error
+      // to remove it from the pool
+      _release(client, idleListener, err) {
+        if (client.on("error", idleListener), client._poolUseCount = (client._poolUseCount || 0) + 1, this.emit("release", err, client), err || this.ending || !client._queryable || client._ending || client._poolUseCount >= this.options.maxUses)
+          return client._poolUseCount >= this.options.maxUses && this.log("remove expended client"), this._remove(client, this._pulseQueue.bind(this));
+        if (this._expired.has(client))
+          return this.log("remove expired client"), this._expired.delete(client), this._remove(client, this._pulseQueue.bind(this));
+        let tid;
+        this.options.idleTimeoutMillis && this._isAboveMin() && (tid = setTimeout(() => {
+          this._isAboveMin() && (this.log("remove idle client"), this._remove(client, this._pulseQueue.bind(this)));
+        }, this.options.idleTimeoutMillis), this.options.allowExitOnIdle && tid.unref()), this.options.allowExitOnIdle && client.unref(), this._idle.push(new IdleItem(client, idleListener, tid)), this._pulseQueue();
+      }
+      query(text, values, cb) {
+        if (typeof text == "function") {
+          let response2 = promisify2(this.Promise, text);
+          return setImmediate(function() {
+            return response2.callback(new Error("Passing a function as the first parameter to pool.query is not supported"));
+          }), response2.result;
+        }
+        typeof values == "function" && (cb = values, values = void 0);
+        let response = promisify2(this.Promise, cb);
+        return cb = response.callback, this.connect((err, client) => {
+          if (err)
+            return cb(err);
+          let clientReleased = !1, onError = (err2) => {
+            clientReleased || (clientReleased = !0, client.release(err2), cb(err2));
+          };
+          client.once("error", onError), this.log("dispatching query");
+          try {
+            client.query(text, values, (err2, res) => {
+              if (this.log("query dispatched"), client.removeListener("error", onError), !clientReleased)
+                return clientReleased = !0, client.release(err2), err2 ? cb(err2) : cb(void 0, res);
+            });
+          } catch (err2) {
+            return client.release(err2), cb(err2);
+          }
+        }), response.result;
+      }
+      end(cb) {
+        if (this.log("ending"), this.ending) {
+          let err = new Error("Called end on pool more than once");
+          return cb ? cb(err) : this.Promise.reject(err);
+        }
+        this.ending = !0;
+        let promised = promisify2(this.Promise, cb);
+        return this._endCallback = promised.callback, this._pulseQueue(), promised.result;
+      }
+      get waitingCount() {
+        return this._pendingQueue.length;
+      }
+      get idleCount() {
+        return this._idle.length;
+      }
+      get expiredCount() {
+        return this._clients.reduce((acc, client) => acc + (this._expired.has(client) ? 1 : 0), 0);
+      }
+      get totalCount() {
+        return this._clients.length;
+      }
+    };
+    module2.exports = Pool2;
+  }
+});
+
+// node_modules/pg/lib/native/query.js
+var require_query2 = __commonJS({
+  "node_modules/pg/lib/native/query.js"(exports2, module2) {
+    "use strict";
+    var EventEmitter = require("events").EventEmitter, util = require("util"), utils = require_utils3(), NativeQuery = module2.exports = function(config, values, callback) {
+      EventEmitter.call(this), config = utils.normalizeQueryConfig(config, values, callback), this.text = config.text, this.values = config.values, this.name = config.name, this.queryMode = config.queryMode, this.callback = config.callback, this.state = "new", this._arrayMode = config.rowMode === "array", this._emitRowEvents = !1, this.on(
+        "newListener",
+        function(event) {
+          event === "row" && (this._emitRowEvents = !0);
+        }.bind(this)
+      );
+    };
+    util.inherits(NativeQuery, EventEmitter);
+    var errorFieldMap = {
+      sqlState: "code",
+      statementPosition: "position",
+      messagePrimary: "message",
+      messageDetail: "detail",
+      messageHint: "hint",
+      context: "where",
+      schemaName: "schema",
+      tableName: "table",
+      columnName: "column",
+      dataTypeName: "dataType",
+      constraintName: "constraint",
+      sourceFile: "file",
+      sourceLine: "line",
+      sourceFunction: "routine"
+    };
+    NativeQuery.prototype.handleError = function(err) {
+      let fields = this.native && this.native.pq.resultErrorFields();
+      if (fields)
+        for (let key in fields) {
+          let normalizedFieldName = errorFieldMap[key] || key;
+          err[normalizedFieldName] = fields[key];
+        }
+      this.callback ? this.callback(err) : this.emit("error", err), this.state = "error";
+    };
+    NativeQuery.prototype.then = function(onSuccess, onFailure) {
+      return this._getPromise().then(onSuccess, onFailure);
+    };
+    NativeQuery.prototype.catch = function(callback) {
+      return this._getPromise().catch(callback);
+    };
+    NativeQuery.prototype._getPromise = function() {
+      return this._promise ? this._promise : (this._promise = new Promise(
+        function(resolve, reject) {
+          this._once("end", resolve), this._once("error", reject);
+        }.bind(this)
+      ), this._promise);
+    };
+    NativeQuery.prototype.submit = function(client) {
+      this.state = "running";
+      let self = this;
+      this.native = client.native, client.native.arrayMode = this._arrayMode;
+      let after = function(err, rows, results) {
+        if (client.native.arrayMode = !1, setImmediate(function() {
+          self.emit("_done");
+        }), err)
+          return self.handleError(err);
+        self._emitRowEvents && (results.length > 1 ? rows.forEach((rowOfRows, i) => {
+          rowOfRows.forEach((row) => {
+            self.emit("row", row, results[i]);
+          });
+        }) : rows.forEach(function(row) {
+          self.emit("row", row, results);
+        })), self.state = "end", self.emit("end", results), self.callback && self.callback(null, results);
+      };
+      if (process.domain && (after = process.domain.bind(after)), this.name) {
+        this.name.length > 63 && (console.error("Warning! Postgres only supports 63 characters for query names."), console.error("You supplied %s (%s)", this.name, this.name.length), console.error("This can cause conflicts and silent errors executing queries"));
+        let values = (this.values || []).map(utils.prepareValue);
+        if (client.namedQueries[this.name] !== void 0) {
+          if (this.text && client.namedQueries[this.name] !== this.text) {
+            let err = new Error(`Prepared statements must be unique - '${this.name}' was used for a different statement`);
+            return after(err);
+          }
+          return client.native.execute(this.name, values, after);
+        }
+        return client.native.prepare(this.name, this.text, values.length, function(err) {
+          return err ? after(err) : (client.namedQueries[self.name] = self.text, self.native.execute(self.name, values, after));
+        });
+      } else if (this.values) {
+        if (!Array.isArray(this.values)) {
+          let err = new Error("Query values must be an array");
+          return after(err);
+        }
+        let vals = this.values.map(utils.prepareValue);
+        client.native.query(this.text, vals, after);
+      } else this.queryMode === "extended" ? client.native.query(this.text, [], after) : client.native.query(this.text, after);
+    };
+  }
+});
+
+// node_modules/pg/lib/native/client.js
+var require_client2 = __commonJS({
+  "node_modules/pg/lib/native/client.js"(exports2, module2) {
+    var nodeUtils = require("util"), Native;
+    try {
+      Native = require("pg-native");
+    } catch (e2) {
+      throw e2;
+    }
+    var TypeOverrides2 = require_type_overrides(), EventEmitter = require("events").EventEmitter, util = require("util"), ConnectionParameters = require_connection_parameters(), NativeQuery = require_query2(), queryQueueLengthDeprecationNotice = nodeUtils.deprecate(
+      () => {
+      },
+      "Calling client.query() when the client is already executing a query is deprecated and will be removed in pg@9.0. Use async/await or an external async flow control mechanism instead."
+    ), Client2 = module2.exports = function(config) {
+      EventEmitter.call(this), config = config || {}, this._Promise = config.Promise || global.Promise, this._types = new TypeOverrides2(config.types), this.native = new Native({
+        types: this._types
+      }), this._queryQueue = [], this._ending = !1, this._connecting = !1, this._connected = !1, this._queryable = !0, this.pipeline = !!config.pipeline, this._pipelineInFlight = !1;
+      let cp = this.connectionParameters = new ConnectionParameters(config);
+      config.nativeConnectionString && (cp.nativeConnectionString = config.nativeConnectionString), this.user = cp.user, Object.defineProperty(this, "password", {
+        configurable: !0,
+        enumerable: !1,
+        writable: !0,
+        value: cp.password
+      }), this.database = cp.database, this.host = cp.host, this.port = cp.port, this.namedQueries = {};
+    };
+    Client2.Query = NativeQuery;
+    util.inherits(Client2, EventEmitter);
+    Client2.prototype._errorAllQueries = function(err) {
+      let enqueueError = (query) => {
+        process.nextTick(() => {
+          query.native = this.native, query.handleError(err);
+        });
+      };
+      this._hasActiveQuery() && (enqueueError(this._activeQuery), this._activeQuery = null), this._queryQueue.forEach(enqueueError), this._queryQueue.length = 0;
+    };
+    Client2.prototype._connect = function(cb) {
+      let self = this;
+      if (this._connecting) {
+        process.nextTick(() => cb(new Error("Client has already been connected. You cannot reuse a client.")));
+        return;
+      }
+      this._connecting = !0, this.connectionParameters.getLibpqConnectionString(function(err, conString) {
+        if (self.connectionParameters.nativeConnectionString && (conString = self.connectionParameters.nativeConnectionString), err) return cb(err);
+        self.native.connect(conString, function(err2) {
+          if (err2)
+            return self.native.end(), cb(err2);
+          self._connected = !0, self.native.on("error", function(err3) {
+            self._queryable = !1, self._errorAllQueries(err3), self.emit("error", err3);
+          }), self.native.on("notification", function(msg) {
+            self.emit("notification", {
+              channel: msg.relname,
+              payload: msg.extra
+            });
+          }), self.emit("connect"), self._pulseQueryQueue(!0), cb(null, this);
+        });
+      });
+    };
+    Client2.prototype.connect = function(callback) {
+      if (callback) {
+        this._connect(callback);
+        return;
+      }
+      return new this._Promise((resolve, reject) => {
+        this._connect((error) => {
+          error ? reject(error) : resolve(this);
+        });
+      });
+    };
+    Client2.prototype.query = function(config, values, callback) {
+      let query, result, readTimeout, readTimeoutTimer, queryCallback;
+      if (config == null)
+        throw new TypeError("Client was passed a null or undefined query");
+      if (typeof config.submit == "function")
+        readTimeout = config.query_timeout || this.connectionParameters.query_timeout, result = query = config, typeof values == "function" && (config.callback = values);
+      else if (readTimeout = config.query_timeout || this.connectionParameters.query_timeout, query = new NativeQuery(config, values, callback), !query.callback) {
+        let resolveOut, rejectOut;
+        result = new this._Promise((resolve, reject) => {
+          resolveOut = resolve, rejectOut = reject;
+        }).catch((err) => {
+          throw Error.captureStackTrace(err), err;
+        }), query.callback = (err, res) => err ? rejectOut(err) : resolveOut(res);
+      }
+      return readTimeout && (queryCallback = query.callback || (() => {
+      }), readTimeoutTimer = setTimeout(() => {
+        let error = new Error("Query read timeout");
+        process.nextTick(() => {
+          query.handleError(error, this.connection);
+        }), queryCallback(error), query.callback = () => {
+        };
+        let index = this._queryQueue.indexOf(query);
+        index > -1 && this._queryQueue.splice(index, 1), this._pulseQueryQueue();
+      }, readTimeout), query.callback = (err, res) => {
+        clearTimeout(readTimeoutTimer), queryCallback(err, res);
+      }), this._queryable ? this._ending ? (query.native = this.native, process.nextTick(() => {
+        query.handleError(new Error("Client was closed and is not queryable"));
+      }), result) : (this._queryQueue.length > 0 && !this.pipeline && queryQueueLengthDeprecationNotice(), this._queryQueue.push(query), this._pulseQueryQueue(), result) : (query.native = this.native, process.nextTick(() => {
+        query.handleError(new Error("Client has encountered a connection error and is not queryable"));
+      }), result);
+    };
+    Client2.prototype.end = function(cb) {
+      let self = this;
+      this._ending = !0, this._connecting && !this._connected && this.once("connect", () => {
+        this.end(() => {
+        });
+      });
+      let result;
+      cb || (result = new this._Promise(function(resolve, reject) {
+        cb = (err) => err ? reject(err) : resolve();
+      }));
+      let doEnd = function() {
+        self.native.end(function() {
+          self._connected = !1, self._errorAllQueries(new Error("Connection terminated")), process.nextTick(() => {
+            self.emit("end"), cb && cb();
+          });
+        });
+      };
+      return this.pipeline && (this._pipelineInFlight || this._queryQueue.length > 0) ? this.once("drain", doEnd) : doEnd(), result;
+    };
+    Client2.prototype._hasActiveQuery = function() {
+      return this._activeQuery && this._activeQuery.state !== "error" && this._activeQuery.state !== "end";
+    };
+    Client2.prototype._pulseQueryQueue = function(initialConnection) {
+      if (!this._connected)
+        return;
+      if (this.pipeline && !initialConnection)
+        return this._pulsePipelinedQueryQueue();
+      if (this._hasActiveQuery())
+        return;
+      let query = this._queryQueue.shift();
+      if (!query) {
+        initialConnection || this.emit("drain");
+        return;
+      }
+      this._activeQuery = query, query.submit(this);
+      let self = this;
+      query.once("_done", function() {
+        self._pulseQueryQueue();
+      });
+    };
+    Client2.prototype._pulsePipelinedQueryQueue = function() {
+      if (!this._connected || this._pipelineInFlight)
+        return;
+      if (this._queryQueue.length === 0) {
+        this.hasExecuted && this.emit("drain");
+        return;
+      }
+      this._pipelineInFlight = !0;
+      let self = this, queries = [], nativeQueries = [], utils = require_utils3();
+      for (; this._queryQueue.length > 0; ) {
+        let query = this._queryQueue.shift();
+        this.hasExecuted = !0, nativeQueries.push(query);
+        let values = query.values ? query.values.map(utils.prepareValue) : null, pipelineEntry = { text: query.text, name: query.name, arrayMode: query._arrayMode };
+        values && (pipelineEntry.values = values), query.name && this.namedQueries[query.name] && (pipelineEntry._alreadyPrepared = !0), queries.push(pipelineEntry);
+      }
+      this.native.pipeline(queries, function(err, results) {
+        if (self._pipelineInFlight = !1, err) {
+          self._connected = !1, self._queryable = !1;
+          for (let i = 0; i < nativeQueries.length; i++) {
+            let q = nativeQueries[i];
+            q.native = self.native, q.handleError(err);
+          }
+          self._errorAllQueries(err), self.emit("error", err), self.emit("end");
+          return;
+        }
+        for (let i = 0; i < nativeQueries.length; i++) {
+          let q = nativeQueries[i], r = results[i];
+          q.native = self.native, r.err ? q.handleError(r.err) : (q.name && (self.namedQueries[q.name] = q.text), q.state = "end", q.emit("end", r.result), q.callback && q.callback(null, r.result)), setImmediate(function() {
+            q.emit("_done");
+          });
+        }
+        self._pulsePipelinedQueryQueue();
+      });
+    };
+    Client2.prototype.cancel = function(query) {
+      this._activeQuery === query ? this.native.cancel(function() {
+      }) : this._queryQueue.indexOf(query) !== -1 && this._queryQueue.splice(this._queryQueue.indexOf(query), 1);
+    };
+    Client2.prototype.ref = function() {
+    };
+    Client2.prototype.unref = function() {
+    };
+    Client2.prototype.setTypeParser = function(oid, format, parseFn) {
+      return this._types.setTypeParser(oid, format, parseFn);
+    };
+    Client2.prototype.getTypeParser = function(oid, format) {
+      return this._types.getTypeParser(oid, format);
+    };
+    Client2.prototype.isConnected = function() {
+      return this._connected;
+    };
+    Client2.prototype.getTransactionStatus = function() {
+      return this.native.getTransactionStatus();
+    };
+  }
+});
+
+// node_modules/pg/lib/native/index.js
+var require_native = __commonJS({
+  "node_modules/pg/lib/native/index.js"(exports2, module2) {
+    "use strict";
+    module2.exports = require_client2();
+  }
+});
+
+// node_modules/pg/lib/index.js
+var require_lib2 = __commonJS({
+  "node_modules/pg/lib/index.js"(exports2, module2) {
+    "use strict";
+    var Client2 = require_client(), defaults2 = require_defaults2(), Connection2 = require_connection(), Result2 = require_result(), utils = require_utils3(), Pool2 = require_pg_pool(), TypeOverrides2 = require_type_overrides(), { DatabaseError: DatabaseError2 } = require_dist(), { escapeIdentifier: escapeIdentifier2, escapeLiteral: escapeLiteral2 } = require_utils3(), poolFactory = (Client3) => class extends Pool2 {
+      constructor(options) {
+        super(options, Client3);
+      }
+    }, PG = function(clientConstructor2) {
+      this.defaults = defaults2, this.Client = clientConstructor2, this.Query = this.Client.Query, this.Pool = poolFactory(this.Client), this._pools = [], this.Connection = Connection2, this.types = require_pg_types(), this.DatabaseError = DatabaseError2, this.TypeOverrides = TypeOverrides2, this.escapeIdentifier = escapeIdentifier2, this.escapeLiteral = escapeLiteral2, this.Result = Result2, this.utils = utils;
+    }, clientConstructor = Client2, forceNative = !1;
+    try {
+      forceNative = !!process.env.NODE_PG_FORCE_NATIVE;
+    } catch {
+    }
+    forceNative && (clientConstructor = require_native());
+    module2.exports = new PG(clientConstructor);
+    Object.defineProperty(module2.exports, "native", {
+      configurable: !0,
+      enumerable: !1,
+      get() {
+        let native = null;
+        try {
+          native = new PG(require_native());
+        } catch (err) {
+          if (err.code !== "MODULE_NOT_FOUND")
+            throw err;
+        }
+        return Object.defineProperty(module2.exports, "native", {
+          value: native
+        }), native;
+      }
+    });
+  }
+});
+
 // node_modules/@vercel/functions/headers.js
 var require_headers = __commonJS({
   "node_modules/@vercel/functions/headers.js"(exports2, module2) {
@@ -16183,7 +19545,7 @@ var require_db_connections = __commonJS({
       return to;
     }, __toCommonJS2 = (mod) => __copyProps2(__defProp2({}, "__esModule", { value: !0 }), mod), db_connections_exports = {};
     __export2(db_connections_exports, {
-      attachDatabasePool: () => attachDatabasePool2,
+      attachDatabasePool: () => attachDatabasePool3,
       experimental_attachDatabasePool: () => experimental_attachDatabasePool2
     });
     module2.exports = __toCommonJS2(db_connections_exports);
@@ -16285,8 +19647,8 @@ var require_db_connections = __commonJS({
       return matches;
     }
     function holdPostgresJsConnection(info) {
-      for (let pool of info.pools)
-        waitUntilIdleTimeout(pool, info.request);
+      for (let pool2 of info.pools)
+        waitUntilIdleTimeout(pool2, info.request);
     }
     function subscribePostgresJs(dc) {
       postgresJsSubscribed || (postgresJsSubscribed = !0, dc.tracingChannel("postgres:query").subscribe({
@@ -16357,7 +19719,7 @@ var require_db_connections = __commonJS({
       }
       attachedPostgresJsPools.add(new WeakRef(sql)), subscribePostgresJs(dc);
     }
-    function attachDatabasePool2(dbPool) {
+    function attachDatabasePool3(dbPool) {
       if (isPostgresJsSql(dbPool)) {
         attachPostgresJsPool(dbPool);
         return;
@@ -16398,7 +19760,7 @@ var require_db_connections = __commonJS({
       }
       throw new Error("Unsupported database pool type");
     }
-    var experimental_attachDatabasePool2 = attachDatabasePool2;
+    var experimental_attachDatabasePool2 = attachDatabasePool3;
   }
 });
 
@@ -18064,7 +21426,7 @@ var require_buffer_stream = __commonJS({
 var require_get_stream = __commonJS({
   "node_modules/get-stream/index.js"(exports2, module2) {
     "use strict";
-    var { constants: BufferConstants } = require("buffer"), stream = require("stream"), { promisify } = require("util"), bufferStream = require_buffer_stream(), streamPipelinePromisified = promisify(stream.pipeline), MaxBufferError = class extends Error {
+    var { constants: BufferConstants } = require("buffer"), stream = require("stream"), { promisify: promisify2 } = require("util"), bufferStream = require_buffer_stream(), streamPipelinePromisified = promisify2(stream.pipeline), MaxBufferError = class extends Error {
       constructor() {
         super("maxBuffer exceeded"), this.name = "MaxBufferError";
       }
@@ -18123,7 +21485,7 @@ var require_merge_stream = __commonJS({
 });
 
 // node_modules/execa/lib/stream.js
-var require_stream2 = __commonJS({
+var require_stream3 = __commonJS({
   "node_modules/execa/lib/stream.js"(exports2, module2) {
     "use strict";
     var isStream = require_is_stream(), getStream = require_get_stream(), mergeStream = require_merge_stream(), handleInput = (spawned, input) => {
@@ -18224,7 +21586,7 @@ var require_command = __commonJS({
 var require_execa = __commonJS({
   "node_modules/execa/index.js"(exports2, module2) {
     "use strict";
-    var path3 = require("path"), childProcess = require("child_process"), crossSpawn = require_cross_spawn(), stripFinalNewline = require_strip_final_newline(), npmRunPath = require_npm_run_path(), onetime = require_onetime(), makeError = require_error(), normalizeStdio = require_stdio(), { spawnedKill, spawnedCancel, setupTimeout, validateTimeout, setExitHandler } = require_kill(), { handleInput, getSpawnedResult, makeAllStream, validateInputSync } = require_stream2(), { mergePromise, getSpawnedPromise } = require_promise(), { joinCommand, parseCommand, getEscapedCommand } = require_command(), DEFAULT_MAX_BUFFER = 1e3 * 1e3 * 100, getEnv2 = ({ env: envOption, extendEnv, preferLocal, localDir, execPath }) => {
+    var path3 = require("path"), childProcess = require("child_process"), crossSpawn = require_cross_spawn(), stripFinalNewline = require_strip_final_newline(), npmRunPath = require_npm_run_path(), onetime = require_onetime(), makeError = require_error(), normalizeStdio = require_stdio(), { spawnedKill, spawnedCancel, setupTimeout, validateTimeout, setExitHandler } = require_kill(), { handleInput, getSpawnedResult, makeAllStream, validateInputSync } = require_stream3(), { mergePromise, getSpawnedPromise } = require_promise(), { joinCommand, parseCommand, getEscapedCommand } = require_command(), DEFAULT_MAX_BUFFER = 1e3 * 1e3 * 100, getEnv2 = ({ env: envOption, extendEnv, preferLocal, localDir, execPath }) => {
       let env = extendEnv ? { ...process.env, ...envOption } : envOption;
       return preferLocal ? npmRunPath.env({ env, cwd: localDir, execPath }) : env;
     }, handleArguments = (file, args, options = {}) => {
@@ -19176,7 +22538,7 @@ var require_exec = __commonJS({
 });
 
 // node_modules/@vercel/cli-exec/dist/index.js
-var require_dist = __commonJS({
+var require_dist2 = __commonJS({
   "node_modules/@vercel/cli-exec/dist/index.js"(exports2, module2) {
     "use strict";
     var __defProp2 = Object.defineProperty, __getOwnPropDesc2 = Object.getOwnPropertyDescriptor, __getOwnPropNames2 = Object.getOwnPropertyNames, __hasOwnProp2 = Object.prototype.hasOwnProperty, __export2 = (target, all) => {
@@ -19200,7 +22562,7 @@ var require_dist = __commonJS({
 });
 
 // node_modules/os-paths/src/lib/index.js
-var require_lib = __commonJS({
+var require_lib3 = __commonJS({
   "node_modules/os-paths/src/lib/index.js"(exports2, module2) {
     "use strict";
     var os = require("os"), paths = require("path"), isWinOS = /^win/i.test(process.platform);
@@ -19234,10 +22596,10 @@ var require_lib = __commonJS({
 });
 
 // node_modules/xdg-portable/src/lib/index.js
-var require_lib2 = __commonJS({
+var require_lib4 = __commonJS({
   "node_modules/xdg-portable/src/lib/index.js"(exports2, module2) {
     "use strict";
-    var path3 = require("path"), osPaths = require_lib(), linux = () => {
+    var path3 = require("path"), osPaths = require_lib3(), linux = () => {
       let object = {};
       return object.cache = () => process.env.XDG_CACHE_HOME || path3.join(osPaths.home() || osPaths.temp(), ".cache"), object.config = () => process.env.XDG_CONFIG_HOME || path3.join(osPaths.home() || osPaths.temp(), ".config"), object.data = () => process.env.XDG_DATA_HOME || path3.join(osPaths.home() || osPaths.temp(), ".local", "share"), object.runtime = () => process.env.XDG_RUNTIME_DIR || void 0, object.state = () => process.env.XDG_STATE_HOME || path3.join(osPaths.home() || osPaths.temp(), ".local", "state"), object;
     }, macos = () => {
@@ -19280,7 +22642,7 @@ var require_lib2 = __commonJS({
 var require_xdg_app_paths = __commonJS({
   "node_modules/xdg-app-paths/index.js"(exports2, module2) {
     "use strict";
-    var path3 = require("path"), os = require("os"), xdg = require_lib2(), isWinOS = /^win/i.test(process.platform);
+    var path3 = require("path"), os = require("os"), xdg = require_lib4(), isWinOS = /^win/i.test(process.platform);
     function _normalizeOptions(options, isolated) {
       if (options = options || {}, typeof options != "object" && (options = { isolated: options }), options.isolated = options.isolated === void 0 || options.isolated === null ? isolated : options.isolated, typeof options.isolated != "boolean")
         throw new TypeError(`Expected boolean for "isolated" argument, got ${typeof options.isolated}`);
@@ -19725,7 +23087,7 @@ var require_token_util = __commonJS({
       saveToken: () => saveToken
     });
     module2.exports = __toCommonJS2(token_util_exports);
-    var path3 = __toESM2(require("path")), fs3 = __toESM2(require("fs")), import_cli_exec = require_dist(), import_cli_files = require_cli_files(), import_token_error = require_token_error(), import_token_io = require_token_io(), import_oauth = require_oauth(), import_auth_errors = require_auth_errors();
+    var path3 = __toESM2(require("path")), fs3 = __toESM2(require("fs")), import_cli_exec = require_dist2(), import_cli_files = require_cli_files(), import_token_error = require_token_error(), import_token_io = require_token_io(), import_oauth = require_oauth(), import_auth_errors = require_auth_errors();
     async function getVercelToken2(options) {
       let configDir = (0, import_cli_files.getGlobalPathConfig)(), authConfig = (0, import_cli_files.tryReadAuthConfig)(configDir);
       if (!authConfig || !authConfig.token && !authConfig.refreshToken)
@@ -19891,7 +23253,7 @@ var require_token = __commonJS({
       refreshToken: () => refreshToken
     });
     module2.exports = __toCommonJS2(token_exports);
-    var import_cli_files = require_cli_files(), import_cli_exec = require_dist(), import_token_error = require_token_error(), import_token_util = require_token_util();
+    var import_cli_files = require_cli_files(), import_cli_exec = require_dist2(), import_token_error = require_token_error(), import_token_util = require_token_util();
     async function refreshToken(options) {
       let projectId = options?.project, teamId = options?.team;
       if (!projectId && !teamId) {
@@ -20233,7 +23595,7 @@ var require_oidc_token_file = __commonJS({
 });
 
 // node_modules/@vercel/oidc/dist/index.js
-var require_dist2 = __commonJS({
+var require_dist3 = __commonJS({
   "node_modules/@vercel/oidc/dist/index.js"(exports2, module2) {
     "use strict";
     var __defProp2 = Object.defineProperty, __getOwnPropDesc2 = Object.getOwnPropertyDescriptor, __getOwnPropNames2 = Object.getOwnPropertyNames, __hasOwnProp2 = Object.prototype.hasOwnProperty, __export2 = (target, all) => {
@@ -20281,7 +23643,7 @@ var require_affinity = __commonJS({
       unstable_getAffinityId: () => unstable_getAffinityId2
     });
     module2.exports = __toCommonJS2(affinity_exports);
-    var import_oidc = require_dist2(), import_get_context = require_get_context(), AFFINITY_ID_HEADER = "x-vercel-affinity-id";
+    var import_oidc = require_dist3(), import_get_context = require_get_context(), AFFINITY_ID_HEADER = "x-vercel-affinity-id";
     function unstable_getAffinityId2() {
       return (0, import_get_context.getContext)().headers?.[AFFINITY_ID_HEADER];
     }
@@ -22543,10 +25905,85 @@ var xpDeNivel = (n2) => 100 + (n2 - 1) * 45, nivelDe = (xp) => {
 }, hoy = (t = Date.now()) => new Date(t - 6 * 36e5).toISOString().slice(0, 10), semanaDe = (t = Date.now()) => {
   let d = new Date(t - 216e5);
   return d.setUTCDate(d.getUTCDate() - (d.getUTCDay() + 6) % 7), d.toISOString().slice(0, 10);
-};
+}, limpiaUsuario = (s) => String(s ?? "").trim().toLowerCase().slice(0, 40), malUsuario = (u) => /^[a-z0-9ñ_.]{3,16}$/.test(u) ? "" : "El usuario lleva de 3 a 16 letras o n\xFAmeros, sin espacios ni acentos", malaClave = (c, u) => c.length < 8 ? "La contrase\xF1a necesita al menos 8 caracteres" : c.length > 100 ? "La contrase\xF1a es demasiado larga" : c.toLowerCase() === u || /^(.)\1+$/.test(c) || ["12345678", "123456789", "1234567890", "password", "contrase\xF1a", "qwertyui", "zafarrancho"].includes(c.toLowerCase()) ? "Esa contrase\xF1a es muy f\xE1cil de adivinar" : "";
 
 // server/almacen.ts
 var import_ioredis = __toESM(require_built3()), import_node_crypto = __toESM(require("node:crypto"));
+
+// node_modules/pg/esm/index.mjs
+var import_lib = __toESM(require_lib2(), 1), Client = import_lib.default.Client, Pool = import_lib.default.Pool, Connection = import_lib.default.Connection, types = import_lib.default.types, Query = import_lib.default.Query, DatabaseError = import_lib.default.DatabaseError, escapeIdentifier = import_lib.default.escapeIdentifier, escapeLiteral = import_lib.default.escapeLiteral, Result = import_lib.default.Result, TypeOverrides = import_lib.default.TypeOverrides, defaults = import_lib.default.defaults;
+
+// server/base.ts
+var import_functions = __toESM(require_functions()), URL_B = process.env.DATABASE_URL || process.env.POSTGRES_URL || "", pool = URL_B ? new Pool({ connectionString: URL_B.replace("sslmode=require", "sslmode=verify-full"), max: 4, idleTimeoutMillis: 5e3, connectionTimeoutMillis: 6e3, query_timeout: 8e3 }) : null;
+pool && (pool.on("error", (e2) => console.error("base", e2.message)), (0, import_functions.attachDatabasePool)(pool));
+var hayBase = !!pool, TABLAS = `
+create table if not exists perfiles (id text primary key, datos jsonb not null, rev int not null, unido text, creado timestamptz not null default now(), visto timestamptz not null default now());
+create table if not exists cuentas (usuario text primary key, perfil text not null unique, clave text not null, recupera text not null, fallos int not null default 0, hasta timestamptz, creada timestamptz not null default now());
+create table if not exists puntos (tabla text not null, id text not null, v double precision not null, vence timestamptz, primary key (tabla, id));
+create index if not exists puntos_top on puntos (tabla, v desc);
+create index if not exists puntos_id on puntos (id);`, lista = null, prepara = async () => {
+  let c = await pool.connect();
+  try {
+    (await c.query("select to_regclass('puntos_id') x")).rows[0].x ? await c.query("delete from puntos where vence < now()") : await c.query(`begin; select pg_advisory_xact_lock(7201); ${TABLAS} commit;`);
+  } catch (e2) {
+    throw await c.query("rollback").catch(() => {
+    }), e2;
+  } finally {
+    c.release();
+  }
+}, pausa = 0, consulta = async (sql, v = []) => {
+  if (!pool || Date.now() < pausa) throw new Error("sin base");
+  try {
+    return await (lista ??= prepara()), (await pool.query(sql, v)).rows;
+  } catch (e2) {
+    let cod = e2.code ?? "";
+    throw /^(22|23|42)/.test(cod) || (lista = null, pausa = Date.now() + 15e3), console.error("base", cod, e2.message), e2;
+  }
+};
+
+// server/funde.ts
+var MAXIMOS = /* @__PURE__ */ new Set(["mejor", "maxTrofeos", "rev", "max", "ses"]), ENTEROS = /* @__PURE__ */ new Set(["mazo"]), PIEZAS = { reto: "d", temp: "id" }, igual = (a, b) => JSON.stringify(a) === JSON.stringify(b), esObj = (x) => !!x && typeof x == "object" && !Array.isArray(x), llave = (x) => String(typeof x == "object" && x ? x.id ?? x.d ?? JSON.stringify(x) : x), une = (b, m, s, k2 = "") => {
+  if (igual(m, b)) return s;
+  if (igual(s, b) || s === void 0) return m;
+  if (m === void 0) return s;
+  if (k2 in PIEZAS) {
+    let q = PIEZAS[k2];
+    return m[q] !== s[q] ? String(m[q]) > String(s[q]) ? m : s : (m.pts ?? -1) >= (s.pts ?? -1) ? m : s;
+  }
+  if (typeof m == "number" && typeof s == "number") return MAXIMOS.has(k2) ? Math.max(m, s) : s + m - (typeof b == "number" ? b : 0);
+  if (Array.isArray(m) && Array.isArray(s) && !ENTEROS.has(k2)) {
+    let B = new Map((b ?? []).map((x) => [llave(x), x])), M2 = new Map(m.map((x) => [llave(x), x])), S = new Map(s.map((x) => [llave(x), x]));
+    for (let q of B.keys()) M2.has(q) || S.delete(q);
+    for (let [q, x] of M2) B.has(q) ? S.has(q) && !igual(x, B.get(q)) && S.set(q, x) : S.has(q) || S.set(q, x);
+    return [...S.values()];
+  }
+  if (esObj(m) && esObj(s)) {
+    for (let q of ["d", "id"]) if (m[q] !== s[q]) return String(m[q] ?? "") > String(s[q] ?? "") ? m : s;
+    let b0 = esObj(b) && ["d", "id"].every((q) => b[q] === m[q]) ? b : {}, r = {};
+    for (let q of /* @__PURE__ */ new Set([...Object.keys(s), ...Object.keys(m)])) {
+      let v = une(b0[q], m[q], s[q], q);
+      v !== void 0 && (r[q] = v);
+    }
+    return r;
+  }
+  return m;
+}, funde = (base, mio, suyo) => {
+  let b = structuredClone(base), r = {}, lotes = [["dia", ["misiones", "cobradas", "racha"]], ["semana", ["ptsSemana"]]], fijo = {};
+  for (let [k2, l2] of lotes) {
+    let m = mio[k2] ?? "", s = suyo[k2] ?? "";
+    if (m !== s) for (let q of [k2, ...l2]) fijo[q] = (m > s ? mio : suyo)[q];
+    else if (m !== b[k2]) for (let q of l2)
+      q === "racha" ? fijo[q] = Math.max(mio.racha, suyo.racha) : b[q] = q === "misiones" ? {} : q === "cobradas" ? [] : 0;
+  }
+  for (let q of /* @__PURE__ */ new Set([...Object.keys(suyo), ...Object.keys(mio)])) r[q] = q in fijo ? fijo[q] : une(b[q], mio[q], suyo[q], q);
+  return r.monedas = Math.max(0, r.monedas), r.trofeos = Math.max(0, r.trofeos), structuredClone(r);
+}, junta = (cuenta, suelto) => {
+  let r = funde({ ...nuevoPerfil(""), dia: suelto.dia, semana: suelto.semana }, suelto, cuenta), c = cuenta;
+  for (let k2 of ["id", "cta", "ses", "rev", "nombre", "avatar", "marco", "equipo", "dia", "racha", "misiones", "cobradas", "semana", "ptsSemana", "buz", "reto", "temp"]) c[k2] !== void 0 && (r[k2] = structuredClone(c[k2]));
+  return cuenta.mazo && (r.mazo = [...cuenta.mazo]), r.trofeos = Math.max(cuenta.trofeos, suelto.trofeos), r.maxTrofeos = Math.max(cuenta.maxTrofeos, suelto.maxTrofeos), r.diaria = cuenta.diaria > suelto.diaria ? cuenta.diaria : suelto.diaria, r.amigos = (r.amigos ?? []).filter((a) => a.id !== cuenta.id && a.id !== suelto.id), r;
+};
+
+// server/almacen.ts
 var URL_R = process.env.REDIS_URL || process.env.KV_URL || process.env.UPSTASH_REDIS_URL || "", abre = () => {
   let r = new import_ioredis.default(URL_R, { maxRetriesPerRequest: 2, enableReadyCheck: !1, connectTimeout: 6e3, ...URL_R.startsWith("rediss") ? { tls: {} } : {} });
   return r.on("error", (e2) => console.error("redis", e2.message)), r;
@@ -22563,62 +26000,69 @@ var URL_R = process.env.REDIS_URL || process.env.KV_URL || process.env.UPSTASH_R
   } catch {
     return null;
   }
-}, limpiaNombre = (s) => String(s ?? "").replace(/[\p{C}<>]/gu, "").replace(/\s+/g, " ").trim().slice(0, 16), nuevoPerfil = (nombre) => ({ id: import_node_crypto.default.randomBytes(9).toString("base64url"), nombre: limpiaNombre(nombre) || "Invitado", avatar: "a_zorro", marco: "m_liso", xp: 0, monedas: 200, trofeos: 0, maxTrofeos: 0, items: [], equipo: { ejercito: "reino", piloto: "caballero", kart: "k_rojo" }, stats: {}, logros: [], dia: "", racha: 0, misiones: {}, cobradas: [], semana: "", ptsSemana: 0, diaria: "", rev: 0 }), tiene = (p, id) => esSuyo(p, id), mem = { perfil: /* @__PURE__ */ new Map(), z: /* @__PURE__ */ new Map(), n: /* @__PURE__ */ new Map() }, leePerfil = async (id) => {
-  if (redis) try {
-    let s = await redis.get("p:" + id);
-    return s ? JSON.parse(s) : null;
-  } catch {
-    return null;
+}, limpiaNombre = (s) => String(s ?? "").replace(/[\p{C}<>]/gu, "").replace(/\s+/g, " ").trim().slice(0, 16), nuevoPerfil = (nombre) => ({ id: import_node_crypto.default.randomBytes(9).toString("base64url"), nombre: limpiaNombre(nombre) || "Invitado", avatar: "a_zorro", marco: "m_liso", xp: 0, monedas: 200, trofeos: 0, maxTrofeos: 0, items: [], equipo: { ejercito: "reino", piloto: "caballero", kart: "k_rojo" }, stats: {}, logros: [], dia: "", racha: 0, misiones: {}, cobradas: [], semana: "", ptsSemana: 0, diaria: "", rev: 0 }), tiene = (p, id) => esSuyo(p, id), mem = { z: /* @__PURE__ */ new Map(), n: /* @__PURE__ */ new Map() }, ficha = (p) => ({ nombre: p.nombre, avatar: p.avatar, marco: p.marco, nivel: nivelDe(p.xp).nivel, trofeos: p.trofeos }), puntosDe = (p) => [["liga", p.trofeos, 0], ["sem:" + p.semana, p.ptsSemana, 15], ...Object.entries(p.stats).map(([j, s]) => ["g:" + j, s.g, 0])], estados = /* @__PURE__ */ new WeakMap(), contenido = (p) => {
+  let { rev, ...x } = p;
+  return JSON.stringify(x);
+}, leeFila = async (id) => {
+  let f = (await consulta("select datos, rev, unido from perfiles where id = $1", [id]))[0];
+  return f && (f.datos.rev = f.rev), f ?? null;
+}, sigue = (p, base) => (estados.set(p, { base: base && structuredClone(base), entrada: structuredClone(p), dicho: base ? contenido(base) : "", cola: Promise.resolve(!0) }), p), vacio = (p) => !p.cta && !p.items.length && !p.amigos?.length && !p.solic?.length && !Object.keys(p.stats).length, escribe = async (p, e2) => {
+  if (e2.base === void 0) {
+    let f = await leeFila(p.id);
+    if (f?.unido) return !1;
+    e2.base = f?.datos ?? null, f && p.xp < f.datos.xp && Object.assign(p, funde(e2.entrada, p, f.datos));
   }
-  return mem.perfil.get(id) ?? null;
-}, ficha = (p) => ({ nombre: p.nombre, avatar: p.avatar, marco: p.marco, nivel: nivelDe(p.xp).nivel, trofeos: p.trofeos }), guardaPerfil = async (p) => {
-  p.rev++;
-  let s = "sem:" + p.semana;
-  if (redis)
-    try {
-      let m = redis.pipeline().set("p:" + p.id, JSON.stringify(p)).hset("rk:n", p.id, JSON.stringify(ficha(p))).zadd("rk:liga", p.trofeos, p.id);
-      p.ptsSemana && m.zadd("rk:" + s, p.ptsSemana, p.id).expire("rk:" + s, 86400 * 15), await m.exec();
-    } catch (e2) {
-      console.error("guardar", e2.message);
-    }
-  else
-    mem.perfil.set(p.id, p), mem.n.set(p.id, ficha(p)), sumaMem("liga", p.id, p.trofeos), p.ptsSemana && sumaMem(s, p.id, p.ptsSemana);
+  for (let i = 0; i < 5; i++) {
+    let b = e2.base, mio = structuredClone(p);
+    if (b ? contenido(b) === contenido(mio) : vacio(mio)) return !0;
+    b && mio.rev <= b.rev && (mio.rev = p.rev = b.rev + 1);
+    let antes = new Map(b ? puntosDe(b).map((x) => [x[0], x[1]]) : []), pts = puntosDe(mio).filter((x) => x[1] !== (antes.get(x[0]) ?? 0));
+    if ((await consulta(
+      `with g as (${b ? "update perfiles set datos = $2, rev = $3, visto = now() where id = $1 and rev = $7 and unido is null returning id" : "insert into perfiles (id, datos, rev) select $1, $2, $3 where $7::int is null on conflict do nothing returning id"}), x as (insert into puntos (tabla, id, v, vence) select t, $1, v, case when d > 0 then now() + d * interval '1 day' end from unnest($4::text[], $5::float8[], $6::int[]) as u(t, v, d) where exists (select from g) on conflict (tabla, id) do update set v = excluded.v, vence = excluded.vence) select id from g`,
+      [mio.id, JSON.stringify(mio), mio.rev, pts.map((x) => x[0]), pts.map((x) => x[1]), pts.map((x) => x[2]), b?.rev ?? null]
+    )).length)
+      return e2.base = mio, !0;
+    let f = await leeFila(p.id);
+    if (f?.unido) return !1;
+    f && (Object.assign(p, funde(!b || e2.entrada.rev > b.rev && f.rev >= e2.entrada.rev ? e2.entrada : b, p, f.datos)), p.rev = Math.max(p.rev, f.rev) + 1, e2.dicho = contenido(p)), e2.base = f?.datos ?? null;
+  }
+  return !1;
+}, guardaPerfil = (p) => {
+  let e2 = estados.get(p) ?? estados.get(sigue(p, void 0)), s = contenido(p);
+  if (s !== e2.dicho && (p.rev++, e2.dicho = s), !hayBase) {
+    mem.n.set(p.id, ficha(p));
+    for (let [k2, v] of puntosDe(p)) v && sumaMem(k2, p.id, v);
+    return Promise.resolve(!1);
+  }
+  return e2.cola = e2.cola.then(() => escribe(p, e2)).catch(() => !1);
 }, sumaMem = (k2, id, v) => {
   mem.z.has(k2) || mem.z.set(k2, /* @__PURE__ */ new Map()), mem.z.get(k2).set(id, v);
 }, marca = async (k2, id, v, modo, ttl = 0) => {
-  if (redis) {
+  if (hayBase) {
     try {
-      let m = redis.pipeline();
-      modo === "max" ? m.zadd("rk:" + k2, "GT", v, id) : m.zincrby("rk:" + k2, v, id), ttl && m.expire("rk:" + k2, ttl), await m.exec();
+      await consulta(`insert into puntos (tabla, id, v, vence) values ($1, $2, $3, case when $4::int > 0 then now() + $4::int * interval '1 second' end) on conflict (tabla, id) do update set v = ${modo === "max" ? "greatest(puntos.v, excluded.v)" : "puntos.v + excluded.v"}, vence = excluded.vence`, [k2, id, v, Math.round(ttl)]);
     } catch {
     }
     return;
   }
-  let a = mem.z.get(k2)?.get(id) ?? 0;
-  sumaMem(k2, id, modo === "max" ? Math.max(a, v) : a + v);
+  let a = mem.z.get(k2)?.get(id);
+  sumaMem(k2, id, a === void 0 ? v : modo === "max" ? Math.max(a, v) : a + v);
 }, cacheTop = /* @__PURE__ */ new Map(), top = async (k2, id) => {
-  let c = cacheTop.get(k2);
-  if (!c || Date.now() - c.t > (redis ? 15e3 : 800)) {
-    let pares = [], fichas = [];
-    if (redis)
-      try {
-        let r = await redis.zrevrange("rk:" + k2, 0, 49, "WITHSCORES");
-        for (let i = 0; i < r.length; i += 2) pares.push([r[i], +r[i + 1]]);
-        pares.length && (fichas = (await redis.hmget("rk:n", ...pares.map((p) => p[0]))).map((x) => x ? JSON.parse(x) : null));
-      } catch {
-      }
-    else
-      pares = [...mem.z.get(k2) ?? []].sort((a, b) => b[1] - a[1]).slice(0, 50), fichas = pares.map((p) => mem.n.get(p[0]));
-    c = { t: Date.now(), l: pares.map((p, i) => ({ id: p[0], v: p[1], ...fichas[i] })).filter((x) => x.nombre && x.v > 0) }, cacheTop.set(k2, c);
+  let c = cacheTop.get(k2), fijo = hayBase, yo = null;
+  if (!hayBase) {
+    let l2 = [...mem.z.get(k2) ?? []].sort((a, b) => b[1] - a[1]).slice(0, 50).map(([id2, v]) => ({ id: id2, v, ...mem.n.get(id2) })).filter((x) => x.nombre && x.v > 0);
+    return { l: l2, yo: l2.findIndex((x) => x.id === id) + 1 || null, fijo };
   }
-  let yo = c.l.findIndex((x) => x.id === id) + 1;
-  if (!yo && redis) try {
-    let r = await redis.zrevrank("rk:" + k2, id);
-    yo = r === null ? null : r + 1;
+  try {
+    if (!c || Date.now() - c.t > 15e3) {
+      let f = await consulta("select x.id, x.v, p.datos->>'nombre' nombre, p.datos->>'avatar' avatar, p.datos->>'marco' marco, (p.datos->>'xp')::float8 xp, (p.datos->>'trofeos')::float8 trofeos from puntos x join perfiles p on p.id = x.id where x.tabla = $1 and x.v > 0 and p.unido is null order by x.v desc, x.id limit 50", [k2]);
+      c = { t: Date.now(), l: f.map(({ xp, ...x }) => ({ ...x, nivel: nivelDe(xp).nivel })) }, cacheTop.size > 200 && cacheTop.clear(), cacheTop.set(k2, c);
+    }
+    yo = c.l.findIndex((x) => x.id === id) + 1, yo || (yo = +(await consulta("select 1 + (select count(*) from puntos o where o.tabla = $1 and o.v > m.v) n from puntos m where m.tabla = $1 and m.id = $2 and m.v > 0", [k2, id]))[0]?.n || null);
   } catch {
-    yo = null;
+    fijo = !1;
   }
-  return { l: c.l, yo: yo || null, fijo: !!redis };
+  return { l: c?.l ?? [], yo: yo || null, fijo };
 }, alDia = (p) => {
   let d = hoy(), sem = semanaDe(), bono = 0;
   if (p.items ??= [], p.misiones ??= {}, p.cobradas ??= [], p.diaria ??= "", p.semana !== sem && (p.semana = sem, p.ptsSemana = 0), p.dia !== d) {
@@ -22890,8 +26334,8 @@ var RARA = 350;
 var import_node_crypto2 = __toESM(require("node:crypto"));
 
 // server/kv.ts
-var import_node_async_hooks = require("node:async_hooks"), import_functions = __toESM(require_functions());
-var cache = (0, import_functions.getCache)({ namespace: "zf" }), dentro = import_node_async_hooks.AsyncLocalStorage.snapshot(), recuerdaContexto = () => {
+var import_node_async_hooks = require("node:async_hooks"), import_functions2 = __toESM(require_functions());
+var cache = (0, import_functions2.getCache)({ namespace: "zf" }), dentro = import_node_async_hooks.AsyncLocalStorage.snapshot(), recuerdaContexto = () => {
   dentro = import_node_async_hooks.AsyncLocalStorage.snapshot();
 }, lee = async (k2) => {
   try {
@@ -22943,7 +26387,7 @@ var nuevoAm = () => ({ ve: !1, va: !1, tBuz: 0, tPres: 0, firmaPres: "", ult: ""
     return revisa3(2), q;
   }, manda3 = async (a, k2, p, x = {}) => {
     let m = { id: idNuevo(), t: Date.now(), k: k2, de: carta(p), ...x }, c = o.porPid.get(a);
-    return c?.p ? (recibe(c, m) && await o.guarda(c), lista2(c)) : await deja(a, m), m;
+    return c?.p ? (recibe(c, m) && await o.guarda(c), lista3(c)) : await deja(a, m), m;
   }, suma = (p, a) => {
     p.amigos = [...quita(p.amigos, a.id), a].slice(-50), p.solic = quita(p.solic, a.id), p.pedidas = (p.pedidas ?? []).filter((x) => x !== a.id), p.fuera = (p.fuera ?? []).filter((x) => x !== a.id);
   }, recibe = (c, m) => {
@@ -22981,7 +26425,7 @@ var nuevoAm = () => ({ ve: !1, va: !1, tBuz: 0, tPres: 0, firmaPres: "", ult: ""
       let d = await lee("u:" + p.id);
       d && d.inst !== INST && viva(d) || await pon("u:" + p.id, { t: Date.now(), on: !1, inst: INST, c: carta(p), sala: null }, 30 * 86400);
     }, 2500);
-  }, lista2 = async (c, forzar = !1) => {
+  }, lista3 = async (c, forzar = !1) => {
     let p = c.p;
     if (!p) return;
     let m = { t: "amigos", l: await Promise.all((p.amigos ?? []).map(async (a) => {
@@ -23009,7 +26453,7 @@ var nuevoAm = () => ({ ve: !1, va: !1, tBuz: 0, tPres: 0, firmaPres: "", ult: ""
       try {
         let now = Date.now(), am = c.p.amigos ?? [], fuera2 = am.filter((a) => !o.porPid.get(a.id)?.p), cerca3 = fuera2.some((a) => viva(visto.get(a.id)?.d));
         if ((prisa || now - c.am.tBuz > (now < c.am.espera ? 3e3 : cerca3 || c.am.ve && am.length ? 5e3 : am.length ? 12e3 : 3e4)) && (c.am.tBuz = now, await buzon(c)), !c.p) return;
-        await presencia(c), await mira2(c, prisa), await lista2(c);
+        await presencia(c), await mira2(c, prisa), await lista3(c);
       } catch (e2) {
         console.error("amigos", e2);
       } finally {
@@ -23019,13 +26463,13 @@ var nuevoAm = () => ({ ve: !1, va: !1, tBuz: 0, tPres: 0, firmaPres: "", ult: ""
   };
   return { paso: paso2, pide: async (c, m) => {
     let p = c.p, id = String(m.id ?? "").slice(0, 24), es = (p.amigos ?? []).some((a) => a.id === id), lleno = (p.amigos ?? []).length >= 50, mal = (x) => c.manda({ t: "aviso", m: x }), listo2 = async () => {
-      await o.guarda(c), await lista2(c);
+      await o.guarda(c), await lista3(c);
     }, alta = async (a, k2) => {
       suma(p, a), c.am.espera = Date.now() + 3e4, await listo2(), await manda3(a.id, k2, p), c.manda({ t: "amigo", k: "nuevo", de: a }), paso2(c, !0);
     };
     switch (m.t) {
       case "am-ve":
-        c.am.ve = !!m.ve, c.am.ve && (await lista2(c, !0), paso2(c));
+        c.am.ve = !!m.ve, c.am.ve && (await lista3(c, !0), paso2(c));
         return;
       case "am-espera":
         c.am.espera = Date.now() + 4 * 6e4;
@@ -23069,7 +26513,100 @@ var nuevoAm = () => ({ ve: !1, va: !1, tBuz: 0, tPres: 0, firmaPres: "", ult: ""
         return c.manda({ t: "dm", con: id, id: r.id, m: x, h: r.t, mio: !0 });
       }
     }
-  }, cierra: cierra5 };
+  }, cierra: cierra5, muda: async (viejo, c) => {
+    for (let a of viejo.amigos ?? []) a.id !== c.pid && (await manda3(a.id, "baja", viejo), await manda3(a.id, "alta", c.p));
+  } };
+};
+
+// server/cuentas.ts
+var import_node_crypto3 = __toESM(require("node:crypto")), import_node_util = require("node:util");
+var scrypt = (0, import_node_util.promisify)(import_node_crypto3.default.scrypt), COSTO = { N: 16384, r: 8, p: 5 }, cifra = async (c, sal = import_node_crypto3.default.randomBytes(16)) => sal.toString("base64url") + "." + (await scrypt(c.normalize("NFKC"), sal, 32, COSTO)).toString("base64url"), coincide = async (c, g2) => {
+  let a = Buffer.from(await cifra(c, Buffer.from(g2.split(".")[0], "base64url"))), b = Buffer.from(g2);
+  return a.length === b.length && import_node_crypto3.default.timingSafeEqual(a, b);
+}, LETRAS = "ABCDEFGHJKMNPQRSTUVWXYZ23456789", codigoNuevo = () => Array.from({ length: 16 }, (_, i) => (i && i % 4 === 0 ? "-" : "") + LETRAS[import_node_crypto3.default.randomInt(LETRAS.length)]).join(""), huella = (c) => import_node_crypto3.default.createHash("sha256").update(c.toUpperCase().replace(/[^A-Z0-9]/g, "")).digest("base64url"), texto = (x) => typeof x == "string" ? x.slice(0, 200) : "", NADIE = "AAAAAAAAAAAAAAAAAAAAAA.AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA", frenos = /* @__PURE__ */ new Map(), frena = (k2, max, ms) => {
+  frenos.size > 5e3 && frenos.clear();
+  let f = frenos.get(k2), now = Date.now();
+  return !f || now - f.t > ms ? (frenos.set(k2, { n: 1, t: now }), !1) : ++f.n > max;
+}, montaCuentas = (o) => {
+  let busca = async (u) => (await consulta("select * from cuentas where usuario = $1", [limpiaUsuario(u)]))[0], revisa3 = async (c, u, prueba) => {
+    if (frena("e" + c.ip, 40, 6e5)) throw "Demasiados intentos. Espera unos minutos.";
+    let f = await busca(u);
+    if (f?.hasta && +f.hasta > Date.now()) throw "Demasiados intentos con esa cuenta. Espera un minuto.";
+    return !await prueba(f ?? { usuario: "", perfil: "", clave: NADIE, recupera: "", hasta: null }) || !f ? (f && await consulta("update cuentas set fallos = case when fallos >= 7 then 0 else fallos + 1 end, hasta = case when fallos >= 7 then now() + interval '1 minute' end where usuario = $1", [f.usuario]), null) : (await consulta("update cuentas set fallos = 0, hasta = null where usuario = $1 and (fallos > 0 or hasta is not null)", [f.usuario]), f);
+  }, cargaDe = async (f) => {
+    let r = await leeFila(f.perfil);
+    if (!r || r.unido) throw new Error("cuenta sin perfil");
+    return sigue(r.datos, r.datos);
+  }, hechas = {
+    async crea(c, m) {
+      let p = c.p, u = limpiaUsuario(m.u), k2 = texto(m.c);
+      if (!p) return;
+      if (p.cta) throw "Ya tienes cuenta";
+      let mal = malUsuario(u) || malaClave(k2, u);
+      if (mal) throw mal;
+      if (frena("c" + c.ip, 12, 36e5)) throw "Se crearon muchas cuentas desde esta conexi\xF3n. Intenta m\xE1s tarde.";
+      if (await busca(u)) throw "Ese usuario ya est\xE1 ocupado. Prueba con otro.";
+      let codigo2 = codigoNuevo(), clave = await cifra(k2);
+      p.cta = u, p.ses = 1;
+      let ok = !1;
+      try {
+        ok = await guardaPerfil(p) && (await consulta("insert into cuentas (usuario, perfil, clave, recupera) values ($1, $2, $3, $4) on conflict do nothing returning usuario", [u, p.id, clave, huella(codigo2)])).length > 0;
+      } finally {
+        ok || (delete p.cta, delete p.ses, await guardaPerfil(p));
+      }
+      if (!ok) throw "Ese usuario ya est\xE1 ocupado. Prueba con otro.";
+      o.pon(c, p), o.perfil(c, { cta: "creada", codigo: codigo2 });
+    },
+    async entra(c, m) {
+      if (c.sala) throw "Sal de la sala antes de cambiar de cuenta";
+      let f = await revisa3(c, texto(m.u), (f2) => coincide(texto(m.c), f2.clave));
+      if (!f) throw "El usuario o la contrase\xF1a no coinciden";
+      let p = await cargaDe(f), viejo = c.p, sumado = !1;
+      if (viejo && viejo.id === p.id)
+        return o.pon(c, p), o.perfil(c, { cta: "entro" });
+      m.junta && viejo && !viejo.cta && tot(viejo, "j") > 0 && (await consulta("insert into perfiles (id, datos, rev, unido) values ($1, $2, $3, $4) on conflict (id) do update set unido = excluded.unido where perfiles.unido is null returning id", [viejo.id, JSON.stringify(viejo), viejo.rev, p.id])).length && (await consulta("delete from puntos where id = $1", [viejo.id]), Object.assign(p, junta(p, viejo)), await guardaPerfil(p), sumado = !0), o.pon(c, p), o.perfil(c, { cta: "entro", sumado }), sumado && await o.mudaAmigos(viejo, c), await o.luego(c, m);
+    },
+    async recupera(c, m) {
+      if (c.sala) throw "Sal de la sala antes de cambiar de cuenta";
+      let u = limpiaUsuario(m.u), k2 = texto(m.c), mal = malaClave(k2, u);
+      if (mal) throw mal;
+      let h = huella(texto(m.k)), f = await revisa3(c, u, async (f2) => f2.recupera === h);
+      if (!f) throw "El usuario o el c\xF3digo no coinciden";
+      let codigo2 = codigoNuevo();
+      await consulta("update cuentas set clave = $2, recupera = $3 where usuario = $1", [f.usuario, await cifra(k2), huella(codigo2)]);
+      let p = await cargaDe(f);
+      p.ses = (p.ses ?? 0) + 1, await guardaPerfil(p), o.pon(c, p), o.perfil(c, { cta: "recuperada", codigo: codigo2 }), await o.luego(c, m);
+    },
+    async clave(c, m) {
+      let p = c.p;
+      if (!p?.cta) return;
+      let k2 = texto(m.c), mal = malaClave(k2, p.cta);
+      if (mal) throw mal;
+      let f = await revisa3(c, p.cta, (f2) => coincide(texto(m.c0), f2.clave));
+      if (!f) throw "La contrase\xF1a actual no es esa";
+      let codigo2 = codigoNuevo();
+      await consulta("update cuentas set clave = $2, recupera = $3 where usuario = $1", [f.usuario, await cifra(k2), huella(codigo2)]), p.ses = (p.ses ?? 0) + 1, await guardaPerfil(p), o.pon(c, p), o.perfil(c, { cta: "cambiada", codigo: codigo2 });
+    },
+    async borra(c, m) {
+      let p = c.p;
+      if (!p?.cta) return;
+      if (c.sala) throw "Sal de la sala antes de borrar tu cuenta";
+      let f = await revisa3(c, p.cta, (f2) => coincide(texto(m.c), f2.clave));
+      if (!f) throw "La contrase\xF1a no es esa";
+      await consulta("with a as (delete from cuentas where usuario = $1), b as (delete from puntos where id = $2) update perfiles set datos = '{}', unido = 'borrada' where id = $2", [f.usuario, p.id]), o.pon(c, null), c.manda({ t: "quien", cuentas: !0, fuera: "borrada" });
+    }
+  };
+  return async (c, m) => {
+    let f = hechas[String(m.t).slice(4)];
+    if (f) {
+      if (!hayBase) return c.manda({ t: "cta-mal", m: "Las cuentas todav\xEDa no est\xE1n disponibles" });
+      try {
+        await f(c, m);
+      } catch (e2) {
+        typeof e2 != "string" && console.error("cuentas", m.t, e2.message), c.manda({ t: "cta-mal", m: typeof e2 == "string" ? e2 : "No pudimos llegar a la base de datos. Intenta de nuevo en un momento." });
+      }
+    }
+  };
 };
 
 // shared/reto.ts
@@ -23115,9 +26652,14 @@ var abreReto = (p) => {
   if (!mesViejo(p))
     return p.temp ??= nuevaTemp(p), null;
   let t = p.temp, id = t.id, pos = 0;
-  if (t.j >= MIN_TEMP && t.pts) {
+  if (t.j >= MIN_TEMP && t.pts) for (let i = 0; i < 3; i++) {
     let r = await top("tem:" + id, p.id).catch(() => null);
-    r?.fijo && (pos = r.yo ?? 0);
+    if (r?.fijo) {
+      pos = r.yo ?? 0;
+      break;
+    }
+    if (!hayBase) break;
+    await new Promise((s) => setTimeout(s, 400));
   }
   if (p.temp?.id !== id || (p.temp = nuevaTemp(p), !t.j)) return null;
   let liga = ligaDe(t.max).id;
@@ -23128,7 +26670,7 @@ var abreReto = (p) => {
 };
 
 // shared/noche.ts
-var MIN_RONDAS = 2, MAX_RONDAS = 8, CUPO_NOCHE = 12, DESCANSO = 3e4, PUNTOS = [10, 7, 5, 4, 3, 2], puntosDe = (pos, doble) => (PUNTOS[pos - 1] ?? 1) * (doble ? 2 : 1), OP_NOCHE = { ajedrez: { min: 5 }, cultura: { n: 7 }, golf: { n: 3 }, garabato: { n: 1, seg: 60 }, carreras: { vueltas: 2 }, tropezon: { n: 1 }, royale: { rel: 2 }, brasa: { rel: 2 } }, cupoNoche = (l2) => Math.min(CUPO_NOCHE, ...l2.map((j) => JUEGOS[j].max)), caben = (n2) => ORDEN.filter((j) => JUEGOS[j].max >= n2), sorteo = (cuantos, n2) => {
+var MIN_RONDAS = 2, MAX_RONDAS = 8, CUPO_NOCHE = 12, DESCANSO = 3e4, PUNTOS = [10, 7, 5, 4, 3, 2], puntosDe2 = (pos, doble) => (PUNTOS[pos - 1] ?? 1) * (doble ? 2 : 1), OP_NOCHE = { ajedrez: { min: 5 }, cultura: { n: 7 }, golf: { n: 3 }, garabato: { n: 1, seg: 60 }, carreras: { vueltas: 2 }, tropezon: { n: 1 }, royale: { rel: 2 }, brasa: { rel: 2 } }, cupoNoche = (l2) => Math.min(CUPO_NOCHE, ...l2.map((j) => JUEGOS[j].max)), caben = (n2) => ORDEN.filter((j) => JUEGOS[j].max >= n2), sorteo = (cuantos, n2) => {
   let l2 = caben(Math.max(3, n2));
   for (let i = l2.length - 1; i > 0; i--) {
     let j = Math.floor(Math.random() * (i + 1));
@@ -23144,7 +26686,7 @@ var MIN_RONDAS = 2, MAX_RONDAS = 8, CUPO_NOCHE = 12, DESCANSO = 3e4, PUNTOS = [1
     let x = n2.t.find((y) => y.pid === r.pid);
     if (x ? Object.assign(x, q) : n2.t.push(x = { ...q, pts: 0, oros: 0, ult: 0, ultPos: 99, antes: 0, jugo: 0 }), !q.esta) continue;
     let pos = 1 + van.filter((y) => y.r.pos < r.pos).length;
-    x.ultPos = pos, x.ult = puntosDe(pos, doble), x.pts += x.ult, x.jugo++, pos === 1 && (x.oros++, pids.push(r.pid));
+    x.ultPos = pos, x.ult = puntosDe2(pos, doble), x.pts += x.ult, x.jugo++, pos === 1 && (x.oros++, pids.push(r.pid));
   }
   if (n2.t.sort(compara), n2.ganan.push({ juego: n2.juegos[n2.i], pids }), n2.i++, n2.fin = n2.i >= n2.juegos.length, n2.fin) {
     let ahi = n2.t.filter((x) => x.esta), a = ahi[0];
@@ -23833,9 +27375,9 @@ for (let i = 0; i + 1 < L.length; i += 2) {
       if (k2 = ix.get(norm(a)) ?? ix.get(sinArt(norm(a))), k2 !== void 0) break;
     k2 === void 0 ? (k2 = r.length, r.push({ n: al[0], al, m: 0, p })) : r[k2].al.push(...al);
     for (let a of al) liga(a, k2);
-  }, lista2 = (s) => s.split(",").map((x) => x.trim()).filter(Boolean).map((x) => x.split("/").map((y) => y.trim()).filter(Boolean)), base = lista2(L[i + 1]);
+  }, lista3 = (s) => s.split(",").map((x) => x.trim()).filter(Boolean).map((x) => x.split("/").map((y) => y.trim()).filter(Boolean)), base = lista3(L[i + 1]);
   base.forEach((al, j) => mete(al, j / base.length));
-  let ex = lista2(EXTRA[q] ?? "");
+  let ex = lista3(EXTRA[q] ?? "");
   if (ex.forEach((al, j) => mete(al, 0.4 + 0.6 * j / ex.length)), /^Un país|^Una isla/.test(q)) for (let n2 of PAISES) {
     let k2 = ix.get(norm(n2[0])) ?? ix.get(norm(n2[1]));
     if (k2 !== void 0) for (let a of q.startsWith("Una") ? n2.slice(0, 3) : n2) liga(a, k2);
@@ -23929,15 +27471,15 @@ var SILABAS = {
 };
 
 // server/games/bomba.ts
-var dic = null, lista = [], diccionario = () => {
+var dic = null, lista2 = [], diccionario = () => {
   if (dic) return dic;
   let f = [import_node_path.default.join(process.cwd(), "data/palabras.txt.gz"), import_node_path.default.join(__dirname, "../data/palabras.txt.gz")].find((p) => import_node_fs.default.existsSync(p));
-  return lista = import_node_zlib.default.gunzipSync(import_node_fs.default.readFileSync(f)).toString("utf8").split(`
-`), dic = new Set(lista);
+  return lista2 = import_node_zlib.default.gunzipSync(import_node_fs.default.readFileSync(f)).toString("utf8").split(`
+`), dic = new Set(lista2);
 }, limpia = (s) => s.toLowerCase().replace(/ñ/g, "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/\u0001/g, "\xF1").replace(/[^a-zñ]/g, ""), ABC = "abcdefghijlmnopqrstuvz", nueva = (s, op) => {
   let f = s.ronda < 6 ? 0 : s.ronda < 16 ? 0.5 : 0.75, R = dado(op, s.ronda), r = R();
   s.sil = azar(r > f ? SILABAS.facil : r > f * 0.35 ? SILABAS.media : SILABAS.dificil, R);
-}, pub2 = (c, now) => ({ k: "estado", sil: c.s.sil, turno: c.s.turno, falta: c.s.hasta - now, dur: c.s.dur, vidas: c.s.vidas, bien: c.s.bien, letras: c.s.letras, ronda: c.s.ronda, fase: c.s.fase, txt: c.s.txt, solo: c.s.solo }), sigue = (c, now, cambia) => {
+}, pub2 = (c, now) => ({ k: "estado", sil: c.s.sil, turno: c.s.turno, falta: c.s.hasta - now, dur: c.s.dur, vidas: c.s.vidas, bien: c.s.bien, letras: c.s.letras, ronda: c.s.ronda, fase: c.s.fase, txt: c.s.txt, solo: c.s.solo }), sigue2 = (c, now, cambia) => {
   let s = c.s, v = c.jug.filter((j) => s.vidas[j.pid] > 0);
   if (v.length === 0 || !s.solo && v.length === 1) {
     s.fase = "fin";
@@ -23957,7 +27499,7 @@ var dic = null, lista = [], diccionario = () => {
   s.usadas.push(p), s.bien[pid]++, c.suma(pid, "pal"), c.suma(pid, "lar", p.length, !0), s.dur - (s.hasta - now) < 4e3 && c.suma(pid, "rap");
   let vida = !1, l2 = new Set(s.letras[pid]);
   for (let x of p) ABC.includes(x) && l2.add(x);
-  l2.size === ABC.length && (l2.clear(), s.vidas[pid] < 4 && s.vidas[pid]++, vida = !0, c.suma(pid, "vid")), s.letras[pid] = [...l2].join(""), c.todos({ k: "bien", pid, p, vida }), sigue(c, now, !0);
+  l2.size === ABC.length && (l2.clear(), s.vidas[pid] < 4 && s.vidas[pid]++, vida = !0, c.suma(pid, "vid")), s.letras[pid] = [...l2].join(""), c.todos({ k: "bien", pid, p, vida }), sigue2(c, now, !0);
 }, bomba = {
   crear(jug, op, now) {
     diccionario();
@@ -23979,32 +27521,32 @@ var dic = null, lista = [], diccionario = () => {
     let s = c.s;
     if (s.fase === "fin") return;
     if (s.fase === "entra") {
-      now >= s.hasta && (s.fase = "juega", sigue(c, now, !0));
+      now >= s.hasta && (s.fase = "juega", sigue2(c, now, !0));
       return;
     }
     let j = c.jug.find((x) => x.pid === s.turno);
     if (j?.bot && s.botT && now >= s.botT && (s.botT = 0, Math.random() < [0, 0.74, 0.87, 0.95][j.bot] - Math.max(0, s.ronda - 20) * 6e-3)) {
       diccionario();
-      let i0 = Math.floor(Math.random() * lista.length);
-      for (let k2 = 0; k2 < lista.length; k2++) {
-        let p = lista[(i0 + k2) % lista.length];
+      let i0 = Math.floor(Math.random() * lista2.length);
+      for (let k2 = 0; k2 < lista2.length; k2++) {
+        let p = lista2[(i0 + k2) % lista2.length];
         if (p.length < 11 && p.includes(s.sil) && !s.usadas.includes(p)) return acierta(c, j.pid, p, now);
       }
     }
     if (now >= s.hasta) {
       let pid = s.turno;
       s.vidas[pid]--, s.fallos++, diccionario();
-      let ej = "", i0 = Math.floor(Math.random() * lista.length);
-      for (let k2 = 0; k2 < lista.length && !ej; k2++) {
-        let p = lista[(i0 + k2) % lista.length];
+      let ej = "", i0 = Math.floor(Math.random() * lista2.length);
+      for (let k2 = 0; k2 < lista2.length && !ej; k2++) {
+        let p = lista2[(i0 + k2) % lista2.length];
         p.length < 9 && p.includes(s.sil) && (ej = p);
       }
-      c.todos({ k: "bum", pid, vidas: s.vidas[pid], ej }), s.vidas[pid] <= 0 && s.muertos.push(pid), sigue(c, now, s.fallos >= 2 || s.solo);
+      c.todos({ k: "bum", pid, vidas: s.vidas[pid], ej }), s.vidas[pid] <= 0 && s.muertos.push(pid), sigue2(c, now, s.fallos >= 2 || s.solo);
     }
   },
   sale(c, pid, now) {
     let s = c.s;
-    s.fase === "fin" || !(s.vidas[pid] > 0) || (s.vidas[pid] = 0, s.muertos.push(pid), s.turno === pid || c.jug.filter((j) => s.vidas[j.pid] > 0).length <= 1 ? sigue(c, now, !0) : c.todos(pub2(c, now)));
+    s.fase === "fin" || !(s.vidas[pid] > 0) || (s.vidas[pid] = 0, s.muertos.push(pid), s.turno === pid || c.jug.filter((j) => s.vidas[j.pid] > 0).length <= 1 ? sigue2(c, now, !0) : c.todos(pub2(c, now)));
   },
   vista: (c, _p, now) => pub2(c, now)
 };
@@ -24328,14 +27870,14 @@ var CHOQUE = {
     let p = alAzar(1.4);
     p && kk(p[0], p[1]);
   }
-  let vacio = (x, z) => Math.hypot(x, z) < borde(x, z) - 6 && !sol.some((s) => Math.hypot(s.x - x, s.z - z) < s.R + 0.8) && !cofres.some((c) => Math.hypot(c.x - x, c.z - z) < 1.8) && !barriles.some((c) => Math.hypot(c.x - x, c.z - z) < 1.5) && !sueltos.some((c) => Math.hypot(c.x - x, c.z - z) < 3);
+  let vacio2 = (x, z) => Math.hypot(x, z) < borde(x, z) - 6 && !sol.some((s) => Math.hypot(s.x - x, s.z - z) < s.R + 0.8) && !cofres.some((c) => Math.hypot(c.x - x, c.z - z) < 1.8) && !barriles.some((c) => Math.hypot(c.x - x, c.z - z) < 1.5) && !sueltos.some((c) => Math.hypot(c.x - x, c.z - z) < 3);
   for (let l2 of LUGARES) for (let i = 0, k2 = 0; i < 6 && k2 < 80; k2++) {
     let a = R() * 6.28, d = R() * l2.r, x = l2.x + Math.cos(a) * d, z = l2.z + Math.sin(a) * d;
-    vacio(x, z) && (sueltos.push({ x, z }), i++);
+    vacio2(x, z) && (sueltos.push({ x, z }), i++);
   }
   for (let i = 0, k2 = 0; i < 34 && k2 < 600; k2++) {
     let x = (R() * 2 - 1) * 80, z = (R() * 2 - 1) * 80;
-    vacio(x, z) && (sueltos.push({ x, z }), i++);
+    vacio2(x, z) && (sueltos.push({ x, z }), i++);
   }
   for (let c of cofres) for (let k2 = 0; k2 < 4; k2++) for (let s of sol) empuja(s, c, 1.15);
   for (let c of cofres) sol.push({ x: c.x, z: c.z, r: 0.7, c: 1, s: 0, bajo: !0, R: 0.7 });
@@ -26672,7 +30214,15 @@ var tPub = 0, publica = (forzar = !1) => {
     lobbyCache.l = l2, lobbyCache.on = on;
   }
   return { t: "lobby", on: clis.size + lobbyCache.on, l: [...mias, ...lobbyCache.l] };
-}, asiento = (p) => ({ pid: p.id, nombre: p.nombre, avatar: p.avatar, marco: p.marco, nivel: nivelDe(p.xp).nivel, trofeos: p.trofeos, eq: p.equipo, mazo: barajaValida(p.cartas, p.mazo) ? p.mazo : void 0 }), mandaPerfil = (c, extra = {}) => c.manda({ t: "perfil", p: c.p, ficha: sella(c.p), ...extra }), premia = (c, d) => {
+}, asiento = (p) => ({ pid: p.id, nombre: p.nombre, avatar: p.avatar, marco: p.marco, nivel: nivelDe(p.xp).nivel, trofeos: p.trofeos, eq: p.equipo, mazo: barajaValida(p.cartas, p.mazo) ? p.mazo : void 0 }), vigente = (c) => !c.p || (c.p.ses ?? 0) === c.ses ? !!c.p : (c.sala && fuera(c, !1), ponPerfil(c, null), c.manda({ t: "quien", cuentas: hayBase, fuera: "sesion" }), !1), mandaPerfil = (c, extra = {}) => {
+  vigente(c) && c.manda({ t: "perfil", p: c.p, ficha: sella(c.p), cuentas: hayBase, ...extra });
+}, ponPerfil = (c, p) => {
+  if (c.p && c.p.id !== p?.id && (porPid.get(c.pid) === c && porPid.delete(c.pid), amigos.cierra(c), c.am = nuevoAm()), p) {
+    let otra = porPid.get(p.id);
+    otra && otra !== c && (otra.manda({ t: "otra" }), otra.p = null, setTimeout(() => otra.ws.close(4001), 100)), porPid.set(p.id, c);
+  }
+  c.p = p, c.pid = p?.id ?? "", c.ses = p?.ses ?? 0;
+}, premia = (c, d) => {
   let p = c.p;
   if (!p) return;
   if (mesViejo(p)) {
@@ -26719,7 +30269,6 @@ var tPub = 0, publica = (forzar = !1) => {
   let logros = LOGROS.filter((l2) => !p.logros.includes(l2.id) && l2.ok(p));
   for (let l2 of logros)
     p.logros.push(l2.id), p.monedas += l2.monedas, mo += l2.monedas;
-  d.gano && !d.abandono && marca("g:" + d.juego, p.id, 1, "suma");
   let diaria = !1;
   d.diaria && p.diaria !== hoy() && (p.diaria = hoy(), diaria = !0, marca("dia:" + hoy(), p.id, d.pts, "max", 86400 * 3));
   let l1 = ligaDe(p.trofeos);
@@ -26733,10 +30282,10 @@ var tPub = 0, publica = (forzar = !1) => {
   for (let l2 of logros)
     p.logros.push(l2.id), mo += l2.monedas;
   p.monedas += mo, guardaPerfil(p), mandaPerfil(c, { corona: { ...d, mo, logros: logros.map((l2) => l2.id) } });
-}, LETRAS = "ABCDEFGHJKLMNPQRSTUVWXYZ", codigo = () => {
+}, LETRAS2 = "ABCDEFGHJKLMNPQRSTUVWXYZ", codigo = () => {
   let c;
   do
-    c = Array.from({ length: 4 }, () => LETRAS[Math.floor(Math.random() * LETRAS.length)]).join("");
+    c = Array.from({ length: 4 }, () => LETRAS2[Math.floor(Math.random() * LETRAS2.length)]).join("");
   while (salas.has(c));
   return c;
 }, limpiaOp = (o) => {
@@ -26852,24 +30401,35 @@ var tPub = 0, publica = (forzar = !1) => {
   }
   return s ? { cod: s.cod, juego: s.juego, estado: s.estado, publica: s.publica, solo: s.solo, n: s.jug.length, max: s.noche ? cupoNoche(s.noche.juegos) : JUEGOS[s.juego].max, noche: !!s.noche } : null;
 }, amigos = montaAmigos({ porPid, salaDe, enSuSala: (c, id) => porPid.get(id)?.sala === c.sala && c.sala ? porPid.get(id).p && asiento(porPid.get(id).p) : salas.get(c.sala)?.jug.find((j) => j.pid === id && !j.bot) ?? null, guarda: async (c) => {
-  await guardaPerfil(c.p), c.manda({ t: "ficha", p: c.p, ficha: sella(c.p) });
+  await guardaPerfil(c.p), vigente(c) && c.manda({ t: "ficha", p: c.p, ficha: sella(c.p) });
+} }), cuentas = montaCuentas({ pon: ponPerfil, perfil: mandaPerfil, mudaAmigos: amigos.muda, luego: async (c, m) => {
+  let cierre = await cierraMes(c.p), bono = alDia(c.p);
+  cierre && c.manda({ t: "temporada", cierre }), (bono || cierre) && (await guardaPerfil(c.p), mandaPerfil(c, { bono, racha: c.p.racha })), m.sala && await entra(c, String(m.sala), !!m.ver), amigos.paso(c, !0);
 } }), maneja = async (c, m) => {
   if (m.t === "hola") {
-    let p2 = m.ficha ? abreFicha(m.ficha) : null;
-    if (p2) {
-      let r = await leePerfil(p2.id);
-      r && r.rev > p2.rev && (p2 = r);
+    let p2 = m.ficha ? abreFicha(m.ficha) : null, base;
+    if (p2 && hayBase) try {
+      let f = await leeFila(p2.id);
+      for (let ms of [120, 350, 800]) {
+        if (!f || f.unido || f.rev >= p2.rev) break;
+        await new Promise((r) => setTimeout(r, ms)), f = await leeFila(p2.id);
+      }
+      if (base = f?.datos ?? null, f && (f.unido || (f.datos.ses ?? 0) !== (p2.ses ?? 0))) return c.manda({ t: "quien", cuentas: hayBase, fuera: f.unido === "borrada" ? "borrada" : f.unido ? "unida" : "sesion" });
+      f && !(p2.rev > f.rev && p2.xp >= f.datos.xp) && (p2 = structuredClone(f.datos));
+    } catch {
+      base = void 0;
     }
     if (!p2) {
-      if (!m.nombre) return c.manda({ t: "quien" });
-      p2 = nuevoPerfil(m.nombre);
+      if (!m.nombre) return c.manda({ t: "quien", cuentas: hayBase });
+      p2 = nuevoPerfil(m.nombre), base = null;
     }
-    let otra = porPid.get(p2.id);
-    otra && otra !== c && (otra.manda({ t: "otra" }), otra.p = null, setTimeout(() => otra.ws.close(4001), 100)), c.p = p2, c.pid = p2.id, porPid.set(p2.id, c);
+    sigue(p2, base), ponPerfil(c, p2);
     let cierre = await cierraMes(p2), bono = alDia(p2);
-    await guardaPerfil(p2), mandaPerfil(c, { bono, racha: p2.racha, fijo: !!redis }), cierre && c.manda({ t: "temporada", cierre }), m.sala && await entra(c, m.sala, !!m.ver, m.v | 0), (!m.sala || c.sala) && amigos.paso(c, !0);
+    if (await guardaPerfil(p2), mandaPerfil(c, { bono, racha: p2.racha, fijo: hayBase }), !c.p) return;
+    cierre && c.manda({ t: "temporada", cierre }), m.sala && await entra(c, m.sala, !!m.ver, m.v | 0), (!m.sala || c.sala) && amigos.paso(c, !0);
     return;
   }
+  if (String(m.t).startsWith("cta-")) return cuentas(c, m);
   let p = c.p;
   if (p) {
     if (String(m.t).startsWith("am-")) return amigos.pide(c, m);
@@ -26878,11 +30438,11 @@ var tPub = 0, publica = (forzar = !1) => {
         c.lobby = !!m.ver, c.lobby && c.manda(await lobby());
         return;
       case "crear": {
-        let lista2 = m.noche ? limpiaLista(m.noche) : null;
-        if (lista2 && lista2.length < MIN_RONDAS && lista2.splice(0, 9, ...sorteo(5, 1)), lista2 && (m = { ...m, juego: lista2[0], solo: !1 }), !(m.juego in JUEGOS)) return;
+        let lista3 = m.noche ? limpiaLista(m.noche) : null;
+        if (lista3 && lista3.length < MIN_RONDAS && lista3.splice(0, 9, ...sorteo(5, 1)), lista3 && (m = { ...m, juego: lista3[0], solo: !1 }), !(m.juego in JUEGOS)) return;
         fuera(c);
         let s = new Sala(codigo(), m.juego);
-        lista2 && (s.noche = nuevaNoche(lista2)), s.publica = !!m.publica && !m.solo, s.solo = !!m.solo, s.op = limpiaOp(m.op), salas.set(s.cod, s), anota(s), c.sala = s.cod, s.host = c.pid, s.entra(c, asiento(p));
+        lista3 && (s.noche = nuevaNoche(lista3)), s.publica = !!m.publica && !m.solo, s.solo = !!m.solo, s.op = limpiaOp(m.op), salas.set(s.cod, s), anota(s), c.sala = s.cod, s.host = c.pid, s.entra(c, asiento(p));
         let nb = Math.max(0, Math.min(s.cupo - 1, m.bots | 0));
         for (let i = 0; i < nb; i++) s.bot(m.nivel);
         m.ya ? s.empieza() : s.avisa(), publica(!0);
@@ -26968,10 +30528,10 @@ var tPub = 0, publica = (forzar = !1) => {
   let s = salas.get(c.sala), j = s?.jug.find((x) => x.pid === c.pid);
   s && j && s.estado !== "juega" && (Object.assign(j, asiento(c.p)), s.avisa());
 }, server = import_node_http.default.createServer((req, res) => {
-  res.setHeader("content-type", "application/json"), res.end(JSON.stringify({ ok: !0, salas: salas.size, en: clis.size, base: !!redis, inst: INST, apuntes: donde() }));
+  res.setHeader("content-type", "application/json"), res.end(JSON.stringify({ ok: !0, salas: salas.size, en: clis.size, base: hayBase, redis: !!redis, inst: INST, apuntes: donde() }));
 }), wss = new import_websocket_server.default({ server, maxPayload: 32 * 1024 });
-wss.on("connection", (ws) => {
-  let c = { ws, pid: "", inst: INST, p: null, sala: "", lejana: "", lobby: !1, ficha: 60, tChat: 0, tReac: 0, viva: !0, am: nuevoAm(), manda: (m) => {
+wss.on("connection", (ws, req) => {
+  let c = { ws, pid: "", inst: INST, p: null, sala: "", lejana: "", lobby: !1, ficha: 60, tChat: 0, tReac: 0, viva: !0, am: nuevoAm(), ip: String(req.headers["x-real-ip"] ?? req.socket.remoteAddress ?? ""), ses: 0, manda: (m) => {
     m.t === "_premio" ? premia(c, m.d) : m.t === "_corona" ? corona(c, m.d) : crudo(c, JSON.stringify(m));
   } };
   recuerdaContexto(), clis.add(c), reloj2();

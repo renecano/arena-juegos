@@ -2,10 +2,12 @@ import http from 'node:http'
 import { WebSocketServer, type WebSocket } from 'ws'
 import { CATALOGO, JUEGOS, REACCIONES, type JuegoId } from '../shared/catalog'
 import { nivelDe, ligaDe, misionesDe, hoy, LOGROS, TOPE_BOTS, xpDeNivel, type Perfil } from '../shared/progreso'
-import { redis, redisSub, INST, abreFicha, sella, nuevoPerfil, limpiaNombre, leePerfil, guardaPerfil, alDia, marca, top, tiene } from './almacen'
+import { redis, redisSub, INST, abreFicha, sella, nuevoPerfil, limpiaNombre, leeFila, sigue, guardaPerfil, alDia, marca, top, tiene } from './almacen'
 import { CARTA, PRECIO_CARTA, barajaValida, cartaPremio, tieneCarta } from '../shared/cartas'
 import { HALLAZGOS, RAREZA } from '../shared/abismo'
 import { montaAmigos, nuevoAm, type EstadoAm } from './amigos'
+import { hayBase } from './base'
+import { montaCuentas } from './cuentas'
 import { abreReto, cierraMes, cierraReto, mesViejo, sumaTemp } from './reto'
 import { mesDe, retoDe } from '../shared/reto'
 import { recuerdaContexto, donde, lee, pon } from './kv'
@@ -13,7 +15,7 @@ import { limpiaLista, sorteo, nuevaNoche, premioNoche, cupoNoche, MIN_RONDAS, DE
 import { Sala, ponGrupo, type Con, type Meta, type Premio } from './salas'
 
 const salas = new Map<string, Sala>()
-interface Cli extends Con { ws: WebSocket, p: Perfil | null, sala: string, lejana: string, lobby: boolean, ficha: number, tChat: number, tReac: number, viva: boolean, am: EstadoAm }
+interface Cli extends Con { ws: WebSocket, p: Perfil | null, sala: string, lejana: string, lobby: boolean, ficha: number, tChat: number, tReac: number, viva: boolean, am: EstadoAm, ip: string, ses: number }
 const clis = new Set<Cli>()
 const porPid = new Map<string, Cli>()
 const crudo = (c: Cli, s: string) => { if (c.ws.readyState === 1) c.ws.send(s) }
@@ -55,7 +57,14 @@ const lobby = async () => {
 
 // ---------- Perfil
 const asiento = (p: Perfil) => ({ pid: p.id, nombre: p.nombre, avatar: p.avatar, marco: p.marco, nivel: nivelDe(p.xp).nivel, trofeos: p.trofeos, eq: p.equipo, mazo: barajaValida(p.cartas, p.mazo) ? p.mazo : undefined })
-const mandaPerfil = (c: Cli, extra: object = {}) => c.manda({ t: 'perfil', p: c.p, ficha: sella(c.p!), ...extra })
+/** Si la contraseña cambió desde otro equipo, esta sesión ya no vale: no se le da una ficha nueva. */
+const vigente = (c: Cli) => { if (!c.p || (c.p.ses ?? 0) === c.ses) return !!c.p; if (c.sala) fuera(c, false); ponPerfil(c, null); c.manda({ t: 'quien', cuentas: hayBase, fuera: 'sesion' }); return false }
+const mandaPerfil = (c: Cli, extra: object = {}) => { if (vigente(c)) c.manda({ t: 'perfil', p: c.p, ficha: sella(c.p!), cuentas: hayBase, ...extra }) }
+const ponPerfil = (c: Cli, p: Perfil | null) => {
+  if (c.p && c.p.id !== p?.id) { if (porPid.get(c.pid) === c) porPid.delete(c.pid); amigos.cierra(c); c.am = nuevoAm() }
+  if (p) { const otra = porPid.get(p.id); if (otra && otra !== c) { otra.manda({ t: 'otra' }); otra.p = null; setTimeout(() => otra.ws.close(4001), 100) } porPid.set(p.id, c) }
+  c.p = p; c.pid = p?.id ?? ''; c.ses = p?.ses ?? 0
+}
 const premia = (c: Cli, d: Premio) => {
   const p = c.p; if (!p) return
   if (mesViejo(p)) { cierraMes(p).then(cierre => { if (cierre) c.manda({ t: 'temporada', cierre }); premia(c, d) }); return } // la partida terminó ya en el mes nuevo
@@ -87,7 +96,6 @@ const premia = (c: Cli, d: Premio) => {
   p.xp += xp; const n1 = nivelDe(p.xp).nivel; for (let i = n0; i < n1; i++) mo += 60 + i * 10
   p.monedas += mo; p.ptsSemana += Math.max(0, tr) + Math.round(xp / 10); sumaTemp(p, Math.max(0, tr) + Math.round(xp / 10) + (reto?.pts ?? 0), !d.abandono)
   const logros = LOGROS.filter(l => !p.logros.includes(l.id) && l.ok(p)); for (const l of logros) { p.logros.push(l.id); p.monedas += l.monedas; mo += l.monedas }
-  if (d.gano && !d.abandono) marca('g:' + d.juego, p.id, 1, 'suma')
   let diaria = false
   if (d.diaria && p.diaria !== hoy()) { p.diaria = hoy(); diaria = true; marca('dia:' + hoy(), p.id, d.pts, 'max', 86400 * 3) }
   const l1 = ligaDe(p.trofeos)
@@ -170,17 +178,30 @@ const salaDe = async (c: Cli) => {
   let s: any = salas.get(c.sala); if (!s && c.lejana && redis) { const j = await redis.get('s:' + c.sala).catch(() => null); s = j && JSON.parse(j).d }
   return s ? { cod: s.cod, juego: s.juego, estado: s.estado, publica: s.publica, solo: s.solo, n: s.jug.length, max: s.noche ? cupoNoche(s.noche.juegos) : JUEGOS[s.juego as JuegoId].max, noche: !!s.noche } : null
 }
-const amigos = montaAmigos({ porPid, salaDe, enSuSala: (c: Cli, id) => porPid.get(id)?.sala === c.sala && c.sala ? porPid.get(id)!.p && asiento(porPid.get(id)!.p!) : salas.get(c.sala)?.jug.find(j => j.pid === id && !j.bot) ?? null, guarda: async (c: Cli) => { await guardaPerfil(c.p!); c.manda({ t: 'ficha', p: c.p, ficha: sella(c.p!) }) } })
+const amigos = montaAmigos({ porPid, salaDe, enSuSala: (c: Cli, id) => porPid.get(id)?.sala === c.sala && c.sala ? porPid.get(id)!.p && asiento(porPid.get(id)!.p!) : salas.get(c.sala)?.jug.find(j => j.pid === id && !j.bot) ?? null, guarda: async (c: Cli) => { await guardaPerfil(c.p!); if (vigente(c)) c.manda({ t: 'ficha', p: c.p, ficha: sella(c.p!) }) } })
+
+const cuentas = montaCuentas<Cli>({ pon: ponPerfil, perfil: mandaPerfil, mudaAmigos: amigos.muda, luego: async (c, m) => {
+  const cierre = await cierraMes(c.p!), bono = alDia(c.p!); if (cierre) c.manda({ t: 'temporada', cierre }); if (bono || cierre) { await guardaPerfil(c.p!); mandaPerfil(c, { bono, racha: c.p!.racha }) }
+  if (m.sala) await entra(c, String(m.sala), !!m.ver); amigos.paso(c, true)
+} })
 
 const maneja = async (c: Cli, m: any) => {
   if (m.t === 'hola') {
-    let p = m.ficha ? abreFicha(m.ficha) : null
-    if (p) { const r = await leePerfil(p.id); if (r && r.rev > p.rev) p = r }
-    if (!p) { if (!m.nombre) return c.manda({ t: 'quien' }); p = nuevoPerfil(m.nombre) }
-    const otra = porPid.get(p.id); if (otra && otra !== c) { otra.manda({ t: 'otra' }); otra.p = null; setTimeout(() => otra.ws.close(4001), 100) }
-    c.p = p; c.pid = p.id; porPid.set(p.id, c); const cierre = await cierraMes(p), bono = alDia(p); await guardaPerfil(p)
-    mandaPerfil(c, { bono, racha: p.racha, fijo: !!redis }); if (cierre) c.manda({ t: 'temporada', cierre }); if (m.sala) await entra(c, m.sala, !!m.ver, m.v | 0); if (!m.sala || c.sala) amigos.paso(c, true); return
+    let p = m.ficha ? abreFicha(m.ficha) : null, base: Perfil | null | undefined
+    if (p && hayBase) try {
+      let f = await leeFila(p.id)
+      // Si la ficha va adelante, casi siempre es que la copia anterior sigue guardando: se le espera para no contar dos veces lo mismo
+      for (const ms of [120, 350, 800]) { if (!f || f.unido || f.rev >= p.rev) break; await new Promise(r => setTimeout(r, ms)); f = await leeFila(p.id) }
+      base = f?.datos ?? null
+      if (f && (f.unido || (f.datos.ses ?? 0) !== (p.ses ?? 0))) return c.manda({ t: 'quien', cuentas: hayBase, fuera: f.unido === 'borrada' ? 'borrada' : f.unido ? 'unida' : 'sesion' })
+      // Si aun así va adelante, la base falló al guardar
+      if (f && !(p.rev > f.rev && p.xp >= f.datos.xp)) p = structuredClone(f.datos)
+    } catch { base = undefined }
+    if (!p) { if (!m.nombre) return c.manda({ t: 'quien', cuentas: hayBase }); p = nuevoPerfil(m.nombre); base = null }
+    sigue(p, base); ponPerfil(c, p); const cierre = await cierraMes(p), bono = alDia(p); await guardaPerfil(p)
+    mandaPerfil(c, { bono, racha: p.racha, fijo: hayBase }); if (!c.p) return; if (cierre) c.manda({ t: 'temporada', cierre }); if (m.sala) await entra(c, m.sala, !!m.ver, m.v | 0); if (!m.sala || c.sala) amigos.paso(c, true); return
   }
+  if (String(m.t).startsWith('cta-')) return cuentas(c, m)
   const p = c.p; if (!p) return
   if (String(m.t).startsWith('am-')) return amigos.pide(c, m)
   switch (m.t) {
@@ -234,10 +255,10 @@ const equipa = (p: Perfil, i: { id: string, tipo: string }) => { if (i.tipo === 
 const refresca = (c: Cli) => { const s = salas.get(c.sala), j = s?.jug.find(x => x.pid === c.pid); if (s && j && s.estado !== 'juega') { Object.assign(j, asiento(c.p!)); s.avisa() } }
 
 // ---------- Servidor
-const server = http.createServer((req, res) => { res.setHeader('content-type', 'application/json'); res.end(JSON.stringify({ ok: true, salas: salas.size, en: clis.size, base: !!redis, inst: INST, apuntes: donde() })) })
+const server = http.createServer((req, res) => { res.setHeader('content-type', 'application/json'); res.end(JSON.stringify({ ok: true, salas: salas.size, en: clis.size, base: hayBase, redis: !!redis, inst: INST, apuntes: donde() })) })
 const wss = new WebSocketServer({ server, maxPayload: 32 * 1024 })
-wss.on('connection', ws => {
-  const c: Cli = { ws, pid: '', inst: INST, p: null, sala: '', lejana: '', lobby: false, ficha: 60, tChat: 0, tReac: 0, viva: true, am: nuevoAm(), manda: m => { if ((m as any).t === '_premio') premia(c, (m as any).d); else if ((m as any).t === '_corona') corona(c, (m as any).d); else crudo(c, JSON.stringify(m)) } }
+wss.on('connection', (ws, req) => {
+  const c: Cli = { ws, pid: '', inst: INST, p: null, sala: '', lejana: '', lobby: false, ficha: 60, tChat: 0, tReac: 0, viva: true, am: nuevoAm(), ip: String(req.headers['x-real-ip'] ?? req.socket.remoteAddress ?? ''), ses: 0, manda: m => { if ((m as any).t === '_premio') premia(c, (m as any).d); else if ((m as any).t === '_corona') corona(c, (m as any).d); else crudo(c, JSON.stringify(m)) } }
   recuerdaContexto(); clis.add(c); reloj(); let cola = Promise.resolve()
   ws.on('message', d => {
     if (--c.ficha < 0) return
