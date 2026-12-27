@@ -340,7 +340,7 @@ export interface Guerrero { grupo: T.Group, tipo: Tipo, play(n: string, o?: { un
 const ESC: Record<Tipo, number> = { p: .98, r: 1.2, n: 1, b: 1.04, q: 1.12, k: 1.14 }
 
 export const crearGuerrero = async (tipo: Tipo, E: Ejercito): Promise<Guerrero> => {
-  const k = tipo + E.id; if (!geos.has(k)) geos.set(k, construir(tipo, E).then(async x => ({ ...x, g: (await enCelular([x.g], .006))[0] })))
+  const k = tipo + E.id; if (!geos.has(k)) geos.set(k, construir(tipo, E).then(async x => ({ ...x, g: (await enCelular([x.g], .003))[0] })))
   const [{ g, usados, b }, C, cab] = await Promise.all([geos.get(k)!, clips, tipo === 'n' ? crearCaballo(E) : null])
   // Clonar solo los huesos
   const copia = new Map<T.Object3D, T.Object3D>(), raiz = new T.Group()

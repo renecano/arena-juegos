@@ -20,3 +20,10 @@ Referencia de René (2026-12-26): capturas de migory.com. Es referencia de estil
 
 ## Nitidez
 `src/three/escena.ts` suelta efectos antes que resolución cuando el equipo va lento, y nunca baja de la resolución de la pantalla. Los juegos por turnos llevan `calma: true`.
+
+## Celulares
+En pantallas táctiles la calidad es `media`: misma escena, sin las pasadas extra de brillo y suavizado, con sombras un cuadro sí y uno no. Arranca a 1.5 pixeles por punto y sube a 2 si el equipo puede.
+- Todo lo que se repite mucho y no se mueve va en `enParcelas` (`src/three/parcelas.ts`), que solo dibuja lo que se ve; con `lejos` usa una versión sencilla a distancia.
+- Figuras con mucho detalle pasan por `enCelular`, que quita lo que no alcanza a verse. En computadora no cambia nada.
+- Meta: menos de 1.1 millones de triángulos por cuadro. Se mide con `node dev/celular.mjs [juegos]` (necesita `npm run dev`).
+- Al terminar una partida, la gente dice con un toque cómo se movió (`src/salud.ts`). Los reportes se leen en `/api/ws?celulares`.
