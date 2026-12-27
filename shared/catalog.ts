@@ -70,7 +70,7 @@ export const ASPECTOS: Aspecto[] = [
   { id: 's_alebrije', nombre: 'Alebrije', desc: 'Cuernos, alas y todos los colores del mercado', rareza: 3, precio: 3200, nivel: 15, color: '#ff4fa0' },
   { id: 's_dragon', nombre: 'Obsidiana', desc: 'Dragón de piedra negra con lava por dentro', rareza: 3, precio: 4500, nivel: 18, color: '#ff5a1c' },
 ]
-export interface Cosmetico { id: string, nombre: string, precio: number, nivel: number, valor: string }
+export interface Cosmetico { id: string, nombre: string, precio: number, nivel: number, valor: string, /** No se compra: cómo se gana en una temporada. */ temporada?: string }
 export const KARTS: Cosmetico[] = [
   { id: 'k_rojo', nombre: 'Rojo carrera', precio: 0, nivel: 1, valor: '#e0322b' }, { id: 'k_azul', nombre: 'Azul cobalto', precio: 0, nivel: 1, valor: '#2563eb' },
   { id: 'k_lima', nombre: 'Lima ácido', precio: 150, nivel: 1, valor: '#9be22d' }, { id: 'k_rosa', nombre: 'Rosa chicle', precio: 150, nivel: 2, valor: '#ff4fa0' },
@@ -81,12 +81,13 @@ export const MARCOS: Cosmetico[] = [
   { id: 'm_liso', nombre: 'Liso', precio: 0, nivel: 1, valor: '#5b6275' }, { id: 'm_mar', nombre: 'Marea', precio: 200, nivel: 2, valor: 'conic-gradient(#1fd0c4,#2563eb,#1fd0c4)' },
   { id: 'm_fuego', nombre: 'Brasa', precio: 500, nivel: 5, valor: 'conic-gradient(#ff5d3b,#ffd23f,#e0334c,#ff5d3b)' }, { id: 'm_aurora', nombre: 'Aurora', precio: 900, nivel: 8, valor: 'conic-gradient(#8b5cff,#1fd0c4,#9be22d,#ff4fa0,#8b5cff)' },
   { id: 'm_real', nombre: 'Realeza', precio: 1800, nivel: 14, valor: 'conic-gradient(#ffd76a,#7a5a12,#fff0b8,#b8872a,#ffd76a)' },
+  ...([['plata', 'Plata de temporada', '#eef3f8,#7d8a9c,#ffffff,#5f6c7e,#eef3f8'], ['oro', 'Oro de temporada', '#ffe27a,#b87a12,#fff6cf,#ff9d1f,#ffe27a'], ['platino', 'Platino de temporada', '#a8f5e4,#1c7f7a,#f2fffb,#3cc9b4,#a8f5e4'], ['diamante', 'Diamante de temporada', '#9fe0ff,#2b62e8,#ffffff,#5a8bff,#9fe0ff'], ['maestro', 'Maestro de temporada', '#e3a4ff,#7a24c8,#ffd9ff,#a23cf0,#e3a4ff'], ['leyenda', 'Leyenda de temporada', '#ff9a7a,#d01b4a,#ffe08a,#ff3d5a,#ff9a7a'], ['podio', 'Podio del mes', '#ffd23f,#ff4fa0,#8b5cff,#1fd0c4,#9be22d,#ffd23f']] as const).map(([k, nombre, c]) => ({ id: 'm_t_' + k, nombre, precio: 0, nivel: 1, valor: `conic-gradient(${c})`, temporada: k === 'podio' ? 'Queda entre los 3 mejores del mes' : `Cierra un mes en ${k[0].toUpperCase() + k.slice(1)} o más` })),
 ]
 export const REACCIONES: Cosmetico[] = ['😂:Risa:0:1', '😮:Asombro:0:1', '👏:Aplauso:0:1', '😭:Llanto:0:1', '🔥:Fuego:0:1', '😎:Tranqui:0:1', '💀:Calavera:100:2', '🤯:Explota:150:3', '🤡:Payaso:200:4', '🫡:Saludo:200:4', '🐢:Tortuga:250:5', '🧠:Cerebro:250:5', '🥶:Hielo:300:7', '🌶️:Picante:300:8', '🏆:Trofeo:600:10'].map(x => { const [v, nombre, p, n] = x.split(':'); return { id: 'r_' + nombre.toLowerCase(), nombre, precio: +p, nivel: +n, valor: v } })
 
-export interface Articulo { id: string, nombre: string, precio: number, nivel: number, tipo: string, logro?: string }
+export interface Articulo { id: string, nombre: string, precio: number, nivel: number, tipo: string, logro?: string, temporada?: string }
 export const CATALOGO = new Map<string, Articulo>(
-  ([['ejercito', EJERCITOS], ['piloto', PILOTOS], ['kart', KARTS], ['avatar', AVATARES], ['marco', MARCOS], ['reaccion', REACCIONES], ['aspecto', [{ id: PROPIO, nombre: 'Original', precio: 0, nivel: 1 }, ...ASPECTOS]]] as [string, (Omit<Articulo, 'tipo'>)[]][]).flatMap(([tipo, l]) => l.map(i => [i.id, { id: i.id, nombre: i.nombre, precio: i.precio, nivel: i.nivel, tipo, logro: i.logro }] as const)))
-export const GRATIS = [...CATALOGO.values()].filter(i => !i.precio && !i.logro).map(i => i.id)
+  ([['ejercito', EJERCITOS], ['piloto', PILOTOS], ['kart', KARTS], ['avatar', AVATARES], ['marco', MARCOS], ['reaccion', REACCIONES], ['aspecto', [{ id: PROPIO, nombre: 'Original', precio: 0, nivel: 1 }, ...ASPECTOS]]] as [string, (Omit<Articulo, 'tipo'>)[]][]).flatMap(([tipo, l]) => l.map(i => [i.id, { id: i.id, nombre: i.nombre, precio: i.precio, nivel: i.nivel, tipo, logro: i.logro, temporada: i.temporada }] as const)))
+export const GRATIS = [...CATALOGO.values()].filter(i => !i.precio && !i.logro && !i.temporada).map(i => i.id)
 /** Si alguien ya tiene un artículo: gratis, comprado o ganado con un logro. */
 export const esSuyo = (p: { items: string[], logros: string[] }, id: string) => { const l = CATALOGO.get(id)?.logro; return GRATIS.includes(id) || p.items.includes(id) || !!l && p.logros.includes(l) }

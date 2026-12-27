@@ -1,6 +1,6 @@
 import { crearPista, armaPista, salida, puntoDe, piensa, piensaLosetas, nuevaCabeza, RONDAS, CAE_MS, type Cabeza, type Pista } from '../../shared/pistas'
 import { nuevoCuerpo, pasoCuerpo, type Cuerpo, type Pieza } from '../../shared/fisica'
-import { baraja, type Ctx, type Juego } from '../tipos'
+import { baraja, dado, type Ctx, type Juego } from '../tipos'
 
 interface Uno { e: number[], c?: Cuerpo, b?: Cabeza, ck: number, fin: number, muerto: number, fuera: boolean, est: number, sem: number }
 interface S { rondas: { id: string, sem: number }[], r: number, fase: 'corre' | 'tabla' | 'fin', t0: number, hasta: number, u: Record<string, Uno>, pts: Record<string, number>, gano: Record<string, number>, cae: Record<number, number>, orden: string[], sim: number, ult: number, sucio: boolean, tabla: any[], salio: string[] }
@@ -22,6 +22,7 @@ const cierra = (c: Ctx<S>, now: number) => {
   const vale = (pid: string) => { const u = s.u[pid]; return u.fuera ? -1e9 : sup ? (u.muerto || 1e9) : u.fin ? 1e9 - u.fin : u.e[2] }
   const l = c.jug.map(j => j.pid).sort((a, b) => vale(b) - vale(a)); s.tabla = l.map((pid, i) => {
     const u = s.u[pid], lugar = l.findIndex(q => vale(q) === vale(pid)); let g = u.fuera ? 0 : c.jug.length === 1 && sup ? Math.min(100, Math.round((u.muerto || p.limite * 1000) / 500)) : PUNTOS[lugar] ?? 5; if (!sup && !u.fin) g = Math.round(g * .4)
+    if (c.op.reto && !sup && u.fin) g = 40 + Math.max(0, Math.round((p.limite - u.fin / 1000) * 1.5)) // contra el reloj: cada segundo cuenta
     let est = 0; for (let k = 0; k < 3; k++) if (u.est & 1 << k) est++
     g = (g + (u.fuera ? 0 : est * 10)) * doble; s.pts[pid] += g; if (!u.fuera && (sup || u.fin)) { if (sup) c.suma(pid, 'los', Math.floor((u.muerto || now - s.t0) / 1000), true); if (lugar < 3) c.suma(pid, 'pod'); if (!lugar) c.suma(pid, 'gan') } return { pid, lugar: i + 1, g, t: sup ? u.muerto : u.fin, est }
   })
@@ -41,8 +42,8 @@ const pisa = (c: Ctx<S>, ids: number[], now: number) => { const s = c.s, l: [num
 
 export const tropezon: Juego<S> = {
   crear(jug, op, now) {
-    const n = [1, 3, 5].includes(+op.n) ? +op.n : 3, car = baraja(RONDAS.filter(x => x !== 'losetas')), l = n === 1 ? [RONDAS.includes(op.ronda) ? op.ronda : Math.random() < .3 ? 'losetas' : car[0]] : n === 3 ? [car[0], 'losetas', car[1]] : [car[0], 'losetas', car[1], 'losetas', car[2]]
-    const s = { rondas: l.map(id => ({ id, sem: Math.floor(Math.random() * 1e6) })), r: 0, pts: Object.fromEntries(jug.map(j => [j.pid, 0])), ult: 0, sucio: false, salio: [] } as unknown as S
+    const n = [1, 3, 5].includes(+op.n) ? +op.n : 3, R = dado(op), car = baraja(RONDAS.filter(x => x !== 'losetas'), R), l = n === 1 ? [RONDAS.includes(op.ronda) ? op.ronda : R() < .3 ? 'losetas' : car[0]] : n === 3 ? [car[0], 'losetas', car[1]] : [car[0], 'losetas', car[1], 'losetas', car[2]]
+    const s = { rondas: l.map(id => ({ id, sem: Math.floor(R() * 1e6) })), r: 0, pts: Object.fromEntries(jug.map(j => [j.pid, 0])), ult: 0, sucio: false, salio: [] } as unknown as S
     arranca({ s, jug } as Ctx<S>, now, 8500); return s
   },
   msg(c, pid, m, now) {

@@ -1,12 +1,12 @@
 import { PREGUNTAS } from '../preguntas'
 import { CATEGORIAS, type CatId } from '../../shared/categorias'
-import { azar, baraja, puestos, type Juego, type Ctx } from '../tipos'
+import { azar, baraja, dado, puestos, type Juego, type Ctx } from '../tipos'
 interface S { qs: string[], n: number, fase: 'previa' | 'pregunta' | 'revela' | 'fin', hasta: number, dur: number, orden: string[], pts: Record<string, number>, racha: Record<string, number>, bien: Record<string, number>, resp: Record<string, { r: number, t: number }>, com: Record<string, { m: number, d: number }>, doble: string[], botT: Record<string, number>, sum: Record<string, number> }
 const Q = new Map(PREGUNTAS.map(p => [p.id, p]))
 const DUR = 14e3
 const abre = (c: Ctx<S>, now: number) => {
   const s = c.s, p = Q.get(s.qs[s.n])!
-  s.fase = 'previa'; s.hasta = now + 2200; s.orden = baraja([p.ok, ...p.no]); s.resp = {}; s.doble = []; s.botT = {}; s.sum = {}
+  s.fase = 'previa'; s.hasta = now + 2200; s.orden = baraja([p.ok, ...p.no], dado(c.op, s.n + 1)); s.resp = {}; s.doble = []; s.botT = {}; s.sum = {}
   for (const j of c.jug) if (j.bot) s.botT[j.pid] = now + 2200 + 2500 + Math.random() * 9000 / (1 + j.bot * .3)
   c.todos({ k: 'estado', ...pub(c, now) })
 }
@@ -29,10 +29,10 @@ const cierra = (c: Ctx<S>, now: number) => {
 export const cultura: Juego<S> = {
   crear(jug, op, now) {
     const todas = Object.keys(CATEGORIAS) as CatId[], ask = (Array.isArray(op.cats) ? op.cats : []).filter((x: any) => todas.includes(x)) as CatId[]
-    const cats = ask.length ? ask : todas, n = [7, 10, 15].includes(+op.n) ? +op.n : 10, qs: string[] = []
+    const cats = ask.length ? ask : todas, n = [7, 10, 15].includes(+op.n) ? +op.n : 10, qs: string[] = [], R = dado(op)
     // Reparte por tema para que nunca salgan todas de lo mismo
     let cola: CatId[] = []
-    while (qs.length < n) { if (!cola.length) cola = baraja([...cats]); const cat = cola.pop()!, l = PREGUNTAS.filter(p => p.cat === cat && !qs.includes(p.id)); if (l.length) qs.push(azar(l).id) }
+    while (qs.length < n) { if (!cola.length) cola = baraja([...cats], R); const cat = cola.pop()!, l = PREGUNTAS.filter(p => p.cat === cat && !qs.includes(p.id)); if (l.length) qs.push(azar(l, R).id) }
     const cero = () => Object.fromEntries(jug.map(j => [j.pid, 0]))
     return { qs, n: -1, fase: 'previa', hasta: now + 3200, dur: DUR, orden: [], pts: cero(), racha: cero(), bien: cero(), resp: {}, com: Object.fromEntries(jug.map(j => [j.pid, { m: 1, d: 1 }])), doble: [], botT: {}, sum: {} }
   },
