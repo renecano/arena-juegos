@@ -7,9 +7,9 @@ import { lee, pon } from './kv'
  *  - La lista vive en la ficha firmada de cada quien, como el resto de su progreso.
  *  - `u:<id>` es la presencia: solo la escribe el servidor donde está conectada esa persona.
  *  - `b:<id>` es su buzón: ahí se deja lo que le mandan si está en otra copia del servidor o no está. */
-interface SalaDe { cod: string, juego: string, estado: string, publica: boolean, solo: boolean, n: number, max: number }
+interface SalaDe { cod: string, juego: string, estado: string, publica: boolean, solo: boolean, n: number, max: number, noche?: boolean }
 interface Presencia { t: number, on: boolean, inst: string, c: Amigo, sala: SalaDe | null }
-interface Correo { id: string, t: number, k: 'pide' | 'acepta' | 'alta' | 'baja' | 'inv' | 'dm', de: Amigo, m?: string, cod?: string, juego?: string }
+interface Correo { id: string, t: number, k: 'pide' | 'acepta' | 'alta' | 'baja' | 'inv' | 'dm', de: Amigo, m?: string, cod?: string, juego?: string, noche?: boolean }
 export interface ConAmigos { pid: string, p: Perfil | null, am: EstadoAm, manda(m: object): void }
 export interface EstadoAm { ve: boolean, va: boolean, tBuz: number, tPres: number, firmaPres: string, ult: string, tDm: number, invs: Map<string, number>, pedidos: number, espera: number }
 export const nuevoAm = (): EstadoAm => ({ ve: false, va: false, tBuz: 0, tPres: 0, firmaPres: '', ult: '', tDm: 0, invs: new Map(), pedidos: 0, espera: 0 })
@@ -67,7 +67,7 @@ export const montaAmigos = (o: { porPid: Map<string, ConAmigos>, salaDe: (c: any
         if (!amigo && (fuera || (p.amigos ?? []).length >= MAX_AMIGOS)) { manda(de.id, 'baja', p); return false }
         if (!amigo) suma(p, de)
         if (m.k === 'dm') c.manda({ t: 'dm', con: de.id, id: m.id, m: m.m, h: m.t, de })
-        else if (Date.now() - m.t < VIDA_INV) c.manda({ t: 'invita', id: m.id, de, cod: m.cod, juego: m.juego, h: m.t })
+        else if (Date.now() - m.t < VIDA_INV) c.manda({ t: 'invita', id: m.id, de, cod: m.cod, juego: m.juego, noche: m.noche, h: m.t })
         return !amigo
       }
     }
@@ -95,7 +95,7 @@ export const montaAmigos = (o: { porPid: Map<string, ConAmigos>, salaDe: (c: any
     const p = c.p; if (!p) return
     const l = await Promise.all((p.amigos ?? []).map(async a => {
       const x = o.porPid.get(a.id), v = visto.get(a.id)?.d, on = !!x?.p || viva(v), s = x?.p ? await o.salaDe(x) : on ? v!.sala : null
-      return { ...(x?.p ? carta(x.p) : v?.c ?? a), on, sala: s && { juego: s.juego, estado: s.estado, cod: s.publica ? s.cod : '', hay: s.n < s.max } }
+      return { ...(x?.p ? carta(x.p) : v?.c ?? a), on, sala: s && { juego: s.juego, estado: s.estado, cod: s.publica ? s.cod : '', hay: s.n < s.max, noche: s.noche } }
     }))
     const m = { t: 'amigos', l, solic: p.solic ?? [], pedidas: p.pedidas ?? [], enlace: enlaceDe(p) }, s = JSON.stringify(m)
     if (forzar || s !== c.am.ult) { c.am.ult = s; c.manda(m) }
@@ -148,7 +148,7 @@ export const montaAmigos = (o: { porPid: Map<string, ConAmigos>, salaDe: (c: any
       case 'am-invita': {
         if (!es) return; const s = await o.salaDe(c); if (!s || s.solo) return
         const k = id + s.cod; if (Date.now() - (c.am.invs.get(k) ?? 0) < 8e3) return; if (c.am.invs.size > 200) c.am.invs.clear(); c.am.invs.set(k, Date.now())
-        await manda(id, 'inv', p, { cod: s.cod, juego: s.juego }); return c.manda({ t: 'invitado', id })
+        await manda(id, 'inv', p, { cod: s.cod, juego: s.juego, noche: s.noche || undefined }); return c.manda({ t: 'invitado', id })
       }
       case 'am-dm': {
         const x = String(m.m ?? '').replace(/\p{C}/gu, '').trim().slice(0, 300); if (!es || !x || Date.now() - c.am.tDm < 400) return; c.am.tDm = Date.now()

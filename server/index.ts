@@ -7,6 +7,7 @@ import { CARTA, PRECIO_CARTA, barajaValida, cartaPremio, tieneCarta } from '../s
 import { HALLAZGOS, RAREZA } from '../shared/abismo'
 import { montaAmigos, nuevoAm, type EstadoAm } from './amigos'
 import { recuerdaContexto, donde, lee, pon } from './kv'
+import { limpiaLista, sorteo, nuevaNoche, premioNoche, cupoNoche, MIN_RONDAS, DESCANSO, type Corona } from '../shared/noche'
 import { Sala, ponGrupo, type Con, type Meta, type Premio } from './salas'
 
 const salas = new Map<string, Sala>()
@@ -26,7 +27,7 @@ if (redisSub) {
   redisSub.subscribe('i:' + INST).catch(() => {})
   redisSub.on('message', (_c, txt) => {
     const d = JSON.parse(txt)
-    if (d.k === 'out') for (const pid of d.pids) { const c = porPid.get(pid); if (!c) continue; if (d.m.t === '_premio') premia(c, d.m.d); else { if (d.m.t === 'sala') c.lejana = d.de ?? c.lejana; crudo(c, JSON.stringify(d.m)) } }
+    if (d.k === 'out') for (const pid of d.pids) { const c = porPid.get(pid); if (!c) continue; if (d.m.t === '_premio') premia(c, d.m.d); else if (d.m.t === '_corona') corona(c, d.m.d); else { if (d.m.t === 'sala') c.lejana = d.de ?? c.lejana; crudo(c, JSON.stringify(d.m)) } }
     else if (d.k === 'in') { const s = salas.get(d.cod); if (s) enSala(s, lejana(d.pid, d.inst), d.f, d.m); else pubInst(d.inst, { k: 'out', pids: [d.pid], m: { t: 'nosala' } }) }
     else if (d.k === 'adopta') { const s = Sala.importa(d.s); salas.set(s.cod, s); for (const pid of d.pids) { const c = porPid.get(pid); if (c) { c.lejana = ''; c.sala = s.cod; s.entra(c, asiento(c.p!), d.esp.includes(pid)) } } publica() }
   })
@@ -89,6 +90,14 @@ const premia = (c: Cli, d: Premio) => {
   guardaPerfil(p); mandaPerfil(c, { premio: { ...d, tr, xp, mo, nivel: n1 > n0 ? n1 : 0, liga: l1.i > l0.i ? l1.id : '', baja: l1.i < l0.i ? l1.id : '', div: l1.etiqueta !== l0.etiqueta ? l1.etiqueta : '', logros: logros.map(l => l.id), cumplidas, nuevos, carta, record, diaria, xpNivel: xpDeNivel(n1) } })
 }
 
+/** Premio de la noche de juegos, aparte de lo que cada partida ya pagó. */
+const corona = (c: Cli, d: Corona) => {
+  const p = c.p; if (!p) return
+  let mo = premioNoche(d.lugar, d.campeon, d.humanos, d.rondas); if (d.campeon && d.humanos >= 2) p.noches = (p.noches ?? 0) + 1
+  const logros = LOGROS.filter(l => !p.logros.includes(l.id) && l.ok(p)); for (const l of logros) { p.logros.push(l.id); mo += l.monedas }
+  p.monedas += mo; guardaPerfil(p); mandaPerfil(c, { corona: { ...d, mo, logros: logros.map(l => l.id) } })
+}
+
 // ---------- Salas
 const LETRAS = 'ABCDEFGHJKLMNPQRSTUVWXYZ'
 const codigo = () => { let c; do c = Array.from({ length: 4 }, () => LETRAS[Math.floor(Math.random() * LETRAS.length)]).join(''); while (salas.has(c)); return c }
@@ -119,7 +128,7 @@ const entra = async (c: Cli, cod: string, ver: boolean, vuelta = 0) => {
   c.sala = cod; c.lejana = ''; s.entra(c, asiento(c.p!), ver); publica()
 }
 const enSala = (s: Sala, c: Con, f: any, m: any) => {
-  s.toca = Date.now(); const soy = s.host === c.pid
+  s.toca = Date.now(); const soy = s.host === c.pid, n = s.noche
   switch (m.t) {
     case 'entra': return s.entra(c, f, m.ver)
     case 'cae': return s.cae(c.pid)
@@ -131,13 +140,23 @@ const enSala = (s: Sala, c: Con, f: any, m: any) => {
     case 'sentar': { // de espectador a jugador, o al revés
       if (s.estado === 'juega') return
       const i = s.jug.findIndex(x => x.pid === c.pid)
-      if (i >= 0) { const [j] = s.jug.splice(i, 1); s.esp.set(c.pid, { nombre: j.nombre, avatar: j.avatar }) } else if (s.jug.length < s.info.max) { s.esp.delete(c.pid); s.jug.push({ ...f, bot: 0, ok: true, listo: false }) }
+      if (i >= 0) { const [j] = s.jug.splice(i, 1); s.esp.set(c.pid, { nombre: j.nombre, avatar: j.avatar }) } else if (s.jug.length < s.cupo) { s.esp.delete(c.pid); s.jug.push({ ...f, bot: 0, ok: true, listo: false }) }
       return s.avisa()
     }
-    case 'op': if (soy && s.estado !== 'juega') { Object.assign(s.op, limpiaOp(m.op)); if ('publica' in m) s.publica = !!m.publica; s.avisa() } return
+    case 'op': if (soy && s.estado !== 'juega') { if (!n) Object.assign(s.op, limpiaOp(m.op)); if ('publica' in m) s.publica = !!m.publica; s.avisa() } return
     case 'bot': if (soy && s.estado !== 'juega') { if (m.quita) s.jug = s.jug.filter(j => !(j.bot && j.pid === m.quita)); else if (m.sube) { const j = s.jug.find(x => x.pid === m.sube && x.bot); if (j) { j.bot = j.bot % 3 + 1; j.nivel = j.bot * 5; j.trofeos = j.bot * 260 } } else s.bot(m.nivel); s.avisa() } return
     case 'saca': if (soy && m.pid !== c.pid && s.estado !== 'juega') { s.a(m.pid, { t: 'fuera' }); s.sale(m.pid) } return
-    case 'iniciar': if (soy) { const e = s.empieza(); if (e) c.manda({ t: 'aviso', m: e }) } return
+    case 'noche': {
+      if (!soy || !n || s.estado === 'juega') return
+      if (m.k === 'juegos' && s.estado === 'espera') {
+        const l = m.azar ? sorteo(Math.max(MIN_RONDAS, Math.min(7, m.azar | 0)), s.jug.length) : limpiaLista(m.l); if (l.length < MIN_RONDAS) return c.manda({ t: 'aviso', m: `Una noche lleva al menos ${MIN_RONDAS} juegos` })
+        if (cupoNoche(l) < s.jug.length) { const j = l.find(x => JUEGOS[x].max < s.jug.length)!; return c.manda({ t: 'aviso', m: `En ${JUEGOS[j].nombre} caben ${JUEGOS[j].max} y ya son ${s.jug.length}` }) }
+        n.juegos = l; s.juego = l[0]
+      } else if (m.k === 'pausa' && s.estado === 'fin' && !n.fin) { n.pausa = !n.pausa; n.sig = n.pausa ? 0 : Date.now() + DESCANSO / 2 }
+      else if (m.k === 'otra' && n.fin) { s.noche = nuevaNoche(n.juegos); s.noche.quieren = n.quieren; s.juego = n.juegos[0]; s.estado = 'espera'; s.s = null; s.res = null; s.metas = []; s.jug = s.jug.filter(j => j.bot || j.ok); s.sienta() } else return
+      return s.avisa()
+    }
+    case 'iniciar': if (soy && !n?.fin) { const e = s.empieza(); if (e) c.manda({ t: 'aviso', m: e }) } return
   }
 }
 
@@ -145,7 +164,7 @@ const enSala = (s: Sala, c: Con, f: any, m: any) => {
 const salaDe = async (c: Cli) => {
   if (!c.sala) return null
   let s: any = salas.get(c.sala); if (!s && c.lejana && redis) { const j = await redis.get('s:' + c.sala).catch(() => null); s = j && JSON.parse(j).d }
-  return s ? { cod: s.cod, juego: s.juego, estado: s.estado, publica: s.publica, solo: s.solo, n: s.jug.length, max: JUEGOS[s.juego as JuegoId].max } : null
+  return s ? { cod: s.cod, juego: s.juego, estado: s.estado, publica: s.publica, solo: s.solo, n: s.jug.length, max: s.noche ? cupoNoche(s.noche.juegos) : JUEGOS[s.juego as JuegoId].max, noche: !!s.noche } : null
 }
 const amigos = montaAmigos({ porPid, salaDe, enSuSala: (c: Cli, id) => porPid.get(id)?.sala === c.sala && c.sala ? porPid.get(id)!.p && asiento(porPid.get(id)!.p!) : salas.get(c.sala)?.jug.find(j => j.pid === id && !j.bot) ?? null, guarda: async (c: Cli) => { await guardaPerfil(c.p!); c.manda({ t: 'ficha', p: c.p, ficha: sella(c.p!) }) } })
 
@@ -163,13 +182,14 @@ const maneja = async (c: Cli, m: any) => {
   switch (m.t) {
     case 'lobby': c.lobby = !!m.ver; if (c.lobby) c.manda(await lobby()); return
     case 'crear': {
-      if (!(m.juego in JUEGOS)) return; fuera(c); const s = new Sala(codigo(), m.juego); s.publica = !!m.publica && !m.solo; s.solo = !!m.solo; s.op = limpiaOp(m.op); salas.set(s.cod, s); anota(s)
-      c.sala = s.cod; s.host = c.pid; s.entra(c, asiento(p)); const nb = Math.max(0, Math.min(JUEGOS[s.juego].max - 1, m.bots | 0)); for (let i = 0; i < nb; i++) s.bot(m.nivel)
+      const lista = m.noche ? limpiaLista(m.noche) : null; if (lista && lista.length < MIN_RONDAS) lista.splice(0, 9, ...sorteo(5, 1)); if (lista) m = { ...m, juego: lista[0], solo: false }
+      if (!(m.juego in JUEGOS)) return; fuera(c); const s = new Sala(codigo(), m.juego); if (lista) s.noche = nuevaNoche(lista); s.publica = !!m.publica && !m.solo; s.solo = !!m.solo; s.op = limpiaOp(m.op); salas.set(s.cod, s); anota(s)
+      c.sala = s.cod; s.host = c.pid; s.entra(c, asiento(p)); const nb = Math.max(0, Math.min(s.cupo - 1, m.bots | 0)); for (let i = 0; i < nb; i++) s.bot(m.nivel)
       if (m.ya) s.empieza(); else s.avisa(); publica(true); return
     }
     case 'rapida': {
       if (!(m.juego in JUEGOS)) return
-      const l = (await lobby()).l.filter(x => x.juego === m.juego && x.estado === 'espera' && x.n < x.max && x.cod !== c.sala).sort((a, b) => b.n - a.n)
+      const l = (await lobby()).l.filter(x => x.juego === m.juego && !x.noche && x.estado === 'espera' && x.n < x.max && x.cod !== c.sala).sort((a, b) => b.n - a.n)
       if (l.length) return entra(c, l[0].cod, false)
       return maneja(c, { t: 'crear', juego: m.juego, publica: true, op: {} })
     }
@@ -208,7 +228,7 @@ const refresca = (c: Cli) => { const s = salas.get(c.sala), j = s?.jug.find(x =>
 const server = http.createServer((req, res) => { res.setHeader('content-type', 'application/json'); res.end(JSON.stringify({ ok: true, salas: salas.size, en: clis.size, base: !!redis, inst: INST, apuntes: donde() })) })
 const wss = new WebSocketServer({ server, maxPayload: 32 * 1024 })
 wss.on('connection', ws => {
-  const c: Cli = { ws, pid: '', inst: INST, p: null, sala: '', lejana: '', lobby: false, ficha: 60, tChat: 0, tReac: 0, viva: true, am: nuevoAm(), manda: m => { if ((m as any).t === '_premio') premia(c, (m as any).d); else crudo(c, JSON.stringify(m)) } }
+  const c: Cli = { ws, pid: '', inst: INST, p: null, sala: '', lejana: '', lobby: false, ficha: 60, tChat: 0, tReac: 0, viva: true, am: nuevoAm(), manda: m => { if ((m as any).t === '_premio') premia(c, (m as any).d); else if ((m as any).t === '_corona') corona(c, (m as any).d); else crudo(c, JSON.stringify(m)) } }
   recuerdaContexto(); clis.add(c); reloj(); let cola = Promise.resolve()
   ws.on('message', d => {
     if (--c.ficha < 0) return

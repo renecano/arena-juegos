@@ -5,7 +5,7 @@ import { sfx } from './sfx'
 import { JUEGOS, ORDEN, type JuegoId } from '../shared/catalog'
 import { ligaDe, type Amigo } from '../shared/progreso'
 
-export interface AmigoVivo extends Amigo { on: boolean, sala: { juego: JuegoId, estado: string, cod: string, hay: boolean } | null }
+export interface AmigoVivo extends Amigo { on: boolean, sala: { juego: JuegoId, estado: string, cod: string, hay: boolean, noche?: boolean } | null }
 interface Dm { id: string, m: string, h: number, mio?: boolean }
 const st: { l: AmigoVivo[], solic: Amigo[], pedidas: string[], enlace: string, listo: boolean } = { l: [], solic: [], pedidas: [], enlace: '', listo: false }
 const oyentes = new Set<() => void>()
@@ -53,9 +53,9 @@ export const platica = (a: Amigo) => {
 const invitados = new Map<string, number>()
 const invita = (id: string) => { sfx.pop(); red.envia({ t: 'am-invita', id }); invitados.set(id + red.sala?.cod, Date.now()); cambio(); setTimeout(cambio, 20500) }
 let reto: { id: string, juego: string } | null = null
-const reta = (a: AmigoVivo) => { const m = modal(`Jugar con ${a.nombre}`, h('p', { class: 'sub' }, 'Elige el juego. Se abre una sala privada y le llega la invitación.'), h('div', { class: 'reta' }, ORDEN.map(j => h('button', { style: `--c:${JUEGOS[j].color}`, onclick: () => { m.cierra(); reto = { id: a.id, juego: j }; red.envia({ t: 'crear', juego: j, publica: false }) } }, h('img', { src: `/arte/${j}.webp`, alt: '' }), h('b', {}, JUEGOS[j].nombre))))) }
-red.on('sala', () => { if (reto && red.sala?.juego === reto.juego && red.sala.host === red.p?.id) { const id = reto.id; reto = null; invita(id) } })
-const estado = (a: AmigoVivo) => !a.on ? 'Sin conexión' : a.sala ? `${a.sala.estado === 'juega' ? 'Jugando' : 'En una sala de'} ${JUEGOS[a.sala.juego]?.nombre ?? ''}` : 'En línea'
+const reta = (a: AmigoVivo) => { const m = modal(`Jugar con ${a.nombre}`, h('p', { class: 'sub' }, 'Elige el juego. Se abre una sala privada y le llega la invitación.'), h('div', { class: 'reta' }, h('button', { class: 'am-noche', style: '--c:#ffc91f', onclick: () => { m.cierra(); reto = { id: a.id, juego: 'noche' }; red.envia({ t: 'crear', noche: [], publica: false }) } }, h('img', { src: '/arte/noche.webp', alt: '' }), h('b', {}, 'Noche de juegos')), ORDEN.map(j => h('button', { style: `--c:${JUEGOS[j].color}`, onclick: () => { m.cierra(); reto = { id: a.id, juego: j }; red.envia({ t: 'crear', juego: j, publica: false }) } }, h('img', { src: `/arte/${j}.webp`, alt: '' }), h('b', {}, JUEGOS[j].nombre))))) }
+red.on('sala', () => { if (reto && (red.sala?.noche ? 'noche' : red.sala?.juego) === reto.juego && red.sala!.estado === 'espera' && red.sala!.host === red.p?.id) { const id = reto.id; reto = null; invita(id) } })
+const estado = (a: AmigoVivo) => !a.on ? 'Sin conexión' : a.sala?.noche ? 'En una noche de juegos' : a.sala ? `${a.sala.estado === 'juega' ? 'Jugando' : 'En una sala de'} ${JUEGOS[a.sala.juego]?.nombre ?? ''}` : 'En línea'
 const orden = (l: AmigoVivo[]) => [...l].sort((a, b) => +b.on - +a.on || a.nombre.localeCompare(b.nombre))
 const comparte = async (url: string, text: string, ok: string) => { if (navigator.share && matchMedia('(pointer: coarse)').matches) navigator.share({ title: 'Zafarrancho', text, url }).catch(() => {}); else try { await navigator.clipboard.writeText(url); aviso(ok) } catch { modal('Copia el enlace', h('input', { value: url, readonly: true, onfocus: (e: Event) => (e.target as HTMLInputElement).select() })) } }
 const miEnlace = () => { red.envia({ t: 'am-espera' }); comparte(`${location.origin}/#amigo=${st.enlace}`, 'Agrégame en Zafarrancho', 'Enlace copiado. Quien lo abra queda en tu lista de amigos.') }
@@ -106,7 +106,7 @@ export const mirando = (v: boolean) => { if (v !== ve) { ve = v; red.envia({ t: 
 export const arranca = (entrar: (cod: string) => void, verAmigos: () => void) => {
   red.on('amigos', m => { carga(); Object.assign(st, { l: m.l, solic: m.solic, pedidas: m.pedidas, enlace: m.enlace, listo: true }); cambio() })
   red.on('estado', () => { if (red.estado === 'ok' && ve) red.envia({ t: 'am-ve', ve }) })
-  red.on('invita', m => { if (red.sala?.cod === m.cod) return; const j = JUEGOS[m.juego as JuegoId]; if (!j) return; sfx.bien(); flota('inv' + m.de.id, m.de, `${m.de.nombre} te invita`, `a jugar ${j.nombre}`, 45e3, x => [h('button', { class: 'btn chico', onclick: () => { x(); entrar(m.cod) } }, 'Entrar'), h('button', { class: 'btn chico claro', onclick: x }, 'Ahora no')]) })
+  red.on('invita', m => { if (red.sala?.cod === m.cod) return; const j = JUEGOS[m.juego as JuegoId]; if (!j) return; sfx.bien(); flota('inv' + m.de.id, m.de, `${m.de.nombre} te invita`, m.noche ? 'a una noche de juegos' : `a jugar ${j.nombre}`, 45e3, x => [h('button', { class: 'btn chico', onclick: () => { x(); entrar(m.cod) } }, 'Entrar'), h('button', { class: 'btn chico claro', onclick: x }, 'Ahora no')]) })
   red.on('amigo', m => {
     if (m.k === 'ya') return aviso(`${m.de.nombre} ya está en tu lista`)
     sfx.bien(); if (m.k === 'nuevo') return aviso(`${m.de.nombre} y tú ya son amigos`)

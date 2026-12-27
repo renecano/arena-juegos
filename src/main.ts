@@ -5,6 +5,8 @@ import './style.css'
 import { h, ico, avatar, insignia, moneda, aviso, modal, num, confeti } from './ui'
 import { red, type SalaPub } from './red'
 import { arranca, vAmigos, cajaAmigos, marcaAmigos, invitar, agregar, mirando } from './amigos'
+import { NOCHE, cartelNoche, cierraNoche, listaNoche, rondaDe, visteNoche } from './noche'
+import { cupoNoche } from '../shared/noche'
 import { chat, chatAbre, chatCarga, chatEn, chatLimpia, chatLlega } from './charla'
 import { sfx, enMudo, alternaMudo } from './sfx'
 import { JUEGOS, ORDEN, CATALOGO, EJERCITOS, PILOTOS, KARTS, AVATARES, MARCOS, REACCIONES, ASPECTOS, RAREZA_ASPECTO, PROPIO, CON_PERSONAJE, CON_PODER, esSuyo, type Aspecto, type JuegoId } from '../shared/catalog'
@@ -83,14 +85,14 @@ const cartel = (j: JuegoId) => {
 }
 const misiones = () => h('section', { class: 'caja' }, h('h3', {}, 'Misiones de hoy'), misionesDe(p().dia).map(m => { const v = p().misiones[m.id] ?? 0, ok = v >= m.meta; return h('div', { class: 'mision' + (ok ? ' lista' : '') }, h('span', {}, m.texto), h('span', { class: 'premio' }, ok ? ico('palomita', 18) : [moneda(15), m.monedas]), h('span', { class: 'prog' }, h('i', { style: `width:${v / m.meta * 100}%` }))) }), h('p', { class: 'nota' }, `Racha de ${p().racha} ${p().racha === 1 ? 'día' : 'días'}. Vuelve mañana y el bono crece.`))
 const unirse = () => { const i = h('input', { maxlength: '4', placeholder: 'ABCD', 'aria-label': 'Código de sala', autocapitalize: 'characters', autocomplete: 'off', spellcheck: 'false' }); return h('section', { class: 'caja' }, h('h3', {}, 'Entrar con código'), h('form', { class: 'codigo', onsubmit: (e: Event) => { e.preventDefault(); if (i.value.length === 4) red.envia({ t: 'unir', cod: i.value }) } }, i, h('button', { class: 'btn' }, 'Entrar'))) }
-const filaSala = (s: any) => h('div', { class: 'fila-sala', style: `--c:${JUEGOS[s.juego as JuegoId].color}` }, h('span', { class: 'pila' }, s.jug.slice(0, 4).map((j: any) => avatar(j.avatar, j.marco, 32))), h('span', { class: 'crece' }, h('b', {}, JUEGOS[s.juego as JuegoId].nombre), h('small', {}, `${s.jug.map((j: any) => j.nombre).slice(0, 3).join(', ')}${s.n > 3 ? ` y ${s.n - 3} más` : ''}`)),
+const filaSala = (s: any) => h('div', { class: 'fila-sala', style: `--c:${JUEGOS[s.juego as JuegoId].color}` }, h('span', { class: 'pila' }, s.jug.slice(0, 4).map((j: any) => avatar(j.avatar, j.marco, 32))), h('span', { class: 'crece' }, h('b', {}, s.noche ? `${NOCHE.nombre}, ${s.noche.i} de ${s.noche.de}` : JUEGOS[s.juego as JuegoId].nombre), h('small', {}, `${s.jug.map((j: any) => j.nombre).slice(0, 3).join(', ')}${s.n > 3 ? ` y ${s.n - 3} más` : ''}`)),
   s.estado === 'espera' && s.n < s.max ? h('button', { class: 'btn chico', onclick: () => red.envia({ t: 'unir', cod: s.cod }) }, 'Entrar') : h('button', { class: 'btn chico claro', onclick: () => red.envia({ t: 'unir', cod: s.cod, ver: true }) }, ico('ojo', 16), 'Ver'))
 const listaVivo = (corta: boolean) => {
   const c = h('div', { class: 'lista' }, h('p', { class: 'nota' }, 'Buscando partidas…')), t = h('small', {})
   oye('lobby', m => { t.textContent = `${m.on} ${m.on === 1 ? 'persona conectada' : 'personas conectadas'}`; const l = [...m.l].sort((a: any, b: any) => (a.estado === 'espera' ? 0 : 1) - (b.estado === 'espera' ? 0 : 1)); c.replaceChildren(...(l.length ? l.slice(0, corta ? 5 : 50).map(filaSala) : [h('p', { class: 'nota' }, 'No hay salas públicas abiertas ahora. Toca «Jugar en línea» en cualquier juego y abre la primera.')])) })
   return { c, t }
 }
-const vJugar = () => { const v = listaVivo(true); return h('main', { class: 'portada' }, h('div', { class: 'carteles' }, ORDEN.map(cartel)), h('aside', {}, cajaAmigos(() => ir('amigos')), misiones(), unirse(), h('section', { class: 'caja' }, h('h3', {}, 'En vivo'), v.t, v.c))) }
+const vJugar = () => { const v = listaVivo(true); return h('main', { class: 'portada' }, h('div', { class: 'carteles' }, cartelNoche(), ORDEN.map(cartel)), h('aside', {}, cajaAmigos(() => ir('amigos')), misiones(), unirse(), h('section', { class: 'caja' }, h('h3', {}, 'En vivo'), v.t, v.c))) }
 const vVivo = () => { const v = listaVivo(false); return h('main', { class: 'angosto' }, h('h1', {}, 'En vivo'), h('p', { class: 'sub' }, 'Entra a una sala abierta o mira una partida en curso. Como público puedes mandar reacciones y escribir en el chat.'), v.t, v.c) }
 
 // ---------- Rankings
@@ -174,9 +176,10 @@ let pant: Pantalla | null = null, montando = 0, pendientes: any[] = [], capa: HT
 const quitaJuego = () => { montando++; pant?.destruye(); pant = null; pendientes = []; modoJuego = false }
 const salir = (luego?: () => void) => {
   const s = red.sala, juego = s?.estado === 'juega' && s.jug.some(j => j.pid === p().id) && s.jug.filter(j => !j.bot).length > 1
-  const ya = () => { red.salir(); quitaJuego(); chatLimpia(); pinta(); luego?.() }
-  if (!juego) return ya()
-  const m = modal('¿Abandonar la partida?', h('p', { class: 'sub' }, 'Hay más gente jugando. Si te vas ahora cuenta como derrota y puedes perder trofeos.'), h('div', { class: 'acciones' }, h('button', { class: 'btn', onclick: () => m.cierra() }, 'Seguir jugando'), h('button', { class: 'btn claro', onclick: () => { m.cierra(); ya() } }, 'Abandonar')))
+  const enNoche = !!s?.noche && !s.noche.fin && s.estado !== 'espera' && s.jug.some(j => j.pid === p().id) && s.jug.filter(j => !j.bot).length > 1
+  const ya = () => { red.salir(); quitaJuego(); cierraNoche(); chatLimpia(); pinta(); luego?.() }
+  if (!juego && !enNoche) return ya()
+  const m = modal(enNoche ? '¿Dejar la noche de juegos?' : '¿Abandonar la partida?', h('p', { class: 'sub' }, (juego ? 'Hay más gente jugando. Si te vas ahora cuenta como derrota y puedes perder trofeos.' : 'Tu grupo sigue jugando.') + (enNoche ? ` Tus puntos de la noche se guardan: puedes volver con el código ${s!.cod}.` : '')), h('div', { class: 'acciones' }, h('button', { class: 'btn', onclick: () => m.cierra() }, 'Seguir jugando'), h('button', { class: 'btn claro', onclick: () => { m.cierra(); ya() } }, 'Abandonar')))
 }
 const comun = () => {
   const s = red.sala!, mias = REACCIONES.filter(r => esSuyo(p(), r.id)), panel = h('div', { class: 'emos', hidden: true }, mias.map(r => h('button', { 'aria-label': r.nombre, onclick: () => { red.envia({ t: 'reac', e: r.id }) } }, r.valor)))
@@ -213,21 +216,22 @@ const opciones = (s: SalaPub) => {
   return r
 }
 const vSala = () => {
-  const s = red.sala!, i = JUEGOS[s.juego as JuegoId], yo = s.jug.find(j => j.pid === p().id), soy = s.host === p().id, url = `${location.origin}/#${s.cod}`
+  const s = red.sala!, no = s.noche, i = no ? { ...NOCHE, min: 2, max: cupoNoche(no.juegos) } : JUEGOS[s.juego as JuegoId], figs = no ? no.juegos.some(j => CON_PERSONAJE.includes(j)) : CON_PERSONAJE.includes(s.juego as JuegoId), yo = s.jug.find(j => j.pid === p().id), soy = s.host === p().id, url = `${location.origin}/#${s.cod}`
   const falta = Math.max(0, i.min - s.jug.length)
-  const enlace = async () => { const d = { title: 'Zafarrancho', text: `Te reto a ${i.nombre}`, url }; if (navigator.share && matchMedia('(pointer: coarse)').matches) navigator.share(d).catch(() => {}); else { await navigator.clipboard.writeText(url).catch(() => {}); aviso('Enlace copiado. Mándalo a quien quieras retar.') } }
+  const enlace = async () => { const d = { title: 'Zafarrancho', text: no ? 'Te invito a una noche de juegos' : `Te reto a ${i.nombre}`, url }; if (navigator.share && matchMedia('(pointer: coarse)').matches) navigator.share(d).catch(() => {}); else { await navigator.clipboard.writeText(url).catch(() => {}); aviso('Enlace copiado. Mándalo a quien quieras retar.') } }
   const platica = h('section', { class: 'platica' }, h('h3', {}, 'Chat de la sala'))
   C = comun(); chatEn(platica, true); mirando(true)
-  return h('div', { class: 'sala', style: `--c:${i.color};--c2:${i.color2}` }, h('img', { class: 'fondo-s', src: `/arte/${s.juego}.webp`, alt: '' }), C.el,
+  return h('div', { class: 'sala', style: `--c:${i.color};--c2:${i.color2}` }, h('img', { class: 'fondo-s', src: `/arte/${no ? 'noche' : s.juego}.webp`, alt: '' }), C.el,
     h('div', { class: 'sala-c' }, h('header', {}, h('h1', {}, i.nombre), h('p', {}, i.desc)),
       h('div', { class: 'invita' }, h('span', { class: 'cod' }, s.cod), soy && !s.solo ? h('button', { class: 'btn claro', onclick: () => red.envia({ t: 'op', op: {}, publica: !s.publica }) }, s.publica ? 'Pública: cualquiera entra' : 'Privada: solo con enlace') : h('span', { class: 'nota' }, s.publica ? 'Sala pública' : 'Sala privada')),
       s.solo ? null : h('div', { class: 'junto' }, invitar(enlace), platica),
-      h('div', { class: 'asientos' }, s.jug.map(j => h('div', { class: 'asiento' + (j.listo || j.bot ? ' listo' : '') + (j.ok ? '' : ' lejos') }, avatar(j.avatar, j.marco, 56), h('b', {}, j.nombre), h('small', {}, j.bot ? ['', 'Bot fácil', 'Bot medio', 'Bot difícil'][j.bot] : `Nivel ${j.nivel}, ${ligaDe(j.trofeos).nombre}`), CON_PERSONAJE.includes(s.juego as JuegoId) ? [h('small', { class: 'tag' }, ASPECTOS.find(x => x.id === j.eq.aspecto)?.nombre ?? PILOTOS.find(x => x.id === j.eq.piloto)?.nombre), h('img', { class: 'quien', src: retrato(j.eq), alt: '' })] : s.juego === 'ajedrez' ? h('small', { class: 'tag' }, EJERCITOS.find(x => x.id === j.eq.ejercito)?.nombre) : null, j.pid === s.host ? h('span', { class: 'anf' }, 'Anfitrión') : null, j.bot || j.pid === p().id ? null : agregar(j.pid),
+      h('div', { class: 'asientos' }, s.jug.map(j => h('div', { class: 'asiento' + (j.listo || j.bot ? ' listo' : '') + (j.ok ? '' : ' lejos') }, avatar(j.avatar, j.marco, 56), h('b', {}, j.nombre), h('small', {}, j.bot ? ['', 'Bot fácil', 'Bot medio', 'Bot difícil'][j.bot] : `Nivel ${j.nivel}, ${ligaDe(j.trofeos).nombre}`), figs ? [h('small', { class: 'tag' }, ASPECTOS.find(x => x.id === j.eq.aspecto)?.nombre ?? PILOTOS.find(x => x.id === j.eq.piloto)?.nombre), h('img', { class: 'quien', src: retrato(j.eq), alt: '' })] : !no && s.juego === 'ajedrez' ? h('small', { class: 'tag' }, EJERCITOS.find(x => x.id === j.eq.ejercito)?.nombre) : null, j.pid === s.host ? h('span', { class: 'anf' }, 'Anfitrión') : null, j.bot || j.pid === p().id ? null : agregar(j.pid),
         soy && j.bot ? h('span', { class: 'ctl' }, h('button', { onclick: () => red.envia({ t: 'bot', sube: j.pid }) }, 'Nivel'), h('button', { onclick: () => red.envia({ t: 'bot', quita: j.pid }) }, 'Quitar')) : soy && j.pid !== p().id ? h('span', { class: 'ctl' }, h('button', { onclick: () => red.envia({ t: 'saca', pid: j.pid }) }, 'Sacar')) : null)),
         soy && s.jug.length < i.max ? h('button', { class: 'asiento vacio', onclick: () => { sfx.pop(); red.envia({ t: 'bot', nivel: 2 }) } }, ico('mas', 30), 'Añadir bot') : null),
-      yo && (s.juego === 'ajedrez' || CON_PERSONAJE.includes(s.juego as JuegoId)) ? elegir(s.juego as JuegoId) : null,
-      h('div', { class: 'opciones' }, opciones(s)),
-      h('div', { class: 'acciones centro' }, soy && yo ? h('button', { class: 'btn enorme', disabled: falta > 0, onclick: () => red.envia({ t: 'iniciar' }) }, falta ? `Falta ${falta} por entrar` : 'Empezar') : yo ? h('button', { class: 'btn enorme' + (yo.listo ? ' hecho' : ''), onclick: () => { sfx.clic(); red.envia({ t: 'listo' }) } }, yo.listo ? 'Listo, esperando' : 'Estoy listo') : h('button', { class: 'btn enorme', onclick: () => red.envia({ t: 'sentar' }) }, 'Sentarme a jugar'))))
+      no ? listaNoche(s) : null,
+      yo && (figs || (!no && s.juego === 'ajedrez')) ? elegir(no ? no.juegos.find(j => CON_PODER.includes(j)) ?? 'golf' : s.juego as JuegoId) : null,
+      no ? null : h('div', { class: 'opciones' }, opciones(s)),
+      h('div', { class: 'acciones centro' }, soy && yo ? h('button', { class: 'btn enorme', disabled: falta > 0, onclick: () => red.envia({ t: 'iniciar' }) }, falta ? `Falta ${falta} por entrar` : no ? 'Empezar la noche' : 'Empezar') : yo ? h('button', { class: 'btn enorme' + (yo.listo ? ' hecho' : ''), onclick: () => { sfx.clic(); red.envia({ t: 'listo' }) } }, yo.listo ? 'Listo, esperando' : 'Estoy listo') : h('button', { class: 'btn enorme', onclick: () => red.envia({ t: 'sentar' }) }, 'Sentarme a jugar'))))
 }
 const elegir = (juego: JuegoId) => {
   const fila = (t: string, l: { id: string, nombre: string, img: string, sub?: string, ayuda?: string }[], act: string) => h('section', { class: 'elige' }, h('h3', {}, t), h('div', { class: 'elegir' }, l.map(x => h('button', { class: x.id === act ? 'activo' : '', title: x.ayuda, onclick: () => { sfx.pop(); red.envia({ t: 'equipar', id: x.id }) } }, h('img', { src: x.img, alt: '' }), h('b', {}, x.nombre), x.sub ? h('small', {}, x.sub) : null))))
@@ -236,10 +240,12 @@ const elegir = (juego: JuegoId) => {
   const asp = p().equipo.aspecto ?? PROPIO
   return h('div', { class: 'eliges' }, fila('Cómo te ves', [{ id: PROPIO, nombre: 'Original', img: `/arte/pie_${p().equipo.piloto}.webp` }, ...ASPECTOS.filter(x => esSuyo(p(), x.id)).map(x => ({ id: x.id, nombre: x.nombre, img: `/arte/as_${x.id.slice(2)}.webp` }))], ASPECTOS.some(x => x.id === asp) ? asp : PROPIO), pil)
 }
+/** Juego que está montado: en una noche la sala cambia de juego un instante antes de montarse el nuevo. */
+let puesto: JuegoId | '' = ''
 const abreJuego = async (v: any) => {
-  quitaJuego(); limpia(); cierraProbador(); modoJuego = true; const s = red.sala!, j = s.juego as JuegoId, yo = ++montando
+  quitaJuego(); limpia(); cierraProbador(); modoJuego = true; const s = red.sala!, j = puesto = s.juego as JuegoId, yo = ++montando
   app.className = 'en-juego'; const el = h('div', { class: 'lienzo j-' + j }); C = comun(); chatEn(C.hueco, false); mirando(false); capa = h('div', { class: 'flotan' })
-  const carga = h('div', { class: 'cargando', style: `--c:${JUEGOS[j].color}` }, h('b', {}, JUEGOS[j].nombre), h('span', {}, 'Preparando la partida'))
+  const carga = h('div', { class: 'cargando', style: `--c:${JUEGOS[j].color}` }, h('b', {}, JUEGOS[j].nombre), h('span', {}, s.noche ? rondaDe(s) : 'Preparando la partida'))
   app.replaceChildren(el, C.el, capa, carga); pintaMetas(true)
   try {
     let m; try { m = await cargar[j]() } catch (e) {
@@ -268,18 +274,22 @@ const resultados = (s: SalaPub, premio?: any) => {
     premio ? h('div', { class: 'botin' }, h('div', {}, insignia(p().trofeos, 64), h('b', { class: premio.tr < 0 ? 'neg' : '' }, `${premio.tr >= 0 ? '+' : ''}${premio.tr}`), h('small', {}, ligaDe(p().trofeos).etiqueta)), h('div', {}, h('b', {}, `+${premio.xp}`), h('small', {}, `Nivel ${n.nivel}`), h('span', { class: 'xp' }, h('i', { style: `width:${n.resto / n.meta * 100}%` }))), h('div', {}, moneda(40), h('b', {}, `+${premio.mo}`), h('small', {}, 'Monedas'))) : null,
     premio ? h('div', { class: 'novedades' }, premio.liga ? h('p', { class: 'gorda' }, `Subiste a ${LIGAS.find(l => l.id === premio.liga)!.nombre}`) : premio.div ? h('p', {}, `Ahora eres ${premio.div}`) : null, premio.nivel ? h('p', {}, `Nivel ${premio.nivel}: hay cosas nuevas en tu colección`) : null, premio.record ? h('p', {}, 'Nuevo récord personal') : null, premio.diaria ? h('p', {}, 'Tu inmersión del día ya está en el ranking') : null, premio.cumplidas.map((t: string) => h('p', {}, `Misión cumplida: ${t}`)), premio.extra?.metas.length ? h('p', {}, `Metas cumplidas: ${premio.extra.metas.length} de 3`) : null, premio.nuevos?.length ? h('div', { class: 'nuevos' }, h('p', {}, `Nuevo en tu bitácora, que ya lleva ${p().bit?.length ?? 0} de ${HALLAZGOS.length}`), h('div', {}, premio.nuevos.map((x: string) => { const z = HALLAZGOS.find(q => q.id === x)!; return h('span', { style: `--k:${RAREZA[z.r].c}` }, h('img', { src: `/arte/abismo/${x}.webp`, alt: '' }), z.nombre) }))) : null, premio.carta ? ganada(premio.carta) : null, premio.logros.map((l: string) => h('p', {}, `Logro: ${LOGROS.find(x => x.id === l)!.nombre}`))) : null,
     h('div', { class: 'acciones centro' }, soy ? h('button', { class: 'btn', onclick: () => red.envia({ t: 'iniciar' }) }, 'Revancha') : h('span', { class: 'nota' }, 'Quien abrió la sala puede lanzar la revancha.'), h('button', { class: 'btn claro', onclick: () => { quitaJuego(); app.className = ''; app.replaceChildren(vSala()) } }, 'Volver a la sala'), h('button', { class: 'btn claro', onclick: () => salir() }, 'Salir')), pie))
+  if (s.noche) { visteNoche(e, s, u, () => salir()); const q = s.noche; if (!q.fin) cargar[q.juegos[q.i]]().catch(() => {}) }
   app.append(e); mirando(true); if (pie) chatEn(pie, true); const mia = e.querySelector<HTMLElement>('li.yo'), l = mia?.parentElement; if (mia && l) l.scrollTop = mia.offsetTop - l.offsetTop - l.clientHeight / 2
 }
 let ultPremio: any = null, tRes = 0
 red.on('sala', () => {
   const s = red.sala!; if (location.hash !== '#' + s.cod) history.replaceState(null, '', '#' + s.cod)
   limpia(); if (C) C.publico.lastChild!.textContent = String(s.esp.length)
-  pant?.sala?.(s)
+  if (puesto === s.juego) pant?.sala?.(s)
+  if (modoJuego && s.estado === 'espera') quitaJuego() // otra noche con el mismo grupo
   if (s.estado === 'juega') { ultPremio = null; clearTimeout(tRes); if (C && modoJuego && !C.hueco.contains(chat)) chatEn(C.hueco, false); document.querySelector('.resultados')?.remove(); return }
   if (s.estado === 'fin' && modoJuego) { if (!document.querySelector('.resultados')) { clearTimeout(tRes); tRes = window.setTimeout(() => { if (red.sala?.estado === 'fin' && modoJuego) resultados(red.sala, ultPremio) }, s.juego === 'ajedrez' ? 4200 : 1500) } else resultados(s, ultPremio); return }
+  // Entró entre un juego y otro de la noche: no hay partida que montar, solo el marcador
+  if (s.noche && s.estado === 'fin') { if (!document.querySelector('.resultados')) { app.className = 'en-juego'; C = comun(); app.replaceChildren(C.el) } resultados(s); return }
   app.className = ''; const y = document.querySelector('.sala-c') ? scrollY : 0; app.replaceChildren(vSala()); scrollTo(0, y)
 })
-red.on('juego', m => { if (m.nuevo || !modoJuego) abreJuego(m.v); else if (pant) pant.sync(m.v, false); else pendientes.push(m) })
+red.on('juego', m => { if (!m.nuevo && !modoJuego && red.sala?.noche && red.sala.estado === 'fin') return; if (m.nuevo || !modoJuego) abreJuego(m.v); else if (pant) pant.sync(m.v, false); else pendientes.push(m) })
 red.on('g', m => { if (pant) pant.msg(m.d); else if (modoJuego) pendientes.push(m) })
 red.on('chats', m => chatCarga(m.l))
 red.on('chat', m => { if (chatLlega(m, () => C?.abre()) && C) C.punto.hidden = false })
@@ -297,8 +307,8 @@ red.on('perfil', m => {
 red.on('quien', () => bienvenida())
 arranca(cod => { const va = () => red.envia({ t: 'unir', cod }); red.sala ? salir(va) : va() }, () => { if (red.sala) aviso('Lo encuentras en Amigos al salir de la sala'); else ir('amigos') })
 red.on('buscando', () => aviso('Buscando la sala…'))
-red.on('nosala', () => { quitaJuego(); if (p()) { aviso('Esa sala ya no existe', 'malo'); pinta() } })
-red.on('fuera', () => { quitaJuego(); chatLimpia(); aviso('Te sacaron de la sala', 'malo'); pinta() })
+red.on('nosala', () => { quitaJuego(); cierraNoche(); if (p()) { aviso('Esa sala ya no existe', 'malo'); pinta() } })
+red.on('fuera', () => { quitaJuego(); cierraNoche(); chatLimpia(); aviso('Te sacaron de la sala', 'malo'); pinta() })
 red.on('aviso', m => { sfx.mal(); aviso(m.m, 'malo') })
 red.on('estado', () => {
   document.querySelector('.corte')?.remove()

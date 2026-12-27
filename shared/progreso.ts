@@ -7,6 +7,8 @@ export interface Perfil {
   logros: string[], dia: string, racha: number, misiones: Record<string, number>, cobradas: string[], semana: string, ptsSemana: number, diaria: string, rev: number
   /** Hallazgos de Abismo que ya encontró. */
   bit?: string[]
+  /** Noches de juegos ganadas contra otras personas. */
+  noches?: number
   /** Baraja Viva: cartas desbloqueadas y la baraja que armó. */
   cartas?: string[], mazo?: string[]
   /** Amigos, solicitudes que le llegaron, a quién se lo pidió, a quién quitó y qué avisos de su buzón ya vio. */
@@ -68,6 +70,7 @@ export const LOGROS: Logro[] = [
   { id: 'oro', nombre: 'Medalla al cuello', desc: 'Llega a la liga Oro', monedas: 250, ok: p => p.maxTrofeos >= 600 },
   { id: 'diamante', nombre: 'Bajo presión', desc: 'Llega a la liga Diamante', monedas: 800, ok: p => p.maxTrofeos >= 1200 },
   { id: 'constante', nombre: 'Costumbre', desc: 'Entra 7 días seguidos', monedas: 300, ok: p => p.racha >= 7 },
+  { id: 'noche', nombre: 'Alma de la fiesta', desc: 'Corónate en una noche de juegos con amigos', monedas: 300, ok: p => (p.noches ?? 0) >= 1 },
 ]
 export interface Mision { id: string, texto: string, meta: number, monedas: number, xp: number, juego?: JuegoId, tipo: 'juega' | 'gana' | 'gente' | 'distintos' }
 const M: Mision[] = [
