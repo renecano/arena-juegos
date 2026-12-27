@@ -21,9 +21,9 @@ const agua = (m: number) => { const i = zonaDe(m), z = ZONAS[i], f = clamp((m - 
 export interface Sub { pid: string, nombre: string, emoji: string, color: string, m: number, x: number, vel: number, listo: boolean, x2: boolean }
 export interface Vista { subs: Sub[], yo: string, cof: number[], via: { m: number, id: string }[], ban: Record<number, string>, espera: boolean, foco: number, zoom: number }
 export const crearMundo = (el: HTMLElement) => {
-  const q = quality(), cv = document.createElement('canvas'), g = cv.getContext('2d', { alpha: false })!; cv.className = 'ab-cv'; el.prepend(cv)
-  let W = 1, H = 1, d = 1, tope = { baja: 1, media: 1.75, alta: 2 }[q], lento = 0, cam = 0, temblor = 0
-  const mide = () => { W = el.clientWidth || 1; H = el.clientHeight || 1; d = Math.min(devicePixelRatio, tope); cv.width = W * d; cv.height = H * d }; mide(); const ro = new ResizeObserver(mide); ro.observe(el)
+  const q = quality(), cv = document.createElement('canvas'); let g = cv.getContext('2d', { alpha: false })!; cv.className = 'ab-cv'; el.prepend(cv)
+  let W = 1, H = 1, d = 1, tope = { baja: 1, media: 1.75, alta: 2 }[q], lento = 0, cam = 0, temblor = 0, medio = q !== 'alta', par = 0, junta = 0, ultimo: any = null
+  const mide = () => { W = el.clientWidth || 1; H = el.clientHeight || 1; d = Math.min(devicePixelRatio, tope); cv.width = W * d; cv.height = H * d; ultimo = null }; mide(); const ro = new ResizeObserver(mide); ro.observe(el)
   interface B { x: number, y: number, vx: number, vy: number, r: number, t: number, T: number, c: string }
   const bur: B[] = [], luces: B[] = [], nieve = Array.from({ length: q === 'baja' ? 50 : 130 }, (_, i) => [azarDe(i), azarDe(i + 500), .5 + azarDe(i + 900) * 1.1])
   /** Cornisas de cada pared: salen de golpe arriba y se afinan hacia abajo, para que las cosas puedan pararse encima. */
@@ -39,15 +39,23 @@ export const crearMundo = (el: HTMLElement) => {
     }
   }
   const PALC = [2, 3, 4, 5]
+  /** Paredes ya pintadas mientras el mar está quieto (casi toda la partida): se guardan por capa y se vuelven a hacer cada segundo, por si llegó alguna imagen. */
+  const capas = [0, 1, 2, 3].map(() => ({ c: document.createElement('canvas'), clave: '', t: 0 })), ORILLA = 16; let quieto = 0
+  const guarda = (l: number, clave: string, t: number, s: number, foco: number, pinta: () => void) => {
+    const k = capas[l], c = k.c, w = Math.ceil((W + ORILLA * 2) * d), al = Math.ceil((H + ORILLA * 2) * d)
+    if (k.clave !== clave || t - k.t > 1 + l * .13 || t < k.t) { if (c.width !== w || c.height !== al) { c.width = w; c.height = al } const g0 = g, g1 = c.getContext('2d')!; g1.setTransform(1, 0, 0, 1, 0, 0); g1.clearRect(0, 0, w, al); g1.setTransform(d * s, 0, 0, d * s, (ORILLA + W / 2) * d, (ORILLA + H * foco) * d); g = g1; try { pinta() } finally { g = g0 } k.clave = clave; k.t = t }
+    const m = g.getTransform(); g.setTransform(1, 0, 0, 1, Math.round(m.e - (ORILLA + W / 2) * d), Math.round(m.f - (ORILLA + H * foco) * d)); g.drawImage(c, 0, 0); g.setTransform(m)
+  }
   const pone = (c: HTMLCanvasElement, x: number, y: number, w: number, h: number) => g.drawImage(c, x, y, w, h)
   const alga = (x: number, y: number, h: number, i: number, t: number, im: HTMLCanvasElement, tallo: string, w: number) => {
     const n = Math.ceil(h / 24), en = (f: number): [number, number] => [x + Math.sin(t * .9 + i + f * 4) * 26 * f + Math.sin(i + f * 7) * 8, y - h * f]; g.lineCap = 'round'; g.strokeStyle = tallo; g.lineWidth = w * .55; g.beginPath(); for (let j = 0; j <= n; j++) g.lineTo(...en(j / n)); g.stroke()
     for (let j = 1; j <= n; j++) { const f = j / n, [a, b] = en(f), s = j % 2 ? 1 : -1, e = w / 13 * (.78 - f * .34); g.save(); g.translate(a, b); g.scale(s * e, e); g.rotate(-.55 + Math.sin(t * 1.3 + i + j) * .12); g.drawImage(im, -8, -24, 100, 40); g.restore() }
   }
-  const adornos = (hw: number, y0: number, y1: number, cy: number, p: number, l: number, base: number, t: number) => {
+  const adornos = (hw: number, y0: number, y1: number, cy: number, p: number, l: number, base: number, t: number, soloChispas = false) => {
     const k = clamp(hw / 720, .46, 1.35), kk = Math.max(.6, k), br = [.62, .34, 0][l], e = [.5, .75, 1.25][l]
     for (const c of [-1, 1]) for (let i = Math.floor((y0 - 320) / 330); i * 330 < y1 + 260; i++) {
       const o = cornisa(i, l, c), m = o.y / EM / p, z = ZONAS[zonaDe(m)].id, punta = base * k - (o.w - 14) * kk, ancho = o.w * kk; if (m < 8 || m > FONDO) continue
+      if (soloChispas) { if (z === 'fumarolas' && l > 0 && Math.random() < .09) luces.push({ x: c * (punta + 40), y: o.y - 150, vx: (Math.random() - .5) * 30, vy: -70 - Math.random() * 60, r: 2 + Math.random() * 4, t: 0, T: 2, c: '#ffb04a' }); continue }
       if (z === 'algas') for (let j = 0; j < 4; j++) alga(c * (punta + 12 + j * ancho * .26), o.y - cy + 8, (230 + azarDe(i + j * 3) * 260) * [.7, .9, 1.1][l], i * 5 + j, t, hoja(br ? PAL.algas[1] : '#0a6a50', br || (j % 2 ? 0 : .28), 1), mezcla('#2f9a4a', agua(m), br), 13)
       const n = 1 + Math.floor(ancho / 62), L = PIEZA[z]
       for (let j = n - 1; j >= 0; j--) { const h = azarDe(i * 13 + j * 7 + l * 3 + c), id = L[Math.floor(h * L.length)], v = Math.floor(azarDe(h * 99) * 4), s = pieza(id, v, [...VIVO[z], PAL[z][4]], z, PAL[z][1], br, e), r = (.62 + azarDe(h * 31) * .42) * [.8, .95, 1.08][l] * Math.max(.75, Math.min(1, k * 1.2)); g.save(); g.translate(c * (punta + 26 + j * 58 * kk), o.y - cy + 6); g.scale(c * r, r); pone(s.c, -s.ox, -s.oy, s.w, s.h); g.restore() }
@@ -65,17 +73,22 @@ export const crearMundo = (el: HTMLElement) => {
     lado: () => Math.min(205, W / 2 / Math.min(H / 820, W / 620) - 90),
     dibuja(v: Vista, m0: number, dt: number, t: number) {
       if (!tex) { const r = roca(); if (r.width > 1) tex = g.createPattern(r, 'repeat') }
-      lento = lento * .96 + (dt > .03 ? .04 : 0); if (lento > .75 && tope > .8) { tope = Math.max(.75, Math.min(d, tope) * .8); lento = 0; mide() }
+      lento = lento * .96 + (dt > .03 ? .04 : 0)
+      // Si va lento, primero 30 cuadros y luego menos resolución, sin llegar a verse pixeleado. En celulares, con el mar quieto, 30 cuadros bastan y ahorran pila
+      if (lento > .75) { lento = 0; if (!medio) medio = true; else if (d > Math.min(devicePixelRatio, 1.25)) { tope = Math.max(1.25, d * .85); mide() } }
+      quieto = Math.abs(m0 - cam) < .02 ? quieto + 1 : 0; junta += dt; if (ultimo && medio && quieto > 4 && par++ & 1) return ultimo; dt = Math.min(.1, junta); junta = 0
       cam = m0; temblor = Math.max(0, temblor - dt * 1.6); const s = Math.min(H / 820, W / 620) * v.zoom, hw = W / 2 / s, arr = H * v.foco / s, aba = H * (1 - v.foco) / s, cy = m0 * EM, mv = H / s / EM
       g.setTransform(d, 0, 0, d, 0, 0); const mc = m0 + (.5 - v.foco) * mv, mT = mc - mv / 2, mB = mc + mv / 2, fo = g.createLinearGradient(0, 0, 0, H); for (const f of [0, .33, .66, 1]) fo.addColorStop(f, agua(mT + (mB - mT) * f)); g.fillStyle = fo; g.fillRect(0, 0, W, H)
-      const ox = Math.sin(t * .21) * 6 + (Math.random() - .5) * temblor * 14, oy = (Math.random() - .5) * temblor * 14; g.translate(W / 2 + ox * s, H * v.foco + oy); g.scale(s, s)
+      const ox = Math.sin(t * .21) * 6 + (Math.random() - .5) * temblor * 14, oy = (Math.random() - .5) * temblor * 14; g.translate(Math.round((W / 2 + ox * s) * d) / d, Math.round((H * v.foco + oy) * d) / d); g.scale(s, s)
       const zi = zonaDe(m0), Z = ZONAS[zi].id, luzDia = clamp(1 - m0 / 1700, 0, 1)
       // Sol y rayos
       if (luzDia > .02) { g.globalCompositeOperation = 'lighter'; brillo(-hw * .35, -arr - 40, 760, '#c8fff0', .5 * luzDia); for (let i = 0; i < 7; i++) { const x = -hw * .7 + i * hw * .23 + Math.sin(t * .16 + i * 2) * 40, w = 26 + azarDe(i) * 60, a = (.1 + Math.sin(t * .5 + i * 1.7) * .05) * luzDia, h = arr + aba, r = g.createLinearGradient(0, -arr, 0, aba); r.addColorStop(0, `rgba(220,255,240,${a})`); r.addColorStop(1, 'rgba(220,255,240,0)'); g.fillStyle = r; g.beginPath(); g.moveTo(x, -arr); g.lineTo(x + w, -arr); g.lineTo(x + w * 2.6 + h * .32, aba); g.lineTo(x + h * .32 - w, aba); g.fill() } g.globalCompositeOperation = 'source-over' }
       else { g.globalCompositeOperation = 'lighter'; brillo(Math.sin(t * .1) * 120, 60, 620, color(m0, 7), .16 + Math.sin(t * .7) * .03); g.globalCompositeOperation = 'source-over' }
       // Grandes escenas de fondo
       ZONAS.forEach((z, i) => { const f = ZONAS[i + 1]?.desde ?? FONDO, op = Math.min(i ? clamp((m0 - z.desde + 130) / 260, 0, 1) : 1, i < ZONAS.length - 1 ? clamp((f - m0 + 130) / 260, 0, 1) : 1); if (op <= 0) return; const y = ((z.desde + f) / 2 - m0) * EM * (i === 6 ? .1 : .24) + aba * .72, im = escena(z.id, mezcla(PAL[z.id][2], PAL[z.id][0], .25), mezcla(PAL[z.id][3], PAL[z.id][1], .3), PAL[z.id][7], q === 'baja' ? .8 : 1.4), e = clamp(hw / 560, .72, 1.35); g.save(); g.translate(0, y); g.scale(e, e); g.globalAlpha = .85 * op; pone(im, -620, -680, 1240, 760); g.fillStyle = mezcla(PAL[z.id][3], PAL[z.id][1], .3); if (z.id !== 'medusas') g.fillRect(-hw / e - 20, 58, hw / e * 2 + 40, 900); g.restore() })
-      const capaP = (l: number, p: number, base: number) => { const c = cy * p, y0 = c - arr - 20, y1 = c + aba + 20; pared(hw, y0, y1, c, p, l, base, mc, mv / p); if (l < 3) adornos(hw, y0, y1, c, p, l, base, t) }
+      const capaP = (l: number, p: number, base: number) => { const c = cy * p, y0 = c - arr - 20, y1 = c + aba + 20, viva = l < 3 && [y0 - 60, y1 + 260].some(y => ZONAS[zonaDe(clamp(y / EM / p, 0, FONDO))].id === 'algas')
+        const todo = () => { pared(hw, y0, y1, c, p, l, base, mc, mv / p); if (l < 3 && !viva) adornos(hw, y0, y1, c, p, l, base, t) }
+        if (quieto > 4) { guarda(l, [m0.toFixed(1), W, H, d, s, v.foco, !!tex].join(), t, s, v.foco, todo); if (l < 3 && !viva) adornos(hw, y0, y1, c, p, l, base, t, true) } else todo(); if (viva) adornos(hw, y0, y1, c, p, l, base, t) }
       capaP(0, .55, 390)
       // Fauna
       const cruza = (i: number, v2: number, an: number) => { const L = hw * 2 + an * 2, x = ((t * v2 + azarDe(i) * L * 3) % L) - L / 2; return i % 2 ? x : -x }
@@ -116,7 +129,7 @@ export const crearMundo = (el: HTMLElement) => {
       // Líneas de caída
       const ve = yo?.vel ?? 0; if (ve > 120) { g.strokeStyle = `rgba(255,255,255,${Math.min(.35, ve / 2600)})`; g.lineWidth = 3; for (let i = 0; i < 16; i++) { const x = (azarDe(i + Math.floor(t * 9)) - .5) * 2 * hw, y = ((azarDe(i * 3) * 900 - cy * 2) % (arr + aba) + (arr + aba)) % (arr + aba) - arr; g.beginPath(); g.moveTo(x, y); g.lineTo(x, y - 60 - ve * .09); g.stroke() } }
       g.setTransform(d, 0, 0, d, 0, 0); const vi = g.createRadialGradient(W / 2, H * .5, Math.min(W, H) * .35, W / 2, H * .5, Math.hypot(W, H) * .56); vi.addColorStop(0, 'rgba(0,4,20,0)'); vi.addColorStop(1, `rgba(0,4,20,${.3 + .3 * osc})`); g.fillStyle = vi; g.fillRect(0, 0, W, H)
-      return { fuera, s, hw, arr, aba, x: (x: number) => W / 2 + x * s, y: (m: number) => H * v.foco + (m * EM - cy) * s }
+      return ultimo = { fuera, s, hw, arr, aba, x: (x: number) => W / 2 + x * s, y: (m: number) => H * v.foco + (m * EM - cy) * s }
     },
     destruye() { ro.disconnect(); cv.remove(); limpiaArte(); bur.length = luces.length = 0; },
   }
