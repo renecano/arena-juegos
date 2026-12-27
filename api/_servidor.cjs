@@ -26659,7 +26659,7 @@ var abreReto = (p) => {
       break;
     }
     if (!hayBase) break;
-    await new Promise((s) => setTimeout(s, 400));
+    await new Promise((s2) => setTimeout(s2, 400));
   }
   if (p.temp?.id !== id || (p.temp = nuevaTemp(p), !t.j)) return null;
   let liga = ligaDe(t.max).id;
