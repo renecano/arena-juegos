@@ -28,7 +28,7 @@ export const crearEscena = (el: HTMLElement, o: { fov?: number, brillo?: [number
   let lentos = 0, n = 0, medio = false, fino = o.calma && q === 'alta' && base < 1.5 || prFino > base && q === 'media' ? 0 : 2
   /** Un paso menos de carga. Devuelve falso cuando ya no queda nada que soltar. */
   const alivia = () => {
-    if (fino === 1) { fino = 2; pr = base; mide() } else if (o.calma && !medio) medio = true
+    if (fino === 1) { fino = 2; pr = base; mide() } else if ((fino = 2) && o.calma && !medio) medio = true
     else if (brillo?.enabled) brillo.enabled = false
     else if (dib?.sombra) dib.sombra = false
     else if (pr > Math.max(piso, 1.25)) { pr = Math.max(piso, pr * .8); mide() }

@@ -177,7 +177,7 @@ const vPerfil = () => {
 
 // ---------- Sala
 let pant: Pantalla | null = null, montando = 0, pendientes: any[] = [], capa: HTMLElement, modoJuego = false
-const quitaJuego = () => { montando++; dejaDeMedir(); pant?.destruye(); pant = null; pendientes = []; modoJuego = false }
+const quitaJuego = () => { montando++; dejaDeMedir(true); pant?.destruye(); pant = null; pendientes = []; modoJuego = false }
 const salir = (luego?: () => void) => {
   const s = red.sala, juego = s?.estado === 'juega' && s.jug.some(j => j.pid === p().id) && s.jug.filter(j => !j.bot).length > 1
   const ya = () => { red.salir(); quitaJuego(); chatLimpia(); pinta(); luego?.() }
