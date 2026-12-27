@@ -11,6 +11,10 @@ export interface Perfil {
   bit?: string[]
   /** Baraja Viva: cartas desbloqueadas y la baraja que armó. */
   cartas?: string[], mazo?: string[]
+  /** Reto diario: día, veces que lo empezó, resultado (null si no lo ha terminado), valor para el ranking, medalla, días seguidos y los que llevaba antes de hoy. */
+  reto?: { d: string, n: number, pts: number | null, v: number, med: number, racha: number, antes: number }
+  /** Temporada en curso (liga más alta en trofeos, puntos y partidas) y las que ya cerró y cobró. */
+  temp?: { id: string, max: number, pts: number, j: number }, temporadas?: { id: string, liga: string, pts: number, pos: number, mo: number }[]
   /** Amigos, solicitudes que le llegaron, a quién se lo pidió, a quién quitó y qué avisos de su buzón ya vio. */
   amigos?: Amigo[], solic?: Amigo[], pedidas?: string[], fuera?: string[], buz?: string[]
 }
@@ -70,6 +74,7 @@ export const LOGROS: Logro[] = [
   { id: 'album', nombre: 'Álbum lleno', desc: 'Desbloquea las 28 cartas de Baraja Viva', monedas: 500, ok: p => (p.cartas?.length ?? 0) >= 13 },
   { id: 'oro', nombre: 'Medalla al cuello', desc: 'Llega a la liga Oro', monedas: 250, ok: p => p.maxTrofeos >= 600 },
   { id: 'diamante', nombre: 'Bajo presión', desc: 'Llega a la liga Diamante', monedas: 800, ok: p => p.maxTrofeos >= 1200 },
+  { id: 'retador', nombre: 'Cita diaria', desc: 'Termina el reto del día 7 días seguidos', monedas: 400, ok: p => (p.reto?.racha ?? 0) >= 7 },
   { id: 'constante', nombre: 'Costumbre', desc: 'Entra 7 días seguidos', monedas: 300, ok: p => p.racha >= 7 },
 ]
 export interface Mision { id: string, texto: string, meta: number, monedas: number, xp: number, juego?: JuegoId, tipo: 'juega' | 'gana' | 'gente' | 'distintos' }

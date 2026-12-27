@@ -25818,13 +25818,14 @@ var PROPIO = "propio", ASPECTOS = [
   { id: "m_mar", nombre: "Marea", precio: 200, nivel: 2, valor: "conic-gradient(#1fd0c4,#2563eb,#1fd0c4)" },
   { id: "m_fuego", nombre: "Brasa", precio: 500, nivel: 5, valor: "conic-gradient(#ff5d3b,#ffd23f,#e0334c,#ff5d3b)" },
   { id: "m_aurora", nombre: "Aurora", precio: 900, nivel: 8, valor: "conic-gradient(#8b5cff,#1fd0c4,#9be22d,#ff4fa0,#8b5cff)" },
-  { id: "m_real", nombre: "Realeza", precio: 1800, nivel: 14, valor: "conic-gradient(#ffd76a,#7a5a12,#fff0b8,#b8872a,#ffd76a)" }
+  { id: "m_real", nombre: "Realeza", precio: 1800, nivel: 14, valor: "conic-gradient(#ffd76a,#7a5a12,#fff0b8,#b8872a,#ffd76a)" },
+  ...[["plata", "Plata de temporada", "#eef3f8,#7d8a9c,#ffffff,#5f6c7e,#eef3f8"], ["oro", "Oro de temporada", "#ffe27a,#b87a12,#fff6cf,#ff9d1f,#ffe27a"], ["platino", "Platino de temporada", "#a8f5e4,#1c7f7a,#f2fffb,#3cc9b4,#a8f5e4"], ["diamante", "Diamante de temporada", "#9fe0ff,#2b62e8,#ffffff,#5a8bff,#9fe0ff"], ["maestro", "Maestro de temporada", "#e3a4ff,#7a24c8,#ffd9ff,#a23cf0,#e3a4ff"], ["leyenda", "Leyenda de temporada", "#ff9a7a,#d01b4a,#ffe08a,#ff3d5a,#ff9a7a"], ["podio", "Podio del mes", "#ffd23f,#ff4fa0,#8b5cff,#1fd0c4,#9be22d,#ffd23f"]].map(([k2, nombre, c]) => ({ id: "m_t_" + k2, nombre, precio: 0, nivel: 1, valor: `conic-gradient(${c})`, temporada: k2 === "podio" ? "Queda entre los 3 mejores del mes" : `Cierra un mes en ${k2[0].toUpperCase() + k2.slice(1)} o m\xE1s` }))
 ], REACCIONES = ["\u{1F602}:Risa:0:1", "\u{1F62E}:Asombro:0:1", "\u{1F44F}:Aplauso:0:1", "\u{1F62D}:Llanto:0:1", "\u{1F525}:Fuego:0:1", "\u{1F60E}:Tranqui:0:1", "\u{1F480}:Calavera:100:2", "\u{1F92F}:Explota:150:3", "\u{1F921}:Payaso:200:4", "\u{1FAE1}:Saludo:200:4", "\u{1F422}:Tortuga:250:5", "\u{1F9E0}:Cerebro:250:5", "\u{1F976}:Hielo:300:7", "\u{1F336}\uFE0F:Picante:300:8", "\u{1F3C6}:Trofeo:600:10"].map((x) => {
   let [v, nombre, p, n2] = x.split(":");
   return { id: "r_" + nombre.toLowerCase(), nombre, precio: +p, nivel: +n2, valor: v };
 }), CATALOGO = new Map(
-  [["ejercito", EJERCITOS], ["piloto", PILOTOS], ["kart", KARTS], ["avatar", AVATARES], ["marco", MARCOS], ["reaccion", REACCIONES], ["aspecto", [{ id: PROPIO, nombre: "Original", precio: 0, nivel: 1 }, ...ASPECTOS]]].flatMap(([tipo, l2]) => l2.map((i) => [i.id, { id: i.id, nombre: i.nombre, precio: i.precio, nivel: i.nivel, tipo, logro: i.logro }]))
-), GRATIS = [...CATALOGO.values()].filter((i) => !i.precio && !i.logro).map((i) => i.id), esSuyo = (p, id) => {
+  [["ejercito", EJERCITOS], ["piloto", PILOTOS], ["kart", KARTS], ["avatar", AVATARES], ["marco", MARCOS], ["reaccion", REACCIONES], ["aspecto", [{ id: PROPIO, nombre: "Original", precio: 0, nivel: 1 }, ...ASPECTOS]]].flatMap(([tipo, l2]) => l2.map((i) => [i.id, { id: i.id, nombre: i.nombre, precio: i.precio, nivel: i.nivel, tipo, logro: i.logro, temporada: i.temporada }]))
+), GRATIS = [...CATALOGO.values()].filter((i) => !i.precio && !i.logro && !i.temporada).map((i) => i.id), esSuyo = (p, id) => {
   let l2 = CATALOGO.get(id)?.logro;
   return GRATIS.includes(id) || p.items.includes(id) || !!l2 && p.logros.includes(l2);
 };
@@ -25873,6 +25874,7 @@ var xpDeNivel = (n2) => 100 + (n2 - 1) * 45, nivelDe = (xp) => {
   { id: "album", nombre: "\xC1lbum lleno", desc: "Desbloquea las 28 cartas de Baraja Viva", monedas: 500, ok: (p) => (p.cartas?.length ?? 0) >= 13 },
   { id: "oro", nombre: "Medalla al cuello", desc: "Llega a la liga Oro", monedas: 250, ok: (p) => p.maxTrofeos >= 600 },
   { id: "diamante", nombre: "Bajo presi\xF3n", desc: "Llega a la liga Diamante", monedas: 800, ok: (p) => p.maxTrofeos >= 1200 },
+  { id: "retador", nombre: "Cita diaria", desc: "Termina el reto del d\xEDa 7 d\xEDas seguidos", monedas: 400, ok: (p) => (p.reto?.racha ?? 0) >= 7 },
   { id: "constante", nombre: "Costumbre", desc: "Entra 7 d\xEDas seguidos", monedas: 300, ok: (p) => p.racha >= 7 }
 ], M = [
   { id: "j3", texto: "Termina 3 partidas", meta: 3, monedas: 60, xp: 40, tipo: "juega" },
@@ -26606,6 +26608,61 @@ var scrypt = (0, import_node_util.promisify)(import_node_crypto3.default.scrypt)
   };
 };
 
+// shared/reto.ts
+var BASE_T = 6e5, vale = (j, pts) => j === "carreras" ? pts > 0 ? Math.max(1, BASE_T - pts) : 0 : pts;
+var CIRCUITO = ["Valle Real", "Ne\xF3n", "Volc\xE1n"], TIEMPOS = [[78, 64, 56.5], [100, 84, 72.5], [106, 88, 78]], RUEDA = [
+  () => ({ juego: "cultura", op: { n: 10 }, medallas: [3e3, 6e3, 9e3], texto: "Las mismas 10 preguntas para todos. Contesta r\xE1pido y encadena rachas." }),
+  () => ({ juego: "golf", op: { n: 3 }, medallas: [110, 190, 270], texto: "Tres hoyos, iguales para todos. Junta estrellas y m\xE9tela en pocos golpes." }),
+  (sem) => {
+    let p = sem % 3;
+    return { juego: "carreras", op: { pista: p, vueltas: 2 }, medallas: TIEMPOS[p].map((s) => BASE_T - s * 1e3), texto: `Dos vueltas solo contra el reloj en ${CIRCUITO[p]}.` };
+  },
+  () => ({ juego: "bomba", op: {}, medallas: [5, 10, 18], texto: "Las mismas s\xEDlabas en el mismo orden. Aguanta con tres vidas." }),
+  () => ({ juego: "tropezon", op: { n: 3 }, medallas: [280, 440, 540], texto: "Tres pistas iguales para todos, solo contra el reloj. La \xFAltima vale doble." })
+], retoDe = (dia = hoy()) => {
+  let n2 = Math.round(Date.parse(dia + "T00:00:00Z") / 864e5), sem = hash("reto" + dia);
+  return { dia, sem, ...RUEDA[n2 % RUEDA.length](sem) };
+};
+var medallaDe = (r, v) => r.medallas.filter((m) => v >= m).length, pagaReto = (med, racha) => [30, 60, 100, 160][med] + Math.min(7, racha) * 10, INTENTOS = 2, puedeReto = (p, dia = hoy()) => p.reto?.d !== dia || p.reto.pts == null && p.reto.n < INTENTOS, rachaReto = (p) => {
+  let r = p.reto;
+  return r ? r.d === hoy() ? r.pts == null ? r.antes : r.racha : r.d === hoy(Date.now() - 864e5) && r.pts != null ? r.racha : 0 : 0;
+};
+var mesDe = (t = Date.now()) => hoy(t).slice(0, 7);
+var MIN_TEMP = 10, PREMIOS = { bronce: { mo: 100, marco: "" }, plata: { mo: 200, marco: "m_t_plata" }, oro: { mo: 350, marco: "m_t_oro" }, platino: { mo: 550, marco: "m_t_platino" }, diamante: { mo: 800, marco: "m_t_diamante" }, maestro: { mo: 1200, marco: "m_t_maestro" }, leyenda: { mo: 2e3, marco: "m_t_leyenda" } }, PODIO = [1500, 1e3, 600], MARCO_PODIO = "m_t_podio", marcosHasta = (liga) => {
+  let i = LIGAS.findIndex((l2) => l2.id === liga);
+  return LIGAS.slice(0, i + 1).map((l2) => PREMIOS[l2.id].marco).filter(Boolean);
+}, nuevaTemp = (p) => ({ id: mesDe(), max: p.trofeos, pts: 0, j: 0 });
+
+// server/reto.ts
+var abreReto = (p) => {
+  let r = retoDe(), cuenta = puedeReto(p);
+  return cuenta ? p.reto = p.reto?.d === r.dia ? { ...p.reto, n: p.reto.n + 1 } : { d: r.dia, n: 1, pts: null, v: 0, med: 0, racha: 0, antes: rachaReto(p) } : p.reto.pts == null && (p.reto = { ...p.reto, pts: 0 }), { juego: r.juego, op: { ...r.op, reto: r.dia, sem: r.sem || 1 }, cuenta };
+}, cierraReto = (p, d) => {
+  let q = p.reto;
+  if (!d.reto || d.abandono || !q || q.d !== d.reto || q.pts != null || q.n > INTENTOS) return null;
+  let r = retoDe(d.reto);
+  if (r.juego !== d.juego) return null;
+  let v = vale(r.juego, d.pts), med = medallaDe(r, v), racha = q.antes + 1, mo = pagaReto(med, racha), pts = 20 + med * 15;
+  return p.reto = { ...q, pts: d.pts, v, med, racha }, v > 0 && marca("reto:" + d.reto, p.id, v, "max", 86400 * 3), { v, med, racha, mo, pts };
+}, sumaTemp = (p, pts, jugada) => {
+  let t = p.temp?.id === mesDe() ? p.temp : nuevaTemp(p);
+  p.temp = { id: t.id, max: Math.max(t.max, p.trofeos), pts: t.pts + pts, j: t.j + +jugada }, p.temp.pts && marca("tem:" + t.id, p.id, p.temp.pts, "max", 86400 * 70);
+}, mesViejo = (p) => !!p.temp && p.temp.id !== mesDe(), cierraMes = async (p) => {
+  if (!mesViejo(p))
+    return p.temp ??= nuevaTemp(p), null;
+  let t = p.temp, id = t.id, pos = 0;
+  if (t.j >= MIN_TEMP && t.pts) {
+    let r = await top("tem:" + id, p.id).catch(() => null);
+    r?.fijo && (pos = r.yo ?? 0);
+  }
+  if (p.temp?.id !== id || (p.temp = nuevaTemp(p), !t.j)) return null;
+  let liga = ligaDe(t.max).id;
+  if (t.j < MIN_TEMP) return { id, liga, pts: t.pts, pos: 0, mo: 0, marcos: [], falto: MIN_TEMP - t.j };
+  if (p.temporadas?.some((x) => x.id === id)) return null;
+  let marcos = [...marcosHasta(liga), ...pos && pos <= PODIO.length ? [MARCO_PODIO] : []].filter((m) => !p.items.includes(m)), mo = PREMIOS[liga].mo + (pos ? PODIO[pos - 1] ?? 0 : 0);
+  return p.items.push(...marcos), p.monedas += mo, p.temporadas = [...p.temporadas ?? [], { id, liga, pts: t.pts, pos, mo }].slice(-24), { id, liga, pts: t.pts, pos, mo, marcos, falto: 0 };
+};
+
 // shared/metas.ts
 var PAGA_META = [20, 40, 80], l = (nivel, ...x) => x.map(([txt, k2, n2, multi]) => ({ id: k2 + n2, nivel, txt, k: k2, n: n2, multi })), METAS_DE = {
   tropezon: [...l(0, ["Junta 2 estrellas", "est", 2], ["Llega a una meta", "lle", 1], ["Tumba a un rival", "emp", 1, !0]), ...l(1, ["Tumba a 4 rivales", "emp", 4, !0], ["Junta 4 estrellas", "est", 4], ["Queda entre los 3 mejores de una ronda", "pod", 1, !0]), ...l(2, ["Gana una ronda", "gan", 1, !0], ["Llega a una meta sin caerte", "lim", 1], ["Aguanta 45 segundos en las losetas", "los", 45])],
@@ -26629,10 +26686,17 @@ var PAGA_META = [20, 40, 80], l = (nivel, ...x) => x.map(([txt, k2, n2, multi]) 
   return r;
 };
 
+// shared/azar.ts
+var azarDe = (n2) => () => {
+  n2 = n2 + 1831565813 | 0;
+  let t = Math.imul(n2 ^ n2 >>> 15, 1 | n2);
+  return t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t, ((t ^ t >>> 14) >>> 0) / 4294967296;
+};
+
 // server/tipos.ts
-var azar = (a) => a[Math.floor(Math.random() * a.length)], baraja = (a) => {
+var azar = (a, R = Math.random) => a[Math.floor(R() * a.length)], dado = (op, k2 = 0) => op.sem ? azarDe(op.sem + k2 * 7919) : Math.random, baraja = (a, R = Math.random) => {
   for (let i = a.length - 1; i > 0; i--) {
-    let j = Math.floor(Math.random() * (i + 1));
+    let j = Math.floor(R() * (i + 1));
     [a[i], a[j]] = [a[j], a[i]];
   }
   return a;
@@ -27064,7 +27128,7 @@ var CATEGORIAS = {
 // server/games/cultura.ts
 var Q = new Map(PREGUNTAS.map((p) => [p.id, p])), DUR = 14e3, abre2 = (c, now) => {
   let s = c.s, p = Q.get(s.qs[s.n]);
-  s.fase = "previa", s.hasta = now + 2200, s.orden = baraja([p.ok, ...p.no]), s.resp = {}, s.doble = [], s.botT = {}, s.sum = {};
+  s.fase = "previa", s.hasta = now + 2200, s.orden = baraja([p.ok, ...p.no], dado(c.op, s.n + 1)), s.resp = {}, s.doble = [], s.botT = {}, s.sum = {};
   for (let j of c.jug) j.bot && (s.botT[j.pid] = now + 2200 + 2500 + Math.random() * 9e3 / (1 + j.bot * 0.3));
   c.todos({ k: "estado", ...pub(c, now) });
 }, pub = (c, now) => {
@@ -27084,11 +27148,11 @@ var Q = new Map(PREGUNTAS.map((p) => [p.id, p])), DUR = 14e3, abre2 = (c, now) =
   s.fase = "revela", s.hasta = now + 5200, c.todos({ k: "estado", ...pub(c, now) });
 }, cultura = {
   crear(jug, op, now) {
-    let todas = Object.keys(CATEGORIAS), ask = (Array.isArray(op.cats) ? op.cats : []).filter((x) => todas.includes(x)), cats = ask.length ? ask : todas, n2 = [7, 10, 15].includes(+op.n) ? +op.n : 10, qs = [], cola = [];
+    let todas = Object.keys(CATEGORIAS), ask = (Array.isArray(op.cats) ? op.cats : []).filter((x) => todas.includes(x)), cats = ask.length ? ask : todas, n2 = [7, 10, 15].includes(+op.n) ? +op.n : 10, qs = [], R = dado(op), cola = [];
     for (; qs.length < n2; ) {
-      cola.length || (cola = baraja([...cats]));
+      cola.length || (cola = baraja([...cats], R));
       let cat = cola.pop(), l2 = PREGUNTAS.filter((p) => p.cat === cat && !qs.includes(p.id));
-      l2.length && qs.push(azar(l2).id);
+      l2.length && qs.push(azar(l2, R).id);
     }
     let cero = () => Object.fromEntries(jug.map((j) => [j.pid, 0]));
     return { qs, n: -1, fase: "previa", hasta: now + 3200, dur: DUR, orden: [], pts: cero(), racha: cero(), bien: cero(), resp: {}, com: Object.fromEntries(jug.map((j) => [j.pid, { m: 1, d: 1 }])), doble: [], botT: {}, sum: {} };
@@ -27381,9 +27445,9 @@ var dic = null, lista2 = [], diccionario = () => {
   let f = [import_node_path.default.join(process.cwd(), "data/palabras.txt.gz"), import_node_path.default.join(__dirname, "../data/palabras.txt.gz")].find((p) => import_node_fs.default.existsSync(p));
   return lista2 = import_node_zlib.default.gunzipSync(import_node_fs.default.readFileSync(f)).toString("utf8").split(`
 `), dic = new Set(lista2);
-}, limpia = (s) => s.toLowerCase().replace(/ñ/g, "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/\u0001/g, "\xF1").replace(/[^a-zñ]/g, ""), ABC = "abcdefghijlmnopqrstuvz", nueva = (s) => {
-  let f = s.ronda < 6 ? 0 : s.ronda < 16 ? 0.5 : 0.75, r = Math.random();
-  s.sil = azar(r > f ? SILABAS.facil : r > f * 0.35 ? SILABAS.media : SILABAS.dificil);
+}, limpia = (s) => s.toLowerCase().replace(/ñ/g, "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/\u0001/g, "\xF1").replace(/[^a-zñ]/g, ""), ABC = "abcdefghijlmnopqrstuvz", nueva = (s, op) => {
+  let f = s.ronda < 6 ? 0 : s.ronda < 16 ? 0.5 : 0.75, R = dado(op, s.ronda), r = R();
+  s.sil = azar(r > f ? SILABAS.facil : r > f * 0.35 ? SILABAS.media : SILABAS.dificil, R);
 }, pub2 = (c, now) => ({ k: "estado", sil: c.s.sil, turno: c.s.turno, falta: c.s.hasta - now, dur: c.s.dur, vidas: c.s.vidas, bien: c.s.bien, letras: c.s.letras, ronda: c.s.ronda, fase: c.s.fase, txt: c.s.txt, solo: c.s.solo }), sigue2 = (c, now, cambia) => {
   let s = c.s, v = c.jug.filter((j) => s.vidas[j.pid] > 0);
   if (v.length === 0 || !s.solo && v.length === 1) {
@@ -27396,7 +27460,7 @@ var dic = null, lista2 = [], diccionario = () => {
   do
     k2 = (k2 + 1) % c.jug.length;
   while (!(s.vidas[c.jug[k2].pid] > 0));
-  s.turno = c.jug[k2].pid, s.ronda++, s.txt = "", cambia && (nueva(s), s.fallos = 0), s.dur = Math.max(5e3, 13e3 - s.ronda * (s.solo ? 170 : 110)), s.hasta = now + s.dur;
+  s.turno = c.jug[k2].pid, s.ronda++, s.txt = "", cambia && (nueva(s, c.op), s.fallos = 0), s.dur = Math.max(5e3, 13e3 - s.ronda * (s.solo ? 170 : 110)), s.hasta = now + s.dur;
   let b = c.jug[k2].bot;
   s.botT = b ? now + 1300 + Math.random() * [0, 7500, 5200, 3200][b] : 0, c.todos(pub2(c, now));
 }, acierta = (c, pid, p, now) => {
@@ -27406,10 +27470,10 @@ var dic = null, lista2 = [], diccionario = () => {
   for (let x of p) ABC.includes(x) && l2.add(x);
   l2.size === ABC.length && (l2.clear(), s.vidas[pid] < 4 && s.vidas[pid]++, vida = !0, c.suma(pid, "vid")), s.letras[pid] = [...l2].join(""), c.todos({ k: "bien", pid, p, vida }), sigue2(c, now, !0);
 }, bomba = {
-  crear(jug, _op, now) {
+  crear(jug, op, now) {
     diccionario();
     let m = (v) => Object.fromEntries(jug.map((j) => [j.pid, v])), s = { sil: "", turno: jug[jug.length - 1].pid, hasta: now + 3500, dur: 13e3, vidas: m(3), usadas: [], bien: m(0), letras: m(""), ronda: 0, fallos: 0, muertos: [], fase: "entra", botT: 0, txt: "", solo: jug.length === 1 };
-    return nueva(s), s;
+    return nueva(s, op), s;
   },
   msg(c, pid, m, now) {
     let s = c.s;
@@ -28562,11 +28626,7 @@ var nuevaBola = (p, v, t, est = 0) => ({ x: p[0], y: p[1], z: p[2], vx: v[0], vy
 };
 
 // shared/pistas.ts
-var azarDe = (n2) => () => {
-  n2 = n2 + 1831565813 | 0;
-  let t = Math.imul(n2 ^ n2 >>> 15, 1 | n2);
-  return t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t, ((t ^ t >>> 14) >>> 0) / 4294967296;
-}, carrera = (id, nombre, pista2, tema, semilla, tramos) => {
+var carrera = (id, nombre, pista2, tema, semilla, tramos) => {
   let R = azarDe(semilla), sol = [], ruta2 = [], check = [], est = [], arcos = [], z = 0, y = 0, col = 0, pon2 = (s) => (sol.push(s), sol.length - 1), piso = (w, l2, x = 0, z0 = z, yy = y, mat = "p" + col % 3) => pon2({ t: "caja", p: [x, yy - 0.5, z0 + l2 / 2], m: [w / 2, 0.5, l2 / 2], mat }), T3 = {
     salida() {
       piso(15, 14, 0, z, y, "meta"), arcos.push({ z: z + 10.5, y, w: 15 }), z += 14, ruta2.push({ x: 0, z: z - 1, r: 5 });
@@ -28787,13 +28847,13 @@ var PUNTOS = [100, 80, 66, 55, 46, 38, 31, 25, 20, 15, 11, 8], cache2 = /* @__PU
   let s = c.s;
   return { k: "ronda", ...s.rondas[s.r], r: s.r, n: s.rondas.length, fase: s.fase, falta: s.t0 - now, resta: s.hasta - now, pts: s.pts, cae: s.cae, orden: s.orden, tabla: s.tabla, u: Object.fromEntries(Object.entries(s.u).map(([k2, u]) => [k2, { e: u.e, fin: u.fin, muerto: u.muerto, fuera: u.fuera, est: u.est, ck: u.ck }])) };
 }, cierra3 = (c, now) => {
-  let s = c.s, { p } = pista(s), doble = s.r === s.rondas.length - 1 && s.rondas.length > 1 ? 2 : 1, sup = p.tipo === "losetas", vale = (pid) => {
+  let s = c.s, { p } = pista(s), doble = s.r === s.rondas.length - 1 && s.rondas.length > 1 ? 2 : 1, sup = p.tipo === "losetas", vale2 = (pid) => {
     let u = s.u[pid];
     return u.fuera ? -1e9 : sup ? u.muerto || 1e9 : u.fin ? 1e9 - u.fin : u.e[2];
-  }, l2 = c.jug.map((j) => j.pid).sort((a, b) => vale(b) - vale(a));
+  }, l2 = c.jug.map((j) => j.pid).sort((a, b) => vale2(b) - vale2(a));
   s.tabla = l2.map((pid, i) => {
-    let u = s.u[pid], lugar = l2.findIndex((q) => vale(q) === vale(pid)), g2 = u.fuera ? 0 : c.jug.length === 1 && sup ? Math.min(100, Math.round((u.muerto || p.limite * 1e3) / 500)) : PUNTOS[lugar] ?? 5;
-    !sup && !u.fin && (g2 = Math.round(g2 * 0.4));
+    let u = s.u[pid], lugar = l2.findIndex((q) => vale2(q) === vale2(pid)), g2 = u.fuera ? 0 : c.jug.length === 1 && sup ? Math.min(100, Math.round((u.muerto || p.limite * 1e3) / 500)) : PUNTOS[lugar] ?? 5;
+    !sup && !u.fin && (g2 = Math.round(g2 * 0.4)), c.op.reto && !sup && u.fin && (g2 = 40 + Math.max(0, Math.round((p.limite - u.fin / 1e3) * 1.5)));
     let est = 0;
     for (let k2 = 0; k2 < 3; k2++) u.est & 1 << k2 && est++;
     return g2 = (g2 + (u.fuera ? 0 : est * 10)) * doble, s.pts[pid] += g2, !u.fuera && (sup || u.fin) && (sup && c.suma(pid, "los", Math.floor((u.muerto || now - s.t0) / 1e3), !0), lugar < 3 && c.suma(pid, "pod"), lugar || c.suma(pid, "gan")), { pid, lugar: i + 1, g: g2, t: sup ? u.muerto : u.fin, est };
@@ -28817,7 +28877,7 @@ var PUNTOS = [100, 80, 66, 55, 46, 38, 31, 25, 20, 15, 11, 8], cache2 = /* @__PU
   l2.length && c.todos({ k: "cae", l: l2 });
 }, tropezon = {
   crear(jug, op, now) {
-    let n2 = [1, 3, 5].includes(+op.n) ? +op.n : 3, car = baraja(RONDAS2.filter((x) => x !== "losetas")), s = { rondas: (n2 === 1 ? [RONDAS2.includes(op.ronda) ? op.ronda : Math.random() < 0.3 ? "losetas" : car[0]] : n2 === 3 ? [car[0], "losetas", car[1]] : [car[0], "losetas", car[1], "losetas", car[2]]).map((id) => ({ id, sem: Math.floor(Math.random() * 1e6) })), r: 0, pts: Object.fromEntries(jug.map((j) => [j.pid, 0])), ult: 0, sucio: !1, salio: [] };
+    let n2 = [1, 3, 5].includes(+op.n) ? +op.n : 3, R = dado(op), car = baraja(RONDAS2.filter((x) => x !== "losetas"), R), s = { rondas: (n2 === 1 ? [RONDAS2.includes(op.ronda) ? op.ronda : R() < 0.3 ? "losetas" : car[0]] : n2 === 3 ? [car[0], "losetas", car[1]] : [car[0], "losetas", car[1], "losetas", car[2]]).map((id) => ({ id, sem: Math.floor(R() * 1e6) })), r: 0, pts: Object.fromEntries(jug.map((j) => [j.pid, 0])), ult: 0, sucio: !1, salio: [] };
     return arranca({ s, jug }, now, 8500), s;
   },
   msg(c, pid, m, now) {
@@ -29018,7 +29078,7 @@ var TOPE = 8, L2 = HOYOS.map((h) => armar(h.sol)), arranca2 = (c, now, espera) =
   }).sort((a, b) => b.g - a.g), s.fase = "tabla", s.hasta = now + 6e3, c.todos({ k: "tabla", tabla: s.tabla, pts: s.pts, total: s.total, tarjeta: s.tarjeta, resta: 6e3, ultima: s.h === s.hoyos.length - 1 });
 }, golf = {
   crear(jug, op, now) {
-    let n2 = [3, 6, 9].includes(+op.n) ? +op.n : 6, ceros = () => Object.fromEntries(jug.map((j) => [j.pid, 0])), s = { hoyos: n2 === 9 ? HOYOS.map((_, i) => i) : [0, ...baraja(HOYOS.map((_, i) => i).slice(1)).slice(0, n2 - 1)].sort((a, b) => a - b), h: 0, pts: ceros(), total: ceros(), tarjeta: Object.fromEntries(jug.map((j) => [j.pid, []])), salio: [] };
+    let n2 = [3, 6, 9].includes(+op.n) ? +op.n : 6, ceros = () => Object.fromEntries(jug.map((j) => [j.pid, 0])), s = { hoyos: n2 === 9 ? HOYOS.map((_, i) => i) : op.sem ? baraja(HOYOS.map((_, i) => i), dado(op)).slice(0, n2) : [0, ...baraja(HOYOS.map((_, i) => i).slice(1)).slice(0, n2 - 1)].sort((a, b) => a - b), h: 0, pts: ceros(), total: ceros(), tarjeta: Object.fromEntries(jug.map((j) => [j.pid, []])), salio: [] };
     return arranca2({ s, jug }, now, 5500), s;
   },
   msg(c, pid, m, now) {
@@ -29961,7 +30021,7 @@ var LOGICA = { ajedrez, carreras, cultura, abismo, bomba, royale, tropezon, golf
     });
     for (let x of p) {
       let j = this.jug.find((q) => q.pid === x.pid);
-      j && !j.bot && this.a(j.pid, { t: "_premio", d: { juego: this.juego, pos: x.pos, n: n2, gano: x.gano, empate, pts: x.pts, mejor: x.mejor, extra: x.extra, humanos: this.humanos, bot: Math.max(0, ...this.jug.map((q) => q.bot)), publica: this.publica, solo: n2 === 1, diaria: !!this.op.diaria && n2 === 1 && this.op.dia === hoy() } });
+      j && !j.bot && this.a(j.pid, { t: "_premio", d: { juego: this.juego, pos: x.pos, n: n2, gano: x.gano, empate, pts: x.pts, mejor: x.mejor, extra: x.extra, humanos: this.humanos, bot: Math.max(0, ...this.jug.map((q) => q.bot)), publica: this.publica, solo: n2 === 1, diaria: !!this.op.diaria && n2 === 1 && this.op.dia === hoy(), reto: n2 === 1 ? this.op.reto : void 0 } });
     }
     this.jug.forEach((j) => j.listo = !1), this.jug = this.jug.filter((j) => !j.rel), this.avisa();
   }
@@ -30066,6 +30126,12 @@ var tPub = 0, publica = (forzar = !1) => {
 }, premia = (c, d) => {
   let p = c.p;
   if (!p) return;
+  if (mesViejo(p)) {
+    cierraMes(p).then((cierre) => {
+      cierre && c.manda({ t: "temporada", cierre }), premia(c, d);
+    });
+    return;
+  }
   alDia(p);
   let n0 = nivelDe(p.xp).nivel, l0 = ligaDe(p.trofeos), st = p.stats[d.juego] ??= { j: 0, g: 0, mejor: 0 };
   d.abandono || st.j++, d.gano && st.g++;
@@ -30095,17 +30161,19 @@ var tPub = 0, publica = (forzar = !1) => {
     }
   }
   let carta2 = d.juego === "cartas" && d.gano && !d.abandono ? cartaPremio(p.cartas) : "";
-  carta2 && (p.cartas ??= []).push(carta2), p.xp += xp;
+  carta2 && (p.cartas ??= []).push(carta2);
+  let reto = cierraReto(p, d);
+  reto && (mo += reto.mo), p.xp += xp;
   let n1 = nivelDe(p.xp).nivel;
   for (let i = n0; i < n1; i++) mo += 60 + i * 10;
-  p.monedas += mo, p.ptsSemana += Math.max(0, tr) + Math.round(xp / 10);
+  p.monedas += mo, p.ptsSemana += Math.max(0, tr) + Math.round(xp / 10), sumaTemp(p, Math.max(0, tr) + Math.round(xp / 10) + (reto?.pts ?? 0), !d.abandono);
   let logros = LOGROS.filter((l2) => !p.logros.includes(l2.id) && l2.ok(p));
   for (let l2 of logros)
     p.logros.push(l2.id), p.monedas += l2.monedas, mo += l2.monedas;
   let diaria = !1;
   d.diaria && p.diaria !== hoy() && (p.diaria = hoy(), diaria = !0, marca("dia:" + hoy(), p.id, d.pts, "max", 86400 * 3));
   let l1 = ligaDe(p.trofeos);
-  guardaPerfil(p), mandaPerfil(c, { premio: { ...d, tr, xp, mo, nivel: n1 > n0 ? n1 : 0, liga: l1.i > l0.i ? l1.id : "", baja: l1.i < l0.i ? l1.id : "", div: l1.etiqueta !== l0.etiqueta ? l1.etiqueta : "", logros: logros.map((l2) => l2.id), cumplidas, nuevos, carta: carta2, record, diaria, xpNivel: xpDeNivel(n1) } });
+  guardaPerfil(p), mandaPerfil(c, { premio: { ...d, tr, xp, mo, nivel: n1 > n0 ? n1 : 0, liga: l1.i > l0.i ? l1.id : "", baja: l1.i < l0.i ? l1.id : "", div: l1.etiqueta !== l0.etiqueta ? l1.etiqueta : "", logros: logros.map((l2) => l2.id), cumplidas, nuevos, carta: carta2, reto, record, diaria, xpNivel: xpDeNivel(n1) } });
 }, LETRAS2 = "ABCDEFGHJKLMNPQRSTUVWXYZ", codigo = () => {
   let c;
   do
@@ -30210,8 +30278,8 @@ var tPub = 0, publica = (forzar = !1) => {
 }, amigos = montaAmigos({ porPid, salaDe, enSuSala: (c, id) => porPid.get(id)?.sala === c.sala && c.sala ? porPid.get(id).p && asiento(porPid.get(id).p) : salas.get(c.sala)?.jug.find((j) => j.pid === id && !j.bot) ?? null, guarda: async (c) => {
   await guardaPerfil(c.p), vigente(c) && c.manda({ t: "ficha", p: c.p, ficha: sella(c.p) });
 } }), cuentas = montaCuentas({ pon: ponPerfil, perfil: mandaPerfil, mudaAmigos: amigos.muda, luego: async (c, m) => {
-  let bono = alDia(c.p);
-  bono && (await guardaPerfil(c.p), mandaPerfil(c, { bono, racha: c.p.racha })), m.sala && await entra(c, String(m.sala), !!m.ver), amigos.paso(c, !0);
+  let cierre = await cierraMes(c.p), bono = alDia(c.p);
+  cierre && c.manda({ t: "temporada", cierre }), (bono || cierre) && (await guardaPerfil(c.p), mandaPerfil(c, { bono, racha: c.p.racha })), m.sala && await entra(c, String(m.sala), !!m.ver), amigos.paso(c, !0);
 } }), maneja = async (c, m) => {
   if (m.t === "hola") {
     let p2 = m.ficha ? abreFicha(m.ficha) : null, base;
@@ -30231,9 +30299,9 @@ var tPub = 0, publica = (forzar = !1) => {
       p2 = nuevoPerfil(m.nombre), base = null;
     }
     sigue(p2, base), ponPerfil(c, p2);
-    let bono = alDia(p2);
+    let cierre = await cierraMes(p2), bono = alDia(p2);
     if (await guardaPerfil(p2), mandaPerfil(c, { bono, racha: p2.racha, fijo: hayBase }), !c.p) return;
-    m.sala && await entra(c, m.sala, !!m.ver, m.v | 0), (!m.sala || c.sala) && amigos.paso(c, !0);
+    cierre && c.manda({ t: "temporada", cierre }), m.sala && await entra(c, m.sala, !!m.ver, m.v | 0), (!m.sala || c.sala) && amigos.paso(c, !0);
     return;
   }
   if (String(m.t).startsWith("cta-")) return cuentas(c, m);
@@ -30254,6 +30322,14 @@ var tPub = 0, publica = (forzar = !1) => {
         m.ya ? s.empieza() : s.avisa(), publica(!0);
         return;
       }
+      case "reto": {
+        fuera(c);
+        let r = abreReto(p);
+        await guardaPerfil(p), mandaPerfil(c), r.cuenta || c.manda({ t: "aviso", m: "Tu resultado de hoy ya qued\xF3. Este intento es por gusto.", bien: !0 });
+        let s = new Sala(codigo(), r.juego);
+        s.solo = !0, s.op = r.op, salas.set(s.cod, s), anota(s), c.sala = s.cod, s.host = c.pid, s.entra(c, asiento(p)), s.empieza(), publica(!0);
+        return;
+      }
       case "rapida": {
         if (!(m.juego in JUEGOS)) return;
         let l2 = (await lobby()).l.filter((x) => x.juego === m.juego && x.estado === "espera" && x.n < x.max && x.cod !== c.sala).sort((a, b) => b.n - a.n);
@@ -30265,12 +30341,12 @@ var tPub = 0, publica = (forzar = !1) => {
         fuera(c);
         return;
       case "rank": {
-        let k2 = m.k === "dia" ? "dia:" + hoy() : m.k === "semana" ? "sem:" + p.semana : m.k === "liga" ? "liga" : m.k in JUEGOS ? "g:" + m.k : "liga";
+        let k2 = m.k === "reto" ? "reto:" + retoDe().dia : m.k === "temporada" ? "tem:" + mesDe() : m.k === "dia" ? "dia:" + hoy() : m.k === "semana" ? "sem:" + p.semana : m.k === "liga" ? "liga" : m.k in JUEGOS ? "g:" + m.k : "liga";
         return c.manda({ t: "rank", k: m.k, ...await top(k2, p.id) });
       }
       case "comprar": {
         let i = CATALOGO.get(m.id);
-        return !i || tiene(p, i.id) ? void 0 : i.logro ? c.manda({ t: "aviso", m: "Ese se gana con un logro, no se compra" }) : nivelDe(p.xp).nivel < i.nivel ? c.manda({ t: "aviso", m: `Se desbloquea en el nivel ${i.nivel}` }) : p.monedas < i.precio ? c.manda({ t: "aviso", m: `Te faltan ${i.precio - p.monedas} monedas` }) : (p.monedas -= i.precio, p.items.push(i.id), equipa(p, i), await guardaPerfil(p), mandaPerfil(c, { compra: i.id }));
+        return !i || tiene(p, i.id) ? void 0 : i.temporada ? c.manda({ t: "aviso", m: "Ese se gana al cerrar una temporada, no se compra" }) : i.logro ? c.manda({ t: "aviso", m: "Ese se gana con un logro, no se compra" }) : nivelDe(p.xp).nivel < i.nivel ? c.manda({ t: "aviso", m: `Se desbloquea en el nivel ${i.nivel}` }) : p.monedas < i.precio ? c.manda({ t: "aviso", m: `Te faltan ${i.precio - p.monedas} monedas` }) : (p.monedas -= i.precio, p.items.push(i.id), equipa(p, i), await guardaPerfil(p), mandaPerfil(c, { compra: i.id }));
       }
       case "carta": {
         let k2 = CARTA.get(m.id);
