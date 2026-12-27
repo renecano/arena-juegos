@@ -6,6 +6,7 @@ import { h, ico, avatar, insignia, moneda, aviso, modal, num, confeti } from './
 import { red, type SalaPub } from './red'
 import { arranca, vAmigos, cajaAmigos, marcaAmigos, invitar, agregar, mirando } from './amigos'
 import { chat, chatAbre, chatCarga, chatEn, chatLimpia, chatLlega } from './charla'
+import { seccion as seccionCuenta, cajaCuenta, entrar as entraCuenta } from './cuenta'
 import { sfx, enMudo, alternaMudo } from './sfx'
 import { JUEGOS, ORDEN, CATALOGO, EJERCITOS, PILOTOS, KARTS, AVATARES, MARCOS, REACCIONES, ASPECTOS, RAREZA_ASPECTO, PROPIO, CON_PERSONAJE, CON_PODER, esSuyo, type Aspecto, type JuegoId } from '../shared/catalog'
 import { HALLAZGOS, RAREZA, ZONAS } from '../shared/abismo'
@@ -90,7 +91,7 @@ const listaVivo = (corta: boolean) => {
   oye('lobby', m => { t.textContent = `${m.on} ${m.on === 1 ? 'persona conectada' : 'personas conectadas'}`; const l = [...m.l].sort((a: any, b: any) => (a.estado === 'espera' ? 0 : 1) - (b.estado === 'espera' ? 0 : 1)); c.replaceChildren(...(l.length ? l.slice(0, corta ? 5 : 50).map(filaSala) : [h('p', { class: 'nota' }, 'No hay salas públicas abiertas ahora. Toca «Jugar en línea» en cualquier juego y abre la primera.')])) })
   return { c, t }
 }
-const vJugar = () => { const v = listaVivo(true); return h('main', { class: 'portada' }, h('div', { class: 'carteles' }, ORDEN.map(cartel)), h('aside', {}, cajaAmigos(() => ir('amigos')), misiones(), unirse(), h('section', { class: 'caja' }, h('h3', {}, 'En vivo'), v.t, v.c))) }
+const vJugar = () => { const v = listaVivo(true); return h('main', { class: 'portada' }, h('div', { class: 'carteles' }, ORDEN.map(cartel)), h('aside', {}, cajaCuenta(), cajaAmigos(() => ir('amigos')), misiones(), unirse(), h('section', { class: 'caja' }, h('h3', {}, 'En vivo'), v.t, v.c))) }
 const vVivo = () => { const v = listaVivo(false); return h('main', { class: 'angosto' }, h('h1', {}, 'En vivo'), h('p', { class: 'sub' }, 'Entra a una sala abierta o mira una partida en curso. Como público puedes mandar reacciones y escribir en el chat.'), v.t, v.c) }
 
 // ---------- Rankings
@@ -101,7 +102,7 @@ const vRankings = () => {
   oye('rank', m => {
     if (m.k !== k) return; const u = T.find(t => t[0] === k)![2]
     c.replaceChildren(...(m.l.length ? m.l.map((x: any, i: number) => h('div', { class: 'puesto' + (x.id === p().id ? ' yo' : '') + (i < 3 ? ' top t' + (i + 1) : '') }, h('span', { class: 'lugar' }, i + 1), avatar(x.avatar, x.marco, 40), h('span', { class: 'crece' }, h('b', {}, x.nombre), h('small', {}, `Nivel ${x.nivel}, ${ligaDe(x.trofeos).etiqueta}`)), insignia(x.trofeos, 34), h('span', { class: 'valor' }, h('b', {}, num(x.v)), h('small', {}, u)))) : [h('p', { class: 'nota' }, 'Todavía no hay nadie aquí. Una partida y el primer lugar es tuyo.')]))
-    nota.textContent = m.yo && m.yo > 50 ? `Tu lugar: ${m.yo}` : m.fijo ? '' : 'El ranking se reinicia cuando el servidor descansa. Tu nivel, monedas y liga no se pierden.'
+    nota.textContent = m.yo && m.yo > 50 ? `Tu lugar: ${m.yo}` : m.fijo ? '' : 'No pudimos leer el ranking guardado. Tu progreso está a salvo; intenta de nuevo en un momento.'
   })
   red.envia({ t: 'rank', k })
   return h('main', { class: 'angosto' }, h('h1', {}, 'Rankings'), tabs, c, nota, h('section', { class: 'escalera' }, LIGAS.map(l => h('div', { class: ligaDe(p().trofeos).id === l.id ? 'activo' : '' }, insignia(l.desde, 56, l.id), h('b', {}, l.nombre), h('small', {}, `${num(l.desde)}+`)))), h('p', { class: 'nota' }, 'Contra bots puedes subir hasta Oro I. Para llegar a Platino y Diamante tienes que ganarle a personas.'))
@@ -162,11 +163,10 @@ const vPerfil = () => {
   oye('perfil', () => pinta())
   return h('main', { class: 'angosto' },
     h('section', { class: 'ficha' }, avatar(q.avatar, q.marco, 96), h('form', { onsubmit: (e: Event) => { e.preventDefault(); red.envia({ t: 'nombre', n: i.value }); aviso('Nombre guardado') } }, i, h('button', { class: 'btn chico claro' }, 'Guardar')), h('div', { class: 'xp grande' }, h('i', { style: `width:${n.resto / n.meta * 100}%` })), h('small', {}, `Nivel ${n.nivel}: ${num(n.resto)} de ${num(n.meta)} de experiencia`)),
+    seccionCuenta(),
     h('section', { class: 'liga-g', style: `--c:${l.c1};--c2:${l.c2}` }, insignia(q.trofeos, 120), h('div', {}, h('h2', {}, l.etiqueta), h('p', {}, `${num(q.trofeos)} trofeos`), l.sig ? [h('div', { class: 'xp grande' }, h('i', { style: `width:${l.avance * 100}%` })), h('small', {}, `Faltan ${num(l.sig.desde - q.trofeos)} para ${l.sig.nombre}`)] : h('small', {}, 'No hay nada más arriba.'))),
     h('h2', {}, 'Tus números'), h('div', { class: 'numeros' }, ORDEN.map(j => { const s = q.stats[j]; return h('div', { style: `--c:${JUEGOS[j].color}` }, h('b', {}, JUEGOS[j].nombre), h('span', {}, `${s?.g ?? 0} / ${s?.j ?? 0}`), h('small', {}, 'ganadas / jugadas'), s?.mejor ? h('small', {}, `Récord: ${num(s.mejor)}${j === 'abismo' ? ' m' : ''}`) : null) })),
-    h('h2', {}, 'Logros'), h('div', { class: 'logros' }, LOGROS.map(x => h('div', { class: q.logros.includes(x.id) ? 'hecho' : '' }, ico(q.logros.includes(x.id) ? 'trofeo' : 'candado', 24), h('span', { class: 'crece' }, h('b', {}, x.nombre), h('small', {}, x.desc)), h('span', { class: 'premio' }, moneda(15), x.monedas)))),
-    h('h2', {}, 'Llevar mi cuenta a otro dispositivo'), h('p', { class: 'sub' }, 'Tu progreso vive en este navegador. Copia tu llave y pégala en el otro para seguir donde ibas. No la compartas: quien la tenga entra como tú.'),
-    h('div', { class: 'acciones' }, h('button', { class: 'btn claro', onclick: () => navigator.clipboard.writeText(localStorage.getItem('ficha') ?? '').then(() => aviso('Llave copiada')) }, 'Copiar mi llave'), h('button', { class: 'btn claro', onclick: () => { const t = h('textarea', { rows: '4', 'aria-label': 'Llave' }); modal('Usar otra llave', h('p', { class: 'sub' }, 'Reemplaza la cuenta de este navegador. Copia antes tu llave actual si la quieres conservar.'), t, h('button', { class: 'btn ancho', onclick: () => { if (t.value.trim().split('.').length === 2) { localStorage.setItem('ficha', t.value.trim()); location.reload() } else aviso('Esa llave no está completa', 'malo') } }, 'Entrar con esta llave')) } }, 'Tengo una llave')))
+    h('h2', {}, 'Logros'), h('div', { class: 'logros' }, LOGROS.map(x => h('div', { class: q.logros.includes(x.id) ? 'hecho' : '' }, ico(q.logros.includes(x.id) ? 'trofeo' : 'candado', 24), h('span', { class: 'crece' }, h('b', {}, x.nombre), h('small', {}, x.desc)), h('span', { class: 'premio' }, moneda(15), x.monedas)))))
 }
 
 // ---------- Sala
@@ -294,7 +294,7 @@ red.on('perfil', m => {
   else if (!red.sala && !['coleccion', 'perfil'].includes(vista)) document.querySelector('.barra')?.replaceWith(barra())
   if (m.bono) aviso(`Día ${m.racha} seguido: ganaste ${m.bono} monedas`)
 })
-red.on('quien', () => bienvenida())
+red.on('quien', () => { quitaJuego(); bienvenida() })
 arranca(cod => { const va = () => red.envia({ t: 'unir', cod }); red.sala ? salir(va) : va() }, () => { if (red.sala) aviso('Lo encuentras en Amigos al salir de la sala'); else ir('amigos') })
 red.on('buscando', () => aviso('Buscando la sala…'))
 red.on('nosala', () => { quitaJuego(); if (p()) { aviso('Esa sala ya no existe', 'malo'); pinta() } })
@@ -307,7 +307,7 @@ red.on('estado', () => {
 })
 const bienvenida = () => {
   const i = h('input', { maxlength: '16', placeholder: 'Tu nombre', 'aria-label': 'Tu nombre', autocomplete: 'nickname' })
-  app.className = ''; app.replaceChildren(h('div', { class: 'hola' }, h('img', { src: '/arte/ajedrez.webp', alt: '' }), h('form', { onsubmit: (e: Event) => { e.preventDefault(); if (i.value.trim().length < 2) return aviso('Escribe al menos dos letras', 'malo'); red.presentar(i.value.trim()) } }, h('h1', {}, 'Zafarrancho'), h('p', {}, 'Batallas de ajedrez, carreras, minigolf, obstáculos, dibujos, trivia, respuestas raras y palabras explosivas. Solo o contra quien se deje.'), i, h('button', { class: 'btn enorme' }, 'Entrar a jugar'), h('small', {}, 'Gratis, sin correo ni contraseña.')))); i.focus()
+  app.className = ''; app.replaceChildren(h('div', { class: 'hola' }, h('img', { src: '/arte/ajedrez.webp', alt: '' }), h('form', { onsubmit: (e: Event) => { e.preventDefault(); if (i.value.trim().length < 2) return aviso('Escribe al menos dos letras', 'malo'); red.presentar(i.value.trim()) } }, h('h1', {}, 'Zafarrancho'), h('p', {}, 'Batallas de ajedrez, carreras, minigolf, obstáculos, dibujos, trivia, respuestas raras y palabras explosivas. Solo o contra quien se deje.'), i, h('button', { class: 'btn enorme' }, 'Entrar a jugar'), h('small', {}, 'Gratis y sin correo. Puedes jugar sin crear cuenta.'), red.cuentas ? h('button', { type: 'button', class: 'plano', style: 'text-decoration:underline;min-height:44px', onclick: () => entraCuenta() }, 'Ya tengo cuenta') : null))); i.focus()
 }
 app.replaceChildren(h('div', { class: 'cargando' }, h('b', {}, 'Zafarrancho'), h('span', {}, 'Conectando')))
 // Enlace de amistad: se usa en cuanto hay cuenta, aunque la persona acabe de crearla
