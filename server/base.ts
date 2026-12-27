@@ -4,7 +4,7 @@ import { attachDatabasePool } from '@vercel/functions'
 /** Base de datos (Postgres; en vivo, el plan gratis de Neon). Es opcional: sin ella el progreso sigue viviendo en la ficha firmada del navegador.
  *  Neon gratis se duerme a los 5 minutos sin consultas y da unas 100 horas de cómputo al mes: aquí nunca se pregunta con reloj. */
 const URL_B = process.env.DATABASE_URL || process.env.POSTGRES_URL || ''
-const pool = URL_B ? new Pool({ connectionString: URL_B, max: 4, idleTimeoutMillis: 5000, connectionTimeoutMillis: 6000, query_timeout: 8000 }) : null
+const pool = URL_B ? new Pool({ connectionString: URL_B.replace('sslmode=require', 'sslmode=verify-full'), max: 4, idleTimeoutMillis: 5000, connectionTimeoutMillis: 6000, query_timeout: 8000 }) : null
 if (pool) { pool.on('error', e => console.error('base', e.message)); attachDatabasePool(pool) }
 export const hayBase = !!pool
 

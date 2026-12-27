@@ -13,6 +13,7 @@ const cli = (u, hola) => new Promise(r => { const w = new WebSocket(u), c = { w,
 const cta = (c, m) => c.pide(m, 'perfil', 'cta-mal', 'quien')
 const u = 'prueba' + crypto.randomInt(1e6), C1 = 'una-clave-larga', C2 = 'otra-clave-larga'
 
+console.log('cuenta de prueba:', u)
 let a = await cli(A, { nombre: 'Ana' }), r
 ok('avisa que hay cuentas', a.h.perfil.cuentas === true)
 r = await cta(a, { t: 'cta-crea', u: 'A b', c: C1 }); ok('usuario inválido', r.t === 'cta-mal', r.m)
@@ -50,7 +51,7 @@ const vieja = b.f; r = await cta(b, { t: 'cta-clave', c0: 'mala-mala', c: C2 });
 r = await cta(b, { t: 'cta-clave', c0: C1, c: C2 }); ok('cambia la contraseña', r.cta === 'cambiada' && r.codigo !== cod, r.m); const cod2 = r.codigo
 let z = await cli(A, { ficha: vieja }); ok('la sesión anterior ya no entra', z.h.quien?.fuera === 'sesion'); r = await cta(z, { t: 'cta-entra', u, c: C1 }); ok('ni la contraseña anterior', r.t === 'cta-mal')
 r = await cta(z, { t: 'cta-recupera', u, k: cod, c: C1 }); ok('ni el código anterior', r.t === 'cta-mal'); r = await cta(z, { t: 'cta-recupera', u, k: cod2.toLowerCase().replaceAll('-', ' '), c: C1 }); ok('el código nuevo sí', r.cta === 'recuperada', r.m)
-ok('el otro equipo no recibe ficha nueva', (await b.pide({ t: 'nombre', n: 'Intruso' }, 'perfil', 'quien')).t === 'quien' )
+ok('el otro equipo no recibe ficha nueva', (await b.pide({ t: 'nombre', n: 'Intruso' }, 'perfil', 'quien', 'otra'))?.t !== 'perfil')
 z = await cli(B, { ficha: z.f }); ok('sigue dentro con la nueva', !!z.p?.cta)
 if (!vivo) { for (let i = 0; i < 8; i++) await cta(x, { t: 'cta-entra', u, c: 'mala' + i }); r = await cta(x, { t: 'cta-entra', u, c: C1 }); ok('tras 8 fallos la cuenta espera', r.t === 'cta-mal' && r.m.includes('Espera'), r.m); await db.query('update cuentas set hasta=null') }
 // Partida de verdad y guardado

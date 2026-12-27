@@ -2,6 +2,7 @@
 import { ligaDe, type Perfil } from '../shared/progreso'
 import { INTENTOS, MARCO_PODIO, MIN_TEMP, PODIO, PREMIOS, marcosHasta, medallaDe, mesDe, nuevaTemp, pagaReto, puedeReto, rachaReto, retoDe, vale } from '../shared/reto'
 import { marca, top } from './almacen'
+import { hayBase } from './base'
 import type { Premio } from './salas'
 
 /** Opciones de la sala del reto. `cuenta` dice si este intento vale: el primero que se termina en el día. */
@@ -33,7 +34,7 @@ export const cierraMes = async (p: Perfil): Promise<Cierre | null> => {
   if (!mesViejo(p)) { p.temp ??= nuevaTemp(p); return null }
   const t = p.temp!, id = t.id
   // El lugar en la tabla solo vale si el ranking se guarda de verdad; en memoria cualquiera saldría primero
-  let pos = 0; if (t.j >= MIN_TEMP && t.pts) { const r = await top('tem:' + id, p.id).catch(() => null); if (r?.fijo) pos = r.yo ?? 0 }
+  let pos = 0; if (t.j >= MIN_TEMP && t.pts) for (let i = 0; i < 3; i++) { const r = await top('tem:' + id, p.id).catch(() => null); if (r?.fijo) { pos = r.yo ?? 0; break } if (!hayBase) break; await new Promise(s => setTimeout(s, 400)) }
   if (p.temp?.id !== id) return null
   p.temp = nuevaTemp(p); if (!t.j) return null
   const liga = ligaDe(t.max).id

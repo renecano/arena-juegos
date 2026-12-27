@@ -25913,7 +25913,7 @@ var import_ioredis = __toESM(require_built3()), import_node_crypto = __toESM(req
 var import_lib = __toESM(require_lib2(), 1), Client = import_lib.default.Client, Pool = import_lib.default.Pool, Connection = import_lib.default.Connection, types = import_lib.default.types, Query = import_lib.default.Query, DatabaseError = import_lib.default.DatabaseError, escapeIdentifier = import_lib.default.escapeIdentifier, escapeLiteral = import_lib.default.escapeLiteral, Result = import_lib.default.Result, TypeOverrides = import_lib.default.TypeOverrides, defaults = import_lib.default.defaults;
 
 // server/base.ts
-var import_functions = __toESM(require_functions()), URL_B = process.env.DATABASE_URL || process.env.POSTGRES_URL || "", pool = URL_B ? new Pool({ connectionString: URL_B, max: 4, idleTimeoutMillis: 5e3, connectionTimeoutMillis: 6e3, query_timeout: 8e3 }) : null;
+var import_functions = __toESM(require_functions()), URL_B = process.env.DATABASE_URL || process.env.POSTGRES_URL || "", pool = URL_B ? new Pool({ connectionString: URL_B.replace("sslmode=require", "sslmode=verify-full"), max: 4, idleTimeoutMillis: 5e3, connectionTimeoutMillis: 6e3, query_timeout: 8e3 }) : null;
 pool && (pool.on("error", (e2) => console.error("base", e2.message)), (0, import_functions.attachDatabasePool)(pool));
 var hayBase = !!pool, TABLAS = `
 create table if not exists perfiles (id text primary key, datos jsonb not null, rev int not null, unido text, creado timestamptz not null default now(), visto timestamptz not null default now());
@@ -26652,9 +26652,14 @@ var abreReto = (p) => {
   if (!mesViejo(p))
     return p.temp ??= nuevaTemp(p), null;
   let t = p.temp, id = t.id, pos = 0;
-  if (t.j >= MIN_TEMP && t.pts) {
+  if (t.j >= MIN_TEMP && t.pts) for (let i = 0; i < 3; i++) {
     let r = await top("tem:" + id, p.id).catch(() => null);
-    r?.fijo && (pos = r.yo ?? 0);
+    if (r?.fijo) {
+      pos = r.yo ?? 0;
+      break;
+    }
+    if (!hayBase) break;
+    await new Promise((s) => setTimeout(s, 400));
   }
   if (p.temp?.id !== id || (p.temp = nuevaTemp(p), !t.j)) return null;
   let liga = ligaDe(t.max).id;
