@@ -35,7 +35,7 @@ const juega = {
     else if (!q.mio && !q.sabe) { const l = await p.evaluate(async m => (await import('/shared/palabras-dibujo.ts')).DIBUJOS.map(d => d.n).filter(n => n.length === m.length && [...n].every((c, i) => m[i] === '_' ? c !== ' ' : m[i] === c)), q.m); if (l.length) { await p.locator('.ga-for input').fill(l[Math.random() * l.length | 0], { timeout: 800 }).catch(() => {}); await p.keyboard.press('Enter') } }
   },
 }
-juega.brasa = async () => {}
+juega.brasa = juega.royale = async () => {}
 const NOM = { ajedrez: 'Ajedrez', carreras: 'Carreras' }
 await Promise.all(cu.split(',').map(async j => {
   const p = await jugador(b, { cal, w: +w, h: +h, movil: !!movil }), t0 = Date.now(), di = (...x) => console.log(`[${j} ${((Date.now() - t0) / 1000) | 0}s]`, ...x)
