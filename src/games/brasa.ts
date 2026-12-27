@@ -8,6 +8,7 @@ import { BANDERA } from '../../shared/isla'
 import { PILOTOS, type Piloto } from '../../shared/catalog'
 import { h, confeti } from '../ui'
 import { sfx, tono, ruido } from '../sfx'
+import { crearCaidas } from '../caidas'
 import type { Montar } from '../juego'
 import './brasa.css'
 
@@ -37,7 +38,8 @@ export const montar: Montar = async e => {
   let pidiendo = false; const pedir = h('button', { class: 'br-pedir', hidden: true, onpointerdown: (x: Event) => { x.preventDefault(); pidiendo = true; e.envia({ k: 'e' }) } }), hud = h('div', { class: 'br-hud', hidden: true }, h('div', { class: 'br-recs' }, recs.map(r => r.el)), h('div', { class: 'br-vital' }, llama, h('div', { class: 'br-bars' }, h('div', { class: 'br-barra' }, vidaB, vidaT), h('div', { class: 'br-barra pan' }, panB, h('span', {}, 'Panza')), fam))), taller = h('div', { class: 'br-taller', hidden: true }, recetas.map(r => r.el)), bots = h('div', { class: 'br-bots', hidden: true }, bTra, bRod, bArma)
   const mirando = h('div', { class: 'br-mirando', hidden: true }), palo = h('div', { class: 'br-palo', hidden: true }, h('i')), palo2 = h('div', { class: 'br-palo dis', hidden: true }, h('i')), arriba = h('div', { class: 'br-arriba' }, h('div', { class: 'br-cta' }, h('span', {}, vivosT, ' encendidas'), h('span', {}, bajasT, ' apagadas')), mini, feed)
   capa.append(etis, nums, rojo, escarcha, fase, arriba, centro, aviso, pedir, hud, taller, bots, mirando, palo, palo2)
-  const grita = (t: string, sub = '', cl = '', ms = 2300) => { const x = h('div', { class: cl }, h('b', {}, t), sub ? h('span', {}, sub) : null); centro.replaceChildren(x); setTimeout(() => x.remove(), ms) }; let tN = 0; const nota = (t: string) => { aviso.textContent = t; aviso.classList.add('ve'); clearTimeout(tN); tN = window.setTimeout(() => aviso.classList.remove('ve'), 2100) }
+  const caidas = crearCaidas(capa, { verbo: ['Se apagó la brasa de', 'Apagaste a'], ocupado: () => centro.childElementCount > 0 })
+  const grita = (t: string, sub = '', cl = '', ms = 2300) => { const x = h('div', { class: cl }, h('b', {}, t), sub ? h('span', {}, sub) : null); centro.replaceChildren(x); caidas.corta(); setTimeout(() => x.remove(), ms) }; let tN = 0; const nota = (t: string) => { aviso.textContent = t; aviso.classList.add('ve'); clearTimeout(tN); tN = window.setTimeout(() => aviso.classList.remove('ve'), 2100) }
   const pintaInv = () => { for (const r of recs) { r.n.textContent = String(inv.inv[r.k]); r.el.classList.toggle('no', !inv.inv[r.k]) } for (const { r, el } of recetas) { const ya = r.id === 'lanza' && inv.util >= 1 || r.id === 'arco' && inv.arco || r.id === 'abrigo' && inv.abrigo; el.classList.toggle('ya', ya); el.classList.toggle('si', !ya && !(r.id === 'flechas' && !inv.arco) && (Object.entries(r.pide) as [Recurso, number][]).every(([k, n]) => inv.inv[k] >= n)) } const w = inv.act && inv.arco ? 3 : inv.util; bArma.replaceChildren(svg(w === 3 ? 'arco' : w === 1 ? 'lanza' : w === 2 ? 'piedra' : 'lena', 30), h('b', {}, w === 3 ? `${inv.flechas} flechas` : UTILES[w].n), ...(tac || !inv.arco ? [] : [h('small', {}, 'Q')])); bTra.hidden = !inv.trampas; bTra.replaceChildren(svg('trampa', 26), h('b', {}, String(inv.trampas)), ...(tac ? [] : [h('small', {}, 'G')])); panB.style.width = inv.panza + '%'; panB.parentElement!.classList.toggle('baja', inv.panza < 20); famaB.style.width = Math.min(100, inv.fama) + '%' }
 
   // ---------- Mundo cambiante
@@ -175,9 +177,10 @@ export const montar: Montar = async e => {
       case 'x': {
         const q = en(m.i), de = m.de >= 0 ? js[m.de] : null; q.vivo = false; q.hp = 0; q.muerte = now; q.pos = m.q + 1; q.m?.todo(Math.random() < .5 ? 'muere' : 'muere2', { fija: true, vel: 1.2 }); if (de) de.ks++; chispa(q.x, altura(q.x, q.z) + 1.2, q.z, 0xff8a2a, 26, 5)
         const con: Record<string, string> = { frio: 'se congeló', hambre: 'cayó de hambre', tiznado: 'cayó ante un tiznado', fue: 'se fue' }, U2 = m.w === 'trampa' ? 'trampa' : UTILES.find(u => u.id === m.w)?.n, f = h('div', { class: m.i === yo || m.de === yo ? 'yo' : '' }, de ? [h('b', {}, de.nombre), h('small', {}, U2 ?? ''), h('b', {}, q.nombre)] : [h('b', {}, q.nombre), h('small', {}, con[m.w] ?? 'se apagó')]); feed.append(f); while (feed.childElementCount > 4) feed.firstChild!.remove(); setTimeout(() => f.remove(), 6500)
-        if (m.de === yo && m.i !== yo) { grita(`Apagaste a ${q.nombre}`, 'Te quedas con su calor', 'baja'); sfx.moneda() }
+        if (m.de === yo && m.i !== yo) sfx.moneda()
+        if (m.i !== yo && m.q > 1) caidas.cae({ nombre: q.nombre, pil: q.pil, asp: q.asp, quedan: m.q, mia: m.de === yo, causa: m.de === yo ? 'Te quedas con su calor' : de ? `Lo hizo ${de.nombre}` : ({ frio: 'Se congeló', hambre: 'Cayó de hambre', tiznado: 'Lo alcanzó un tiznado', fue: 'Dejó la partida' } as Record<string, string>)[m.w] ?? '' })
         if (m.i === yo) { hud.hidden = taller.hidden = bots.hidden = palo.hidden = palo2.hidden = true; pj.id = pd.id = -1; ciega(); sfx.pierde(); grita(`Quedaste ${q.pos}.º de ${js.length}`, de ? `Te apagó ${de.nombre}` : `Tu brasa ${m.w === 'frio' ? 'se congeló' : 'se apagó'}`, 'azul', 3600); setTimeout(() => { if (vivo && !fin) { mira = de?.vivo ? de.i : mira; if (!js[mira].vivo) sigue(1); verMirando() } }, 1900) }
-        cuenta(); if (m.q === 1) { fin = true; capa.querySelector('.br-ayu')?.remove(); const g = js.find(x => x.vivo); if (g) { mira = g.i; hud.hidden = taller.hidden = bots.hidden = mirando.hidden = true; g.m?.todo('cheer', { fija: true }); grita(g.i === yo ? '¡Eres la última brasa!' : `Gana ${g.nombre}`, g.i === yo ? 'El valle amanece contigo' : 'Su lumbre fue la última', 'oro', 6000); if (g.i === yo) confeti(160) } } return
+        cuenta(); if (m.q === 1) { fin = true; caidas.limpia(); capa.querySelector('.br-ayu')?.remove(); const g = js.find(x => x.vivo); if (g) { mira = g.i; hud.hidden = taller.hidden = bots.hidden = mirando.hidden = true; g.m?.todo('cheer', { fija: true }); grita(g.i === yo ? '¡Eres la última brasa!' : `Gana ${g.nombre}`, g.i === yo ? 'El valle amanece contigo' : 'Su lumbre fue la última', 'oro', 6000); if (g.i === yo) confeti(160) } } return
       }
     }
   }
@@ -187,11 +190,11 @@ export const montar: Montar = async e => {
   return {
     sync(x, nuevo) {
       const primera = !v; v = x; yo = x.yo; C = x.c; t0 = ahora() - x.t; if (x.inv) { inv = { ...x.inv, inv: { ...x.inv.inv } } }
-      if (primera || nuevo) { for (const q of js) q.eti.remove(); js.length = 0; x.j.forEach((q: any, i: number) => { const bv = h('i'), bc = h('i', { class: 'c' }), eti = h('div', { class: 'br-eti' + (i === yo ? ' yo' : '') }, h('span', {}, q.nombre), h('u', {}, bv), h('u', {}, bc)); etis.append(eti); js.push({ i, nombre: q.nombre, pil: PILOTOS.find(p => p.id === q.pil) ?? PILOTOS[0], asp: q.asp, m: null, util: null, uw: -1, x: q.x, z: q.z, a: q.a, vx: 0, vz: 0, f: 0, hp: q.hp, calor: q.calor, w: q.w, vivo: q.vivo, ks: q.ks, pos: q.pos, red: [], eti, bv, bc, muerte: 0 }) }) }
+      if (primera || nuevo) { caidas.limpia(); caidas.precarga(x.j.map((q: any) => ({ pil: PILOTOS.find(p => p.id === q.pil) ?? PILOTOS[0], asp: q.asp }))); for (const q of js) q.eti.remove(); js.length = 0; x.j.forEach((q: any, i: number) => { const bv = h('i'), bc = h('i', { class: 'c' }), eti = h('div', { class: 'br-eti' + (i === yo ? ' yo' : '') }, h('span', {}, q.nombre), h('u', {}, bv), h('u', {}, bc)); etis.append(eti); js.push({ i, nombre: q.nombre, pil: PILOTOS.find(p => p.id === q.pil) ?? PILOTOS[0], asp: q.asp, m: null, util: null, uw: -1, x: q.x, z: q.z, a: q.a, vx: 0, vz: 0, f: 0, hp: q.hp, calor: q.calor, w: q.w, vivo: q.vivo, ks: q.ks, pos: q.pos, red: [], eti, bv, bc, muerte: 0 }) }) }
       else x.j.forEach((q: any, i: number) => Object.assign(js[i], { x: q.x, z: q.z, hp: q.hp, calor: q.calor, vivo: q.vivo, ks: q.ks, pos: q.pos, red: [] }))
       mira = yo >= 0 && js[yo].vivo ? yo : js.findIndex(q => q.vivo); ap = js[mira]?.a ?? 0; if (x.fase === 'juega') arranca(); else cuenta(); pintaInv(); if (primera) carga().catch(q => console.error('valle', q)); else aplica()
     },
     msg: evento,
-    destruye() { vivo = false; removeEventListener('keydown', kd); removeEventListener('keyup', ku); removeEventListener('blur', ciega); removeEventListener('pointermove', mm); removeEventListener('pointerup', pup); removeEventListener('pointercancel', pup); clearTimeout(tN); U.zona.value.set(0, 0, 200); U.sig.value.set(0, 0, 0); E.destruye(); olvidaArmas(); olvidaValle(); capa.remove() },
+    destruye() { vivo = false; caidas.limpia(); removeEventListener('keydown', kd); removeEventListener('keyup', ku); removeEventListener('blur', ciega); removeEventListener('pointermove', mm); removeEventListener('pointerup', pup); removeEventListener('pointercancel', pup); clearTimeout(tN); U.zona.value.set(0, 0, 200); U.sig.value.set(0, 0, 0); E.destruye(); olvidaArmas(); olvidaValle(); capa.remove() },
   }
 }

@@ -7,6 +7,7 @@ import { PILOTOS, type Piloto } from '../../shared/catalog'
 import { h, confeti, num } from '../ui'
 import { sfx, tono, ruido } from '../sfx'
 import { red } from '../red'
+import { crearCaidas } from '../caidas'
 import type { Montar } from '../juego'
 import './royale.css'
 
@@ -36,7 +37,8 @@ export const montar: Montar = async e => {
   const mirando = h('div', { class: 'ro-mirando', hidden: true }), palo = h('div', { class: 'ro-palo', hidden: true }, h('i')), palo2 = h('div', { class: 'ro-palo dis', hidden: true }, h('i'))
   const arriba = h('div', { class: 'ro-arriba', hidden: true }, h('div', { class: 'ro-cta' }, h('span', {}, vivosT, ' en pie'), h('span', {}, bajasT, h('i', {}, ' eliminados'))), mini, top, feed)
   capa.append(etis, nums, rojo, morado, haciaD, torT, arriba, centro, aviso, pedir, abajo, bots, mirando, palo, palo2)
-  const grita = (t: string, sub = '', cl = '', ms = 1900) => { const x = h('div', { class: cl }, h('b', {}, t), sub ? h('span', {}, sub) : null); centro.replaceChildren(x); setTimeout(() => x.remove(), ms) }
+  const caidas = crearCaidas(capa, { verbo: ['Cayó', 'Eliminaste a'], ocupado: () => centro.childElementCount > 0 })
+  const grita = (t: string, sub = '', cl = '', ms = 1900) => { const x = h('div', { class: cl }, h('b', {}, t), sub ? h('span', {}, sub) : null); centro.replaceChildren(x); caidas.corta(); setTimeout(() => x.remove(), ms) }
   let tNota = 0; const nota = (t: string) => { aviso.textContent = t; aviso.classList.add('ve'); clearTimeout(tNota); tNota = window.setTimeout(() => aviso.classList.remove('ve'), 1900) }
 
   // ---------- Elegir dónde caer
@@ -232,7 +234,8 @@ export const montar: Montar = async e => {
         const q = js[m.i], de = m.de >= 0 ? js[m.de] : null; q.vivo = false; q.hp = 0; q.muerte = now; q.pos = m.q + 1; q.m?.transparente(1); q.m?.todo(Math.random() < .5 ? 'muere' : 'muere2', { fija: true, vel: 1.2 }); if (q.m && cargado) { I!.brillo.emit({ x: q.x, y: altura(q.x, q.z) + 1, z: q.z }, { v: [0, 4, 0], spread: 5, color: new T.Color(q.pil.color).getHex(), size: .35, life: .9, g: 7, n: 26 }) } if (de) de.ks++
         const con = m.w === -1 ? 'la tormenta' : m.w === -2 ? 'un barril' : m.w === -3 ? 'su poder' : m.w === -4 ? 'una bomba' : m.w === -5 ? '' : ARMAS[m.w]?.n
         const f = h('div', { class: m.i === yo || m.de === yo ? 'yo' : '' }, de ? [h('b', {}, de.nombre), h('small', {}, con ?? ''), h('b', {}, q.nombre)] : [h('b', {}, q.nombre), h('small', {}, m.w === -5 ? 'se fue' : m.w === -1 ? 'cayó en la tormenta' : 'explotó')]); feed.append(f); while (feed.childElementCount > 5) feed.firstChild!.remove(); setTimeout(() => f.remove(), 6500)
-        if (m.de === yo && m.i !== yo) { grita(`Eliminaste a ${q.nombre}`, m.q > 1 ? `Quedan ${m.q}` : '', 'baja'); sfx.moneda(); tono(1400, .3, { t: 'triangle', v: .2, en: .15 }) }
+        if (m.de === yo && m.i !== yo) { sfx.moneda(); tono(1400, .3, { t: 'triangle', v: .2, en: .15 }) }
+        if (m.i !== yo && m.q > 1) caidas.cae({ nombre: q.nombre, pil: q.pil, asp: q.asp, quedan: m.q, mia: m.de === yo, causa: de ? m.de === yo ? con ? `Con ${con.toLowerCase()}` : '' : `Lo hizo ${de.nombre}` : m.w === -5 ? 'Dejó la partida' : m.w === -1 ? 'Se lo tragó la tormenta' : 'Explotó' })
         if (m.i === yo) { abajo.hidden = bots.hidden = guia.visible = true; guia.visible = false; palo.hidden = palo2.hidden = true; ciega(); sfx.pierde(); grita(`Quedaste ${q.pos}.º de ${js.length}`, de ? `Te eliminó ${de.nombre}` : 'La isla no perdona', 'fin', 3600); setTimeout(() => { if (vivo && !soy()?.vivo && !finPartida) { mira = de?.vivo ? de.i : mira; if (!js[mira].vivo) sigue(1); verMirando() } }, 1900) } else if (m.i === mira && yo !== m.i) setTimeout(() => { if (vivo && mira === m.i) { if (de?.vivo) mira = de.i; else sigue(1); verMirando() } }, 1300)
         cuenta(); if (m.q === 1) gana(); return
       }
@@ -258,9 +261,9 @@ export const montar: Montar = async e => {
   }
   const boomSuave = (x: number, z: number) => { onda(x, z, 3, 0xffb52e); sfx.gana(); I!.brillo.emit({ x, y: altura(x, z) + 1, z }, { v: [0, 6, 0], spread: 5, color: 0xffc040, size: .4, life: 1.1, g: 8, n: 50 }) }
   const paracaidas = () => { for (const q of js) if (q.vivo && !q.pa) { q.pa = crearParaguas(q.pil.color); q.m!.g.add(q.pa); q.m!.todo('cae', { fija: true }) } }
-  const gana = () => { const g = js.find(q => q.vivo); if (!g) return; finPartida = true; mira = g.i; arriba.hidden = true; abajo.hidden = bots.hidden = true; mirando.hidden = true; pedir.hidden = true; torT.hidden = true; g.m?.suelta(); g.m?.todo('cheer', { fija: true }); if (g.i === yo) { grita('¡Último en pie!', g.ks ? `${g.ks} ${g.ks === 1 ? 'eliminado' : 'eliminados'}` : '', 'oro', 6000); sfx.gana(); confeti(170) } else grita(`Gana ${g.nombre}`, `${g.ks} ${g.ks === 1 ? 'eliminado' : 'eliminados'}`, '', 4000) }
+  const gana = () => { const g = js.find(q => q.vivo); if (!g) return; finPartida = true; caidas.limpia(); mira = g.i; arriba.hidden = true; abajo.hidden = bots.hidden = true; mirando.hidden = true; pedir.hidden = true; torT.hidden = true; g.m?.suelta(); g.m?.todo('cheer', { fija: true }); if (g.i === yo) { grita('¡Último en pie!', g.ks ? `${g.ks} ${g.ks === 1 ? 'eliminado' : 'eliminados'}` : '', 'oro', 6000); sfx.gana(); confeti(170) } else grita(`Gana ${g.nombre}`, `${g.ks} ${g.ks === 1 ? 'eliminado' : 'eliminados'}`, '', 4000) }
   const ayuda = () => { if (localStorage.getItem('ro_ayuda') === '2') return; localStorage.setItem('ro_ayuda', localStorage.getItem('ro_ayuda') === '1' ? '2' : '1'); const x = h('div', { class: 'ro-ayu' }, tac ? 'Izquierda para moverte, derecha para apuntar y disparar. Toca rápido a la derecha y disparas al más cercano.' : [h('kbd', {}, 'W A S D'), ' moverte ', h('kbd', {}, 'Clic'), ' disparar ', h('kbd', {}, 'E'), ' abrir ', h('kbd', {}, 'Q'), ' poder ', h('kbd', {}, 'Espacio'), ' rodar ', h('kbd', {}, 'R'), ' recargar ', h('kbd', {}, 'Tab'), ' cambiar arma ', h('kbd', {}, 'M'), ' mapa']); capa.append(x); setTimeout(() => x.remove(), 9000) }
-  if (import.meta.env.DEV) (window as any).__ro = { E, js, altura, cuadro, U, ap, tecla, raton, get I() { return I }, get fase() { return fase }, get cargado() { return cargado }, get inv() { return inv }, get mira() { return mira }, set mira(x: number) { mira = x }, get fin() { return finPartida }, get zona() { return zona } }
+  if (import.meta.env.DEV) (window as any).__ro = { E, js, evento, altura, cuadro, U, ap, tecla, raton, get I() { return I }, get fase() { return fase }, get cargado() { return cargado }, get inv() { return inv }, get mira() { return mira }, set mira(x: number) { mira = x }, get fin() { return finPartida }, get zona() { return zona } }
 
   return {
     sync(n, nuevo) {
@@ -273,11 +276,11 @@ export const montar: Montar = async e => {
       mira = yo >= 0 && js[yo].vivo ? yo : js.find(q => q.vivo && !q.bot)?.i ?? js.find(q => q.vivo)?.i ?? 0; if (n.inv) tomaInv(n.inv)
       const pil = soy()?.pil; if (pil && !bPod.childElementCount) { bPod.style.setProperty('--k', pil.color); bPod.title = PODERES[pil.poder]?.desc ?? ''; bPod.setAttribute('aria-label', `Poder: ${pil.poder}`); bPod.append(h('i'), svg(pil.poder, 40), ...(tac ? [] : [h('small', {}, 'Q')])) }
       subP.replaceChildren(yo >= 0 ? (tac ? 'Toca el mapa. ' : 'Haz clic en el mapa. ') + (pil ? `Juegas con ${pil.nombre}: ${PODERES[pil.poder].desc}` : '') : 'Los jugadores están eligiendo'); if (yo < 0) titP.textContent = 'Preparando el salto'
-      if (nuevoMundo) { capa.append(panel); panel.hidden = fase !== 'mapa'; carga().then(() => { if (!vivo) return; for (const m of espera.splice(0)) evento(m); if (fase === 'cae') paracaidas() }).catch(x => { console.error(x); grita('No cargó la isla', 'Sal y vuelve a entrar', '', 1e6) }); E.bucle(cuadro) } else aplica()
+      if (nuevoMundo) { caidas.precarga(js); capa.append(panel); panel.hidden = fase !== 'mapa'; carga().then(() => { if (!vivo) return; for (const m of espera.splice(0)) evento(m); if (fase === 'cae') paracaidas() }).catch(x => { console.error(x); grita('No cargó la isla', 'Sal y vuelve a entrar', '', 1e6) }); E.bucle(cuadro) } else aplica()
       if (fase === 'juega') { arranca(); verMirando() }
     },
     msg(m) { if (!js.length || (!cargado && !['pin', 'cae', 'ya', 'zona', 'e', 'inv'].includes(m.k))) espera.push(m); else evento(m) },
     sala(x) { if (x.estado === 'fin' && !finPartida) { const g = js.filter(q => q.vivo); if (g.length > 1 || !soy()?.vivo) { abajo.hidden = bots.hidden = mirando.hidden = true } } },
-    destruye() { vivo = false; pong(); clearInterval(tPing); clearTimeout(tNota); removeEventListener('keydown', kd); removeEventListener('keyup', ku); removeEventListener('blur', ciega); removeEventListener('pointermove', mm); removeEventListener('pointerup', pup); removeEventListener('pointercancel', pup); E.destruye(); olvidaArmas(); capa.remove() },
+    destruye() { vivo = false; caidas.limpia(); pong(); clearInterval(tPing); clearTimeout(tNota); removeEventListener('keydown', kd); removeEventListener('keyup', ku); removeEventListener('blur', ciega); removeEventListener('pointermove', mm); removeEventListener('pointerup', pup); removeEventListener('pointercancel', pup); E.destruye(); olvidaArmas(); capa.remove() },
   }
 }
