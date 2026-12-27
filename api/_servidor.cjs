@@ -26651,9 +26651,14 @@ var abreReto = (p) => {
   if (!mesViejo(p))
     return p.temp ??= nuevaTemp(p), null;
   let t = p.temp, id = t.id, pos = 0;
-  if (t.j >= MIN_TEMP && t.pts) {
+  if (t.j >= MIN_TEMP && t.pts) for (let i = 0; i < 3; i++) {
     let r = await top("tem:" + id, p.id).catch(() => null);
-    r?.fijo && (pos = r.yo ?? 0);
+    if (r?.fijo) {
+      pos = r.yo ?? 0;
+      break;
+    }
+    if (!hayBase) break;
+    await new Promise((s) => setTimeout(s, 400));
   }
   if (p.temp?.id !== id || (p.temp = nuevaTemp(p), !t.j)) return null;
   let liga = ligaDe(t.max).id;
