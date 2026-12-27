@@ -21,7 +21,7 @@ const forma = (titulo: string, texto: string, campos: { el: HTMLElement }[], bot
   const falla = (t: string) => { mal.textContent = t; b.disabled = false; b.textContent = boton }
   abierto = { cierra: m.cierra, mal: falla }; m.el.classList.add('de-cta'); if (matchMedia('(pointer: fine)').matches) m.el.querySelector('input')?.focus()
 }
-const enlace = (t: string, f: () => void) => h('button', { class: 'plano', type: 'button', onclick: f }, t)
+const enlace = (t: string, f: () => void) => h('button', { class: 'cta-e', type: 'button', onclick: f }, t)
 /** Lo jugado aquí sin cuenta, que se puede sumar al entrar a una. */
 const suelto = () => !!red.p && !red.p.cta && tot(red.p, 'j') > 0
 
@@ -51,7 +51,7 @@ const muestraCodigo = (titulo: string, codigo: string) => {
 /** Sección del perfil. */
 export const seccion = () => {
   const p = red.p!
-  if (p.cta) return h('section', { class: 'cta-s' }, h('h2', {}, 'Tu cuenta'), h('p', { class: 'sub' }, 'Entraste como ', h('b', {}, p.cta), '. Tu progreso se guarda solo y te sigue a cualquier equipo.'), h('div', { class: 'acciones' }, h('button', { class: 'btn claro', onclick: cambiar }, 'Cambiar contraseña'), h('button', { class: 'btn claro', onclick: () => red.sale() }, 'Cerrar sesión'), h('button', { class: 'plano', onclick: borrar }, 'Borrar cuenta')))
+  if (p.cta) return h('section', { class: 'cta-s' }, h('h2', {}, 'Tu cuenta'), h('p', { class: 'sub' }, 'Entraste como ', h('b', {}, p.cta), '. Tu progreso se guarda solo y te sigue a cualquier equipo.'), h('div', { class: 'acciones' }, h('button', { class: 'btn claro', onclick: cambiar }, 'Cambiar contraseña'), h('button', { class: 'btn claro', onclick: () => red.sale() }, 'Cerrar sesión'), h('button', { class: 'cta-e', onclick: borrar }, 'Borrar cuenta')))
   return h('section', { class: 'cta-s' }, h('h2', {}, 'Guarda tu progreso'), h('p', { class: 'sub' }, red.cuentas ? 'Tu progreso solo se abre desde este navegador. Con una cuenta entras desde cualquier equipo y no se pierde. Es gratis y sin correo.' : 'Las cuentas no están disponibles en este momento. Tu progreso está a salvo en este navegador.'), red.cuentas ? h('div', { class: 'acciones' }, h('button', { class: 'btn', onclick: crear }, 'Crear cuenta'), h('button', { class: 'btn claro', onclick: () => entrar() }, 'Ya tengo cuenta')) : null)
 }
 /** Recordatorio en la portada para quien ya jugó y todavía no tiene cuenta. */

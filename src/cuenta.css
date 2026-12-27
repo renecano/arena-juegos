@@ -4,7 +4,8 @@
 .cta-ojo{position:relative;display:block}.cta-ojo input{padding-right:52px}.cta-ojo button{position:absolute;right:4px;top:50%;transform:translateY(-50%);min-width:44px;min-height:44px;opacity:.6}.cta-ojo button.activo{opacity:1}
 .cta-x{display:flex;gap:10px;align-items:center;min-height:44px;cursor:pointer}.cta-x input{width:22px;height:22px;flex:none;accent-color:var(--rojo)}
 .cta-mal{color:#ffb3a1;font-weight:700;margin:0}.cta-mal:empty{display:none}
-.cta-pie{display:flex;justify-content:space-between;flex-wrap:wrap;gap:8px;margin-top:12px}.cta-pie button,.cta-caja .plano{text-decoration:underline;min-height:44px}
+.cta-pie{display:flex;justify-content:space-between;flex-wrap:wrap;gap:8px;margin-top:12px}
+.cta-e{background:none;border:0;color:inherit;font:inherit;font-weight:600;text-decoration:underline;text-underline-offset:3px;min-height:44px;padding:0 6px;white-space:nowrap;cursor:pointer}
 .cta-cod{display:block;margin:16px 0;padding:18px 10px;border-radius:14px;background:#0005;text-align:center;font-size:clamp(18px,5.4vw,26px);font-weight:800;letter-spacing:.04em;user-select:all}
-.cta-s{margin-top:28px}.cta-s .acciones{align-items:center;flex-wrap:wrap}
-.cta-caja .nota{margin:0 0 12px}.cta-caja .plano{width:100%}
+.cta-s{margin:26px 0 30px}.cta-s .sub{margin:6px 0 14px}.cta-s .acciones{align-items:center;flex-wrap:wrap}
+.cta-caja .nota{margin:0 0 12px}.cta-caja .cta-e{width:100%}
