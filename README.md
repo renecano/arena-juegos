@@ -1,73 +1,73 @@
 # Zafarrancho
 
-Plataforma de juegos en el navegador, para una persona o en línea, con niveles, ligas, colección, misiones, rankings, reacciones y público en vivo.
+Browser game platform, to play alone or online, with levels, leagues, a collection, missions, rankings, reactions and a live audience. The interface is in Spanish. **Play: [zafarrancho.vercel.app](https://zafarrancho.vercel.app)**
 
-| Juego | De qué va |
+| Game | What it is |
 | --- | --- |
-| **Campo de Reyes** | Ajedrez 3D en un campo de batalla: cada pieza es un guerrero y cada captura, un duelo. Con marcador, reloj y rival de 3 niveles. |
-| **Baraja Viva** | Duelo de cartas para 2: pones la tarjeta, el personaje sale de ella en 3D y pelea con su propio movimiento. 28 cartas, 4 barajas y bots de 3 niveles. |
-| **Tropezón** | Carrera de obstáculos en 3D para 12: barras giratorias, puertas falsas, troncos y losetas que se caen. De 1 a 5 rondas; la última vale doble. |
-| **Sartenazo** | Minigolf a sartenazos en 9 hoyos. Todos tiran a la vez, con estrellas por juntar y tarjeta de golpes. |
-| **Garabato** | Uno dibuja y los demás adivinan. Los bots dibujan y también miran de verdad lo que haces. |
-| **Rueda Suelta** | Carreras de karts en 3 circuitos. Ocho pilotos con poder propio, derrapes con turbo y bots. |
-| **Sabelotodo** | Cultura general en 14 temas: IA, finanzas, tecnología, literatura, historia, ciencia y más. |
-| **Abismo** | Siete preguntas abiertas: mientras más rara la respuesta, más te hundes (hasta casi 11,000 m), con zonas, cofres y una bitácora de hallazgos. Hay una inmersión diaria igual para todos. |
-| **Isla Brava** | Battle royale de 16 en una isla con 9 lugares: eliges dónde caer, abres cofres, juntas armas y huyes de la tormenta. Los lugares vacíos se llenan con bots. |
-| **Última Brasa** | Supervivencia para 12 en un valle helado: juntas leña, fabricas herramientas, prendes fogatas y aguantas tres noches mientras la helada encoge el mapa. Quien cae puede aplaudir para mandar regalos. |
-| **Mecha Corta** | Escribe una palabra con la sílaba antes de que explote la bomba. |
+| **Campo de Reyes** | 3D chess on a battlefield: each piece is a warrior and each capture is a duel. With score, clock and a 3-level opponent. |
+| **Baraja Viva** | Card duel for 2: you place the card, its character comes out in 3D and fights with its own move. 28 cards, 4 decks and 3-level bots. |
+| **Tropezón** | 3D obstacle race for 12: spinning bars, fake doors, logs and falling tiles. 1 to 5 rounds; the last one counts double. |
+| **Sartenazo** | Minigolf with a frying pan over 9 holes. Everyone shoots at once, with stars to collect and a scorecard. |
+| **Garabato** | One draws and the rest guess. Bots draw too, and they really look at what you draw. |
+| **Rueda Suelta** | Kart races on 3 tracks. Eight drivers with their own power, turbo drifts and bots. |
+| **Sabelotodo** | General knowledge in 14 topics: AI, finance, technology, literature, history, science and more. |
+| **Abismo** | Seven open questions: the rarer the answer, the deeper you sink (down to almost 11,000 m), with zones, chests and a log of finds. There is a daily dive that is the same for everyone. |
+| **Isla Brava** | 16-player battle royale on an island with 9 places: choose where to land, open chests, gather weapons and run from the storm. Empty spots are filled with bots. |
+| **Última Brasa** | Survival for 12 in a frozen valley: gather wood, craft tools, light campfires and last three nights while the frost shrinks the map. Those who fall can applaud to send gifts. |
+| **Mecha Corta** | Type a word with the given syllable before the bomb goes off. |
 
-Hay 20 personajes para elegir (Colección, sección Personajes) que se ven en Isla Brava, Tropezón, Sartenazo y Rueda Suelta. La lista está en `ASPECTOS` (`shared/catalog.ts`) y sus modelos en `src/three/aspectos.ts`; `dev/aspectos.html` los enseña todos y `npm run arte aspectos` rehace sus retratos.
+There are 20 characters to choose from (Collection, Characters section), seen in Isla Brava, Tropezón, Sartenazo and Rueda Suelta. The list is in `ASPECTOS` (`shared/catalog.ts`) and their models in `src/three/aspectos.ts`; `dev/aspectos.html` shows them all and `npm run arte aspectos` redoes their portraits.
 
-## Noche de juegos
+## Game night
 
-- Una sala con `noche` juega varios juegos seguidos con el mismo grupo. Puntos por lugar: 10, 7, 5, 4, 3, 2 y 1; el último juego vale doble. Reglas en `shared/noche.ts`, rondas en `server/salas.ts` (`cierraRonda`, `descanso`), pantallas en `src/noche.ts`.
-- El cupo lo pone el juego más chico de la lista. `OP_NOCHE` trae la versión corta de cada juego: al agregar uno nuevo, ponle la suya.
-- Pruebas: `node dev/noche.mjs` (protocolo) y `node dev/noche-ui.mjs` (interfaz), con `npm run dev`. Portada: `tools/render/noche.py` y `dev/noche-arte.mjs`.
+- A room with `noche` plays several games in a row with the same group. Points by place: 10, 7, 5, 4, 3, 2 and 1; the last game counts double. Rules in `shared/noche.ts`, rounds in `server/salas.ts` (`cierraRonda`, `descanso`), screens in `src/noche.ts`.
+- The smallest game on the list sets the room size. `OP_NOCHE` holds the short version of each game: when adding a new one, give it its own.
+- Tests: `node dev/noche.mjs` (protocol) and `node dev/noche-ui.mjs` (interface), with `npm run dev`. Cover: `tools/render/noche.py` and `dev/noche-arte.mjs`.
 
-## Amigos, invitaciones y chat
+## Friends, invitations and chat
 
-- La lista de amigos vive en la ficha firmada de cada quien. Se agrega gente con un enlace o desde su lugar en una sala.
-- Presencia, invitaciones y mensajes privados pasan por `server/amigos.ts`. Entre copias del servidor viajan por `server/kv.ts`: Redis si hay, y si no, el Runtime Cache de Vercel (gratis hasta 1 millón de lecturas y 200 mil escrituras al mes; puede olvidar cosas). Los mensajes se guardan solo en el navegador de cada persona.
-- Pruebas: `npm run servidor && node dev/amigos.mjs` (dos copias del servidor) y `node dev/amigos-ui.mjs` (interfaz, con `npm run dev`).
+- The friends list lives in each person's signed profile token. People are added with a link or from their spot in a room.
+- Presence, invitations and private messages go through `server/amigos.ts`. Between server copies they travel through `server/kv.ts`: Redis if available, otherwise Vercel's Runtime Cache (free up to 1 million reads and 200 thousand writes a month; it may forget things). Messages are stored only in each person's browser.
+- Tests: `npm run servidor && node dev/amigos.mjs` (two server copies) and `node dev/amigos-ui.mjs` (interface, with `npm run dev`).
 
-## Reto del día y temporadas
+## Daily challenge and seasons
 
-- Reglas en `shared/reto.ts`, lo que se anota y se paga en `server/reto.ts`, pantallas en `src/reto.ts`.
-- El reto rota entre Sabelotodo, Sartenazo, Rueda Suelta, Mecha Corta y Tropezón. El azar sale de la fecha (`dado(op)` en `server/tipos.ts`), así que es igual para todos. Cuenta el primer intento terminado; si se corta, hay uno más.
-- La temporada dura un mes (hora de Ciudad de México). No hay tarea programada: el premio se entrega la primera vez que la persona entra en el mes nuevo. Paga por la liga más alta del mes con 10 partidas terminadas; los extras del podio solo se dan si el ranking es persistente (`fijo`).
-- Pruebas: `npm run servidor && node dev/reto.mjs`.
+- Rules in `shared/reto.ts`, scoring and rewards in `server/reto.ts`, screens in `src/reto.ts`.
+- The challenge rotates between Sabelotodo, Sartenazo, Rueda Suelta, Mecha Corta and Tropezón. Randomness comes from the date (`dado(op)` in `server/tipos.ts`), so it is the same for everyone. The first finished attempt counts; if it gets cut off, there is one more.
+- A season lasts one month (Mexico City time). There is no scheduled job: the prize is delivered the first time the person enters in the new month. It pays for the highest league of the month with 10 finished games; podium extras are only given if the ranking is persistent (`fijo`).
+- Tests: `npm run servidor && node dev/reto.mjs`.
 
-## Cuentas y guardado
+## Accounts and saving
 
-- `server/cuentas.ts`: usuario y contraseña, sin correo. La contraseña se guarda cifrada con scrypt y hay un código de recuperación que se enseña una vez. Al cambiarla, los demás equipos quedan fuera.
-- `server/almacen.ts`: perfiles y rankings. Si dos equipos guardan a la vez, `server/funde.ts` une los cambios. Para un ranking nuevo: `marca(tabla, id, valor, 'max' | 'suma', segundos)` y `top(tabla, id)`.
-- `server/base.ts`: la conexión. Neon gratis da unas 100 horas de cómputo al mes y se duerme a los 5 minutos sin uso: nunca se consulta con reloj.
-- Pruebas: `BASE=postgres://… node dev/cuentas.mjs` (vacía esa base; nunca la de vivo) y `node dev/cuentas-ui.mjs` con `npm run dev`.
+- `server/cuentas.ts`: username and password, no email. The password is hashed with scrypt and there is a recovery code shown once. Changing the password signs out the other devices.
+- `server/almacen.ts`: profiles and rankings. If two devices save at once, `server/funde.ts` merges the changes. For a new ranking: `marca(tabla, id, valor, 'max' | 'suma', segundos)` and `top(tabla, id)`.
+- `server/base.ts`: the connection. Free Neon gives about 100 compute hours a month and sleeps after 5 minutes without use: never poll it on a timer.
+- Tests: `BASE=postgres://… node dev/cuentas.mjs` (empties that database; never the live one) and `node dev/cuentas-ui.mjs` with `npm run dev`.
 
-## Desarrollo
+## Development
 
 ```bash
 npm install
-npm run dev        # servidor de salas en :8787 y Vite en :5173
-npm run tipos      # revisa TypeScript
-npm run servidor   # empaqueta server/ en api/_servidor.cjs (hay que subir ese archivo)
-npm run arte       # vuelve a generar portadas y retratos (con Vite y el servidor encendidos)
+npm run dev        # room server on :8787 and Vite on :5173
+npm run tipos      # checks TypeScript
+npm run servidor   # bundles server/ into api/_servidor.cjs (that file must be committed)
+npm run arte       # regenerates covers and portraits (with Vite and the server running)
 ```
 
-- `src/`: interfaz y juegos (Vite, TypeScript, three.js).
-- `server/`: salas y reglas. El servidor manda en todo salvo la física de cada kart y las jugadas de los bots de ajedrez.
-- `shared/`: catálogo, niveles, ligas, logros y temas.
-- `tools/royale.mjs`: arma los modelos de Isla Brava a partir de los paquetes de KayKit.
-- `api/ws.js`: la única función de Vercel, un servidor WebSocket.
+- `src/`: interface and games (Vite, TypeScript, three.js).
+- `server/`: rooms and rules. The server is the authority on everything except each kart's physics and the chess bots' moves.
+- `shared/`: catalog, levels, leagues, achievements and topics.
+- `tools/royale.mjs`: builds the Isla Brava models from the KayKit packs.
+- `api/ws.js`: the only Vercel function, a WebSocket server.
 
-## Variables de entorno
+## Environment variables
 
-- `SECRETO_FICHA`: firma el progreso que se guarda en el navegador. Obligatoria en producción; si cambia, las cuentas viejas dejan de valer.
-- `DATABASE_URL` o `POSTGRES_URL`: Postgres con las cuentas, el progreso y los rankings (en vivo, Neon gratis, conectada desde Vercel). Las tablas se crean solas. Sin ella se juega igual, con el progreso en la ficha del navegador y los rankings en memoria.
-- `REDIS_URL` o `KV_URL`: opcional. Solo une las copias del servidor (salas y presencia); no guarda progreso.
+- `SECRETO_FICHA`: signs the progress stored in the browser. Required in production; if it changes, old accounts stop being valid.
+- `DATABASE_URL` or `POSTGRES_URL`: Postgres with accounts, progress and rankings (live: free Neon, connected from Vercel). Tables create themselves. Without it the games still work, with progress in the browser token and rankings in memory.
+- `REDIS_URL` or `KV_URL`: optional. It only links the server copies (rooms and presence); it does not store progress.
 
-## Créditos
+## Credits
 
-Garabato usa dibujos y una red entrenada con [Quick, Draw!](https://github.com/googlecreativelab/quickdraw-dataset), de Google, con licencia CC BY 4.0 (simplificados y reducidos). Se rehace con `tools/garabatos.py` y `tools/garabatos_red.py`.
+Garabato uses drawings and a network trained with [Quick, Draw!](https://github.com/googlecreativelab/quickdraw-dataset), by Google, under CC BY 4.0 (simplified and reduced). Rebuild it with `tools/garabatos.py` and `tools/garabatos_red.py`.
 
-Modelos y animaciones: Quaternius (Universal Base Characters, Universal Animation Library, caballo y torres) y KayKit de Kay Lousberg (Adventurers, Skeletons, Dungeon Remastered, Halloween Bits, Medieval Hexagon), todos CC0. Iluminación: Poly Haven vía `@pmndrs/assets`, CC0. Diccionario: `an-array-of-spanish-words`, MIT. Tipografías: Dela Gothic One y Bricolage Grotesque, OFL. Los sonidos se sintetizan en el navegador.
+Models and animations: Quaternius (Universal Base Characters, Universal Animation Library, horse and towers) and KayKit by Kay Lousberg (Adventurers, Skeletons, Dungeon Remastered, Halloween Bits, Medieval Hexagon), all CC0. Lighting: Poly Haven via `@pmndrs/assets`, CC0. Dictionary: `an-array-of-spanish-words`, MIT. Typefaces: Dela Gothic One and Bricolage Grotesque, OFL. Sounds are synthesized in the browser.
